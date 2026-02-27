@@ -12,27 +12,321 @@ datasource db {
   provider = "postgresql"
 }
 
-// Modèle de test
-model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("users")
+enum RoleUtilisateur {
+  CLIENT  @map("Client")
+  GERANT  @map("Gerant")
+  EMPLOYE @map("Employe")
 }
 
-model Product {
-  id          Int      @id @default(autoincrement())
-  name        String
-  barcode     String   @unique
-  price       Decimal  @db.Decimal(10, 2)
-  imageUrl    String?
-  inStock     Boolean  @default(true)
-  quantity    Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+enum Poste {
+  AGENT_DE_SECURITE   @map("Agent De securite")
+  CAISSIER            @map("Caissier")
+  RESPONSABLE_RAYON   @map("Responsable de rayon")
+}
 
-  @@map("products")
+enum Emplacement {
+  C1
+  C2
+  C3
+  C4
+  C5
+  C6
+  C7
+  C8
+  C9
+}
+
+enum MethodeDePaiement {
+  CARTE_DE_CREDIT @map("Carte De Credit")
+  CARTE_FIDELITE  @map("Carte Fidelite")
+}
+
+enum Composants {
+  EAU      @map("Eau")
+  SUCRE    @map("Sucre")
+  AROME    @map("Arome")
+  COLORANT @map("Colorant")
+}
+
+enum Famille {
+  PRODUITS_LAITIER @map("produits laitier")
+  ELECTRONIQUE     @map("electronique")
+  BRICOLAGE        @map("bricolage")
+  GARDINAGE        @map("gardinage")
+}
+
+enum TypeNotif {
+  SUCCES         @map("Succes")
+  FAIL           @map("Fail")
+  RECOMMENDATION @map("Recommendation")
+}
+
+enum TypeOffre {
+  PROMOTION @map("Promotion")
+  REDUCTION @map("Reduction")
+}
+
+enum StatutPanier {
+  ACTIF     @map("actif")
+  PAYE      @map("paye")
+  ABANDONNE @map("abandonne")
+}
+
+model Utilisateur {
+  idUtilisateur String          @id @default(cuid())
+  nom           String
+  prenom        String
+  email         String          @unique
+  numTelephone  String
+  username      String          @unique
+  password      String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  role          RoleUtilisateur
+
+  client  Client?  @relation("UtilisateurClient")
+  gerant  Gerant?  @relation("UtilisateurGerant")
+  employe Employe? @relation("UtilisateurEmploye")
+
+  @@map("UTILISATEUR")
+}
+
+model Client {
+  idClient           String @id @default(cuid())
+  idUtilisateur      String @unique
+  preferences        Json?
+  listAchats         Json?
+  allergies          Composants[]
+  vectorEmbeddingsC  Float[]
+
+  utilisateur      Utilisateur           @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
+  paniers          Panier[]
+  recommandations  Recommandation[]
+  notifications    Notification[]
+  clientCaddies    ClientCaddie[]
+  clientListAchats ClientListAchats[]
+
+  @@map("CLIENT")
+}
+
+model Gerant {
+  idGerant      String @id @default(cuid())
+  idUtilisateur String @unique
+
+  utilisateur Utilisateur @relation("UtilisateurGerant", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
+  employes    Employe[]   @relation("GerantEmployes")
+  produits    Produit[]   @relation("GerantProduits")
+
+  @@map("GERANT")
+}
+
+model Employe {
+  idEmploye     String @id @default(cuid())
+  idUtilisateur String @unique
+  idGerant      String
+  poste         Poste
+
+  utilisateur Utilisateur @relation("UtilisateurEmploye", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
+  gerant      Gerant      @relation("GerantEmployes", fields: [idGerant], references: [idGerant], onDelete: Cascade)
+
+  @@map("EMPLOYE")
+}
+
+model Produit {
+  idProduit          Int      @id @default(autoincrement())
+  idGerant           String
+  nomProduit         String
+  barcodeP           String   @unique
+  prixP              Float
+  imageP             String?
+  instock            Boolean  @default(true)
+  quantite           Int      @default(0)
+  poids              Float
+  rayon              Emplacement
+  type               Famille
+  ingredients        Composants[]
+  vectorEmbeddingsP  Float[]
+
+  gerant                Gerant                  @relation("GerantProduits", fields: [idGerant], references: [idGerant], onDelete: Cascade)
+  produitPaniers        ProduitPanier[]
+  produitOffres         ProduitOffre[]
+  recommandationProduits RecommandationProduit[]
+
+  @@map("PRODUIT")
+}
+
+model Caddie {
+  idCaddie      String   @id @default(cuid())
+  listeClients  Json?
+  dateCreation  DateTime @default(now())
+
+  clientCaddies ClientCaddie[]
+  panier        Panier?
+
+  @@map("CADDIE")
+}
+
+model Panier {
+  idPanier      Int          @id @default(autoincrement())
+  idClient      String
+  idCaddie      String?      @unique
+  poidsTotale   Float
+  dateCreation  DateTime     @default(now()) @db.Date
+  statut        StatutPanier
+
+  client         Client          @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  caddie         Caddie?         @relation(fields: [idCaddie], references: [idCaddie], onDelete: SetNull)
+  produitPaniers ProduitPanier[]
+  recuPaniers    RecuPanier[]
+
+  @@map("PANIER")
+}
+
+model ProduitPanier {
+  idProduitPanier String @id @default(cuid())
+  idProduit       Int
+  idPanier        Int
+  qte             Int
+  prixUnitaire    Float
+
+  produit Produit @relation(fields: [idProduit], references: [idProduit], onDelete: Cascade)
+  panier  Panier  @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
+
+  @@unique([idProduit, idPanier])
+  @@map("PRODUIT_PANIER")
+}
+
+model Recu {
+  idRecu             Int               @id @default(autoincrement())
+  numRecu            String            @unique
+  idTransaction      String
+  dateR              DateTime          @db.Date
+  heureR             DateTime          @db.Time(0)
+  methodeDePaiement  MethodeDePaiement
+  prix_total         Float
+
+  recuPaniers RecuPanier[]
+
+  @@map("RECU")
+}
+
+model RecuPanier {
+  idRecu   Int
+  idPanier Int
+
+  recu   Recu   @relation(fields: [idRecu], references: [idRecu], onDelete: Cascade)
+  panier Panier @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
+
+  @@id([idRecu, idPanier])
+  @@unique([idPanier])
+  @@map("RECU_PANIER")
+}
+
+model Offre {
+  idOffre        String    @id @default(cuid())
+  dateDebut      DateTime  @db.Date
+  dateFin        DateTime  @db.Date
+  tauxReduction  Float?
+  prixPromo      Float?
+  typeOffre      TypeOffre
+
+  produitOffres      ProduitOffre[]
+  notificationOffres NotificationOffre[]
+
+  @@map("OFFRE")
+}
+
+model ProduitOffre {
+  idProduit Int
+  idOffre   String
+
+  produit Produit @relation(fields: [idProduit], references: [idProduit], onDelete: Cascade)
+  offre   Offre   @relation(fields: [idOffre], references: [idOffre], onDelete: Cascade)
+
+  @@id([idProduit, idOffre])
+  @@map("PRODUIT_OFFRE")
+}
+
+model Recommandation {
+  idRec            String   @id @default(cuid())
+  idClient         String
+  scoreAffinite    Float
+  dateGeneration   DateTime @db.Date
+  estConsulte      Boolean  @default(false)
+  summary          String?
+
+  client                 Client                 @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  recommandationProduits RecommandationProduit[]
+
+  @@map("RECOMMANDATION")
+}
+
+model RecommandationProduit {
+  idRec     String
+  idProduit Int
+
+  recommandation Recommandation @relation(fields: [idRec], references: [idRec], onDelete: Cascade)
+  produit        Produit        @relation(fields: [idProduit], references: [idProduit], onDelete: Cascade)
+
+  @@id([idRec, idProduit])
+  @@map("RECOMMANDATION_PRODUIT")
+}
+
+model Notification {
+  idNotif    String    @id @default(cuid())
+  idClient   String
+  titre      String
+  contenu    String
+  type       TypeNotif
+  dateNotif  DateTime  @db.Date
+  estLue     Boolean   @default(false)
+
+  client             Client              @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  notificationOffres NotificationOffre[]
+
+  @@map("NOTIFICATION")
+}
+
+model NotificationOffre {
+  idNotif String
+  idOffre String
+
+  notification Notification @relation(fields: [idNotif], references: [idNotif], onDelete: Cascade)
+  offre        Offre        @relation(fields: [idOffre], references: [idOffre], onDelete: Cascade)
+
+  @@id([idNotif, idOffre])
+  @@unique([idNotif])
+  @@map("NOTIFICATION_OFFRE")
+}
+
+model ListAchats {
+  idList    String @id @default(cuid())
+  produits  Json?
+
+  clientListAchats ClientListAchats[]
+
+  @@map("LISTACHATS")
+}
+
+model ClientListAchats {
+  idClient String
+  idList   String
+
+  client     Client     @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  listAchats ListAchats @relation(fields: [idList], references: [idList], onDelete: Cascade)
+
+  @@id([idClient, idList])
+  @@unique([idList])
+  @@map("CLIENT_LISTACHATS")
+}
+
+model ClientCaddie {
+  idClient String
+  idCaddie String
+
+  client Client @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  caddie Caddie @relation(fields: [idCaddie], references: [idCaddie], onDelete: Cascade)
+
+  @@id([idClient, idCaddie])
+  @@map("CLIENT_CADDIE")
 }
