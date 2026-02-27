@@ -94,8 +94,7 @@ model Utilisateur {
 model Client {
   idClient           String @id @default(cuid())
   idUtilisateur      String @unique
-  preferences        Json?
-  listAchats         Json?
+  preferences        Produit[] @relation("ClientPreferences")
   allergies          Composants[]
   vectorEmbeddingsC  Float[]
 
@@ -108,6 +107,7 @@ model Client {
 
   @@map("CLIENT")
 }
+
 
 model Gerant {
   idGerant      String @id @default(cuid())
@@ -147,17 +147,19 @@ model Produit {
   ingredients        Composants[]
   vectorEmbeddingsP  Float[]
 
-  gerant                Gerant                  @relation("GerantProduits", fields: [idGerant], references: [idGerant], onDelete: Cascade)
-  produitPaniers        ProduitPanier[]
-  produitOffres         ProduitOffre[]
+  gerant                 Gerant                  @relation("GerantProduits", fields: [idGerant], references: [idGerant], onDelete: Cascade)
+  clientsPreferences     Client[]                @relation("ClientPreferences")
+  listesAchats           ListAchats[]            @relation("ListAchatsProduits")
+  produitPaniers         ProduitPanier[]
+  produitOffres          ProduitOffre[]
   recommandationProduits RecommandationProduit[]
 
   @@map("PRODUIT")
 }
 
+
 model Caddie {
   idCaddie      String   @id @default(cuid())
-  listeClients  Json?
   dateCreation  DateTime @default(now())
 
   clientCaddies ClientCaddie[]
@@ -165,6 +167,7 @@ model Caddie {
 
   @@map("CADDIE")
 }
+
 
 model Panier {
   idPanier      Int          @id @default(autoincrement())
@@ -300,13 +303,14 @@ model NotificationOffre {
 }
 
 model ListAchats {
-  idList    String @id @default(cuid())
-  produits  Json?
+  idList    String    @id @default(cuid())
+  produits  Produit[] @relation("ListAchatsProduits")
 
   clientListAchats ClientListAchats[]
 
   @@map("LISTACHATS")
 }
+
 
 model ClientListAchats {
   idClient String
