@@ -19,9 +19,9 @@ enum RoleUtilisateur {
 }
 
 enum Poste {
-  AGENT_DE_SECURITE   @map("Agent De securite")
-  CAISSIER            @map("Caissier")
-  RESPONSABLE_RAYON   @map("Responsable de rayon")
+  AGENT_DE_SECURITE @map("Agent De securite")
+  CAISSIER          @map("Caissier")
+  RESPONSABLE_RAYON @map("Responsable de rayon")
 }
 
 enum Emplacement {
@@ -92,19 +92,19 @@ model Utilisateur {
 }
 
 model Client {
-  idClient           String @id @default(cuid())
-  idUtilisateur      String @unique
-  preferences        Json?
-  listAchats         Json?
-  allergies          Composants[]
-  vectorEmbeddingsC  Float[]
+  idClient          String       @id @default(cuid())
+  idUtilisateur     String       @unique
+  preferences       Produit[]    @relation("ClientPreferences")
+  allergies         Composants[]
+  vectorEmbeddingsC Float[]
 
-  utilisateur      Utilisateur           @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
+  utilisateur      Utilisateur        @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
   paniers          Panier[]
   recommandations  Recommandation[]
   notifications    Notification[]
   clientCaddies    ClientCaddie[]
   clientListAchats ClientListAchats[]
+  clientProduits ClientProduit[] @relation("Client_ClientProduits")
 
   @@map("CLIENT")
 }
@@ -133,32 +133,48 @@ model Employe {
 }
 
 model Produit {
-  idProduit          Int      @id @default(autoincrement())
-  idGerant           String
-  nomProduit         String
-  barcodeP           String   @unique
-  prixP              Float
-  imageP             String?
-  instock            Boolean  @default(true)
-  quantite           Int      @default(0)
-  poids              Float
-  rayon              Emplacement
-  type               Famille
-  ingredients        Composants[]
-  vectorEmbeddingsP  Float[]
+  idProduit         String       @id @default(cuid())
+  idGerant          String
+  nomProduit        String
+  barcodeP          String       @unique
+  prixP             Float
+  imageP            String?
+  instock           Boolean      @default(true)
+  quantite          Int          @default(0)
+  poids             Float
+  rayon             Emplacement
+  type              Famille
+  ingredients       Composants[]
+  vectorEmbeddingsP Float[]
+  noteGenerale      Float
 
-  gerant                Gerant                  @relation("GerantProduits", fields: [idGerant], references: [idGerant], onDelete: Cascade)
-  produitPaniers        ProduitPanier[]
-  produitOffres         ProduitOffre[]
+  gerant                 Gerant                  @relation("GerantProduits", fields: [idGerant], references: [idGerant], onDelete: Cascade)
+  clientsPreferences     Client[]                @relation("ClientPreferences")
+  listesAchats           ListAchats[]            @relation("ListAchatsProduits")
+  produitPaniers         ProduitPanier[]
+  produitOffres          ProduitOffre[]
   recommandationProduits RecommandationProduit[]
+  clientProduits ClientProduit[] @relation("Produit_ClientProduits")
 
   @@map("PRODUIT")
 }
 
+model ClientProduit {
+  idClientProduit String @id @default(cuid())
+  idClient        String
+  idProduit       String
+  note            Int
+
+  client  Client  @relation("Client_ClientProduits", fields: [idClient], references: [idClient], onDelete: Cascade)
+  produit Produit @relation("Produit_ClientProduits", fields: [idProduit], references: [idProduit], onDelete: Cascade)
+
+  @@unique([idClient, idProduit])
+  @@map("CLIENT_PRODUIT")
+}
+
 model Caddie {
-  idCaddie      String   @id @default(cuid())
-  listeClients  Json?
-  dateCreation  DateTime @default(now())
+  idCaddie     String   @id @default(cuid())
+  dateCreation DateTime @default(now())
 
   clientCaddies ClientCaddie[]
   panier        Panier?
@@ -167,12 +183,12 @@ model Caddie {
 }
 
 model Panier {
-  idPanier      Int          @id @default(autoincrement())
-  idClient      String
-  idCaddie      String?      @unique
-  poidsTotale   Float
-  dateCreation  DateTime     @default(now()) @db.Date
-  statut        StatutPanier
+  idPanier     String       @id @default(cuid())
+  idClient     String
+  idCaddie     String?      @unique
+  poidsTotale  Float
+  dateCreation DateTime     @default(now()) @db.Date
+  statut       StatutPanier
 
   client         Client          @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
   caddie         Caddie?         @relation(fields: [idCaddie], references: [idCaddie], onDelete: SetNull)
@@ -184,8 +200,8 @@ model Panier {
 
 model ProduitPanier {
   idProduitPanier String @id @default(cuid())
-  idProduit       Int
-  idPanier        Int
+  idProduit       String
+  idPanier        String
   qte             Int
   prixUnitaire    Float
 
@@ -197,13 +213,13 @@ model ProduitPanier {
 }
 
 model Recu {
-  idRecu             Int               @id @default(autoincrement())
-  numRecu            String            @unique
-  idTransaction      String
-  dateR              DateTime          @db.Date
-  heureR             DateTime          @db.Time(0)
-  methodeDePaiement  MethodeDePaiement
-  prix_total         Float
+  idRecu            String            @id @default(cuid())
+  numRecu           String            @unique
+  idTransaction     String
+  dateR             DateTime          @db.Date
+  heureR            DateTime          @db.Time(0)
+  methodeDePaiement MethodeDePaiement
+  prix_total        Float
 
   recuPaniers RecuPanier[]
 
@@ -211,11 +227,10 @@ model Recu {
 }
 
 model RecuPanier {
-  idRecu   Int
-  idPanier Int
-
-  recu   Recu   @relation(fields: [idRecu], references: [idRecu], onDelete: Cascade)
-  panier Panier @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
+  idRecu   String @default(cuid())
+  idPanier String @default(cuid())
+  recu     Recu   @relation(fields: [idRecu], references: [idRecu], onDelete: Cascade)
+  panier   Panier @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
 
   @@id([idRecu, idPanier])
   @@unique([idPanier])
@@ -223,12 +238,12 @@ model RecuPanier {
 }
 
 model Offre {
-  idOffre        String    @id @default(cuid())
-  dateDebut      DateTime  @db.Date
-  dateFin        DateTime  @db.Date
-  tauxReduction  Float?
-  prixPromo      Float?
-  typeOffre      TypeOffre
+  idOffre       String    @id @default(cuid())
+  dateDebut     DateTime  @db.Date
+  dateFin       DateTime  @db.Date
+  tauxReduction Float?
+  prixPromo     Float?
+  typeOffre     TypeOffre
 
   produitOffres      ProduitOffre[]
   notificationOffres NotificationOffre[]
@@ -237,8 +252,8 @@ model Offre {
 }
 
 model ProduitOffre {
-  idProduit Int
-  idOffre   String
+  idProduit String @default(cuid())
+  idOffre   String @default(cuid())
 
   produit Produit @relation(fields: [idProduit], references: [idProduit], onDelete: Cascade)
   offre   Offre   @relation(fields: [idOffre], references: [idOffre], onDelete: Cascade)
@@ -248,14 +263,14 @@ model ProduitOffre {
 }
 
 model Recommandation {
-  idRec            String   @id @default(cuid())
-  idClient         String
-  scoreAffinite    Float
-  dateGeneration   DateTime @db.Date
-  estConsulte      Boolean  @default(false)
-  summary          String?
+  idRec          String   @id @default(cuid())
+  idClient       String
+  scoreAffinite  Float
+  dateGeneration DateTime @db.Date
+  estConsulte    Boolean  @default(false)
+  summary        String?
 
-  client                 Client                 @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  client                 Client                  @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
   recommandationProduits RecommandationProduit[]
 
   @@map("RECOMMANDATION")
@@ -263,7 +278,7 @@ model Recommandation {
 
 model RecommandationProduit {
   idRec     String
-  idProduit Int
+  idProduit String
 
   recommandation Recommandation @relation(fields: [idRec], references: [idRec], onDelete: Cascade)
   produit        Produit        @relation(fields: [idProduit], references: [idProduit], onDelete: Cascade)
@@ -273,13 +288,13 @@ model RecommandationProduit {
 }
 
 model Notification {
-  idNotif    String    @id @default(cuid())
-  idClient   String
-  titre      String
-  contenu    String
-  type       TypeNotif
-  dateNotif  DateTime  @db.Date
-  estLue     Boolean   @default(false)
+  idNotif   String    @id @default(cuid())
+  idClient  String
+  titre     String
+  contenu   String
+  type      TypeNotif
+  dateNotif DateTime  @db.Date
+  estLue    Boolean   @default(false)
 
   client             Client              @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
   notificationOffres NotificationOffre[]
@@ -300,8 +315,8 @@ model NotificationOffre {
 }
 
 model ListAchats {
-  idList    String @id @default(cuid())
-  produits  Json?
+  idList   String    @id @default(cuid())
+  produits Produit[] @relation("ListAchatsProduits")
 
   clientListAchats ClientListAchats[]
 
