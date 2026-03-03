@@ -1,7 +1,8 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { PrismaClient, RoleUtilisateur } from '@prisma/client';
+import { RoleUtilisateur } from '@prisma/client';
+import { prisma } from '../../prisma.client';
 
 type JwtPayload = {
   sub: string;
@@ -11,7 +12,7 @@ type JwtPayload = {
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  private readonly prisma = new PrismaClient();
+  private readonly prisma = prisma;
 
   constructor() {
     super({

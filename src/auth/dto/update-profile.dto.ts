@@ -1,4 +1,5 @@
-import { IsString, IsOptional, IsArray } from 'class-validator';
+import { Composants } from '@prisma/client';
+import { IsString, IsOptional, IsArray, IsEnum } from 'class-validator';
 
 export class UpdateProfileDto {
   @IsString()
@@ -14,10 +15,12 @@ export class UpdateProfileDto {
   numTelephone?: string;
 
   @IsArray()
+  @IsEnum(Composants, { each: true })
   @IsOptional()
-  allergies?: string[];
+  allergies?: Composants[];
 
-  @IsArray()
   @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
   preferences?: string[];
 }

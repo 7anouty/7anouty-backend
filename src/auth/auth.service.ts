@@ -10,9 +10,9 @@ import { LoginDto } from './dto/login.dto';
 import * as bcrypt from 'bcrypt';
 import {
   Composants,
-  PrismaClient,
   RoleUtilisateur,
 } from '@prisma/client';
+import { prisma } from '../prisma.client';
 
 type JwtPayload = {
   sub: string;
@@ -22,7 +22,7 @@ type JwtPayload = {
 
 @Injectable()
 export class AuthService {
-  private readonly prisma = new PrismaClient();
+  private readonly prisma = prisma;
 
   constructor(private readonly jwtService: JwtService) {}
 

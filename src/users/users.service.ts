@@ -1,4 +1,303 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { UpdateProfileDto } from '../auth/dto/update-profile.dto';
+import { ManageUserDto } from './dto/manage-user.dto';
+import { RoleUtilisateur } from '@prisma/client';
+import { prisma } from '../prisma.client';
 
 @Injectable()
-export class UsersService {}
+export class UsersService {
+  private readonly prisma = prisma;
+
+  async listManageableUsers(gerantUserId: string) {
+    const gerantId = await this.ensureGerant(gerantUserId);
+
+    const users = await this.prisma.utilisateur.findMany({
+      where: {
+        OR: [
+          { role: RoleUtilisateur.CLIENT },
+          {
+            role: RoleUtilisateur.EMPLOYE,
+            employe: {
+              is: { idGerant: gerantId },
+            },
+          },
+        ],
+      },
+      include: {
+        client: true,
+        gerant: true,
+        employe: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return users.map((user) => this.sanitizeUser(user));
+  }
+
+  async listClients(gerantUserId: string) {
+    await this.ensureGerant(gerantUserId);
+
+    const users = await this.prisma.utilisateur.findMany({
+      where: { role: RoleUtilisateur.CLIENT },
+      include: {
+        client: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return users.map((user) => this.sanitizeUser(user));
+  }
+
+  async listEmployees(gerantUserId: string) {
+    const gerantId = await this.ensureGerant(gerantUserId);
+
+    const users = await this.prisma.utilisateur.findMany({
+      where: {
+        role: RoleUtilisateur.EMPLOYE,
+        employe: {
+          is: { idGerant: gerantId },
+        },
+      },
+      include: {
+        employe: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return users.map((user) => this.sanitizeUser(user));
+  }
+
+  async getProfile(userId: string) {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: {
+        client: true,
+        gerant: true,
+        employe: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const { password, ...sanitized } = user;
+    return sanitized;
+  }
+
+  async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const userData = {
+      prenom: dto.prenom,
+      nom: dto.nom,
+      numTelephone: dto.numTelephone,
+    };
+
+    if (Object.values(userData).some((value) => value !== undefined)) {
+      await this.prisma.utilisateur.update({
+        where: { idUtilisateur: userId },
+        data: userData,
+      });
+    }
+
+    if (
+      user.role === RoleUtilisateur.CLIENT &&
+      (dto.allergies || dto.preferences)
+    ) {
+      const shouldUpdateAllergies = dto.allergies !== undefined;
+      const shouldUpdatePreferences = dto.preferences !== undefined;
+      const preferenceIds = [...new Set(dto.preferences ?? [])];
+
+      if (shouldUpdatePreferences && preferenceIds.length) {
+        const existing = await this.prisma.produit.findMany({
+          where: { idProduit: { in: preferenceIds } },
+          select: { idProduit: true },
+        });
+
+        if (existing.length !== preferenceIds.length) {
+          throw new BadRequestException(
+            'One or more selected products do not exist',
+          );
+        }
+      }
+
+      await this.prisma.client.update({
+        where: { idUtilisateur: userId },
+        data: {
+          allergies: shouldUpdateAllergies
+            ? { set: dto.allergies ?? [] }
+            : undefined,
+          preferences: shouldUpdatePreferences
+            ? { set: preferenceIds.map((idProduit) => ({ idProduit })) }
+            : undefined,
+        },
+      });
+    }
+
+    return this.getProfile(userId);
+  }
+
+  async getManagedUserById(gerantUserId: string, targetUserId: string) {
+    const gerantId = await this.ensureGerant(gerantUserId);
+    const target = await this.getUserWithRelationsOrThrow(targetUserId);
+
+    this.ensureGerantCanManageTarget(target, gerantId);
+
+    return this.sanitizeUser(target);
+  }
+
+  async updateUserByGerant(
+    gerantUserId: string,
+    targetUserId: string,
+    dto: ManageUserDto,
+  ) {
+    const gerantId = await this.ensureGerant(gerantUserId);
+    const target = await this.getUserWithRelationsOrThrow(targetUserId);
+
+    this.ensureGerantCanManageTarget(target, gerantId);
+
+    const userData = {
+      prenom: dto.prenom,
+      nom: dto.nom,
+      numTelephone: dto.numTelephone,
+      email: dto.email,
+      username: dto.username,
+    };
+
+    if (Object.values(userData).some((value) => value !== undefined)) {
+      await this.prisma.utilisateur.update({
+        where: { idUtilisateur: targetUserId },
+        data: userData,
+      });
+    }
+
+    if (
+      target.role === RoleUtilisateur.CLIENT &&
+      (dto.allergies !== undefined || dto.preferences !== undefined)
+    ) {
+      await this.updateClientFields(targetUserId, dto.allergies, dto.preferences);
+    }
+
+    if (target.role === RoleUtilisateur.EMPLOYE && dto.poste !== undefined) {
+      await this.prisma.employe.update({
+        where: { idUtilisateur: targetUserId },
+        data: { poste: dto.poste },
+      });
+    }
+
+    return this.getManagedUserById(gerantUserId, targetUserId);
+  }
+
+  async deleteUserByGerant(gerantUserId: string, targetUserId: string) {
+    const gerantId = await this.ensureGerant(gerantUserId);
+    const target = await this.getUserWithRelationsOrThrow(targetUserId);
+
+    this.ensureGerantCanManageTarget(target, gerantId);
+
+    await this.prisma.utilisateur.delete({
+      where: { idUtilisateur: targetUserId },
+    });
+
+    return { message: 'User deleted successfully' };
+  }
+
+  private async ensureGerant(gerantUserId: string): Promise<string> {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: gerantUserId },
+      include: { gerant: true },
+    });
+
+    if (!user || user.role !== RoleUtilisateur.GERANT || !user.gerant) {
+      throw new ForbiddenException('Only gerant can manage users');
+    }
+
+    return user.gerant.idGerant;
+  }
+
+  private async getUserWithRelationsOrThrow(userId: string) {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: {
+        client: true,
+        gerant: true,
+        employe: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return user;
+  }
+
+  private ensureGerantCanManageTarget(
+    target: {
+      role: RoleUtilisateur;
+      employe: { idGerant: string } | null;
+    },
+    gerantId: string,
+  ) {
+    if (target.role === RoleUtilisateur.GERANT) {
+      throw new ForbiddenException('Gerant accounts cannot be managed here');
+    }
+
+    if (
+      target.role === RoleUtilisateur.EMPLOYE &&
+      (!target.employe || target.employe.idGerant !== gerantId)
+    ) {
+      throw new ForbiddenException('You can only manage your own employees');
+    }
+  }
+
+  private async updateClientFields(
+    userId: string,
+    allergies?: UpdateProfileDto['allergies'],
+    preferences?: UpdateProfileDto['preferences'],
+  ) {
+    const shouldUpdateAllergies = allergies !== undefined;
+    const shouldUpdatePreferences = preferences !== undefined;
+    const preferenceIds = [...new Set(preferences ?? [])];
+
+    if (shouldUpdatePreferences && preferenceIds.length) {
+      const existing = await this.prisma.produit.findMany({
+        where: { idProduit: { in: preferenceIds } },
+        select: { idProduit: true },
+      });
+
+      if (existing.length !== preferenceIds.length) {
+        throw new BadRequestException(
+          'One or more selected products do not exist',
+        );
+      }
+    }
+
+    await this.prisma.client.update({
+      where: { idUtilisateur: userId },
+      data: {
+        allergies: shouldUpdateAllergies ? { set: allergies ?? [] } : undefined,
+        preferences: shouldUpdatePreferences
+          ? { set: preferenceIds.map((idProduit) => ({ idProduit })) }
+          : undefined,
+      },
+    });
+  }
+
+  private sanitizeUser<T extends { password: string }>(user: T) {
+    const { password, ...sanitized } = user;
+    return sanitized;
+  }
+}
