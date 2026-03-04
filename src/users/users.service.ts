@@ -6,12 +6,69 @@ import {
 } from '@nestjs/common';
 import { UpdateProfileDto } from '../auth/dto/update-profile.dto';
 import { ManageUserDto } from './dto/manage-user.dto';
-import { RoleUtilisateur } from '@prisma/client';
+import { Poste, RoleUtilisateur } from '@prisma/client';
 import { prisma } from '../prisma.client';
 
 @Injectable()
 export class UsersService {
   private readonly prisma = prisma;
+
+  private async switchRoleByGerant(
+    userId: string,
+    currentRole: RoleUtilisateur,
+    nextRole: RoleUtilisateur,
+    gerantId: string,
+    poste?: ManageUserDto['poste'],
+  ) {
+    if (nextRole === RoleUtilisateur.GERANT) {
+      throw new ForbiddenException('Cannot set GERANT role from this endpoint');
+    }
+
+    if (currentRole === RoleUtilisateur.GERANT) {
+      throw new ForbiddenException('GERANT role cannot be changed here');
+    }
+
+    if (currentRole === nextRole) return;
+
+    await this.prisma.$transaction(async (tx) => {
+      if (
+        currentRole === RoleUtilisateur.CLIENT &&
+        nextRole === RoleUtilisateur.EMPLOYE
+      ) {
+        await tx.client.deleteMany({ where: { idUtilisateur: userId } });
+
+        await tx.employe.create({
+          data: {
+            idUtilisateur: userId,
+            idGerant: gerantId,
+            poste: poste ?? Poste.CAISSIER,
+          },
+        });
+      } else if (
+        currentRole === RoleUtilisateur.EMPLOYE &&
+        nextRole === RoleUtilisateur.CLIENT
+      ) {
+        await tx.employe.deleteMany({ where: { idUtilisateur: userId } });
+
+        await tx.client.create({
+          data: {
+            idUtilisateur: userId,
+            allergies: [],
+            vectorEmbeddingsC: [],
+          },
+        });
+      } else {
+        throw new BadRequestException(
+          `Unsupported role transition: ${currentRole} -> ${nextRole}`,
+        );
+      }
+
+      await tx.utilisateur.update({
+        where: { idUtilisateur: userId },
+        data: { role: nextRole },
+      });
+    });
+  }
 
   async listManageableUsers(gerantUserId: string) {
     const gerantId = await this.ensureGerant(gerantUserId);
@@ -184,21 +241,39 @@ export class UsersService {
       });
     }
 
-    if (
-      target.role === RoleUtilisateur.CLIENT &&
-      (dto.allergies !== undefined || dto.preferences !== undefined)
-    ) {
-      await this.updateClientFields(targetUserId, dto.allergies, dto.preferences);
+    if (dto.role !== undefined && dto.role !== target.role) {
+      await this.switchRoleByGerant(
+        targetUserId,
+        target.role,
+        dto.role,
+        gerantId,
+        dto.poste,
+      );
     }
 
-    if (target.role === RoleUtilisateur.EMPLOYE && dto.poste !== undefined) {
+    const refreshed = await this.getUserWithRelationsOrThrow(targetUserId);
+
+    if (
+      refreshed.role === RoleUtilisateur.CLIENT &&
+      (dto.allergies !== undefined || dto.preferences !== undefined)
+    ) {
+      await this.updateClientFields(
+        targetUserId,
+        dto.allergies,
+        dto.preferences,
+      );
+    }
+
+    if (refreshed.role === RoleUtilisateur.EMPLOYE && dto.poste !== undefined) {
       await this.prisma.employe.update({
         where: { idUtilisateur: targetUserId },
         data: { poste: dto.poste },
       });
     }
 
-    return this.getManagedUserById(gerantUserId, targetUserId);
+    return this.sanitizeUser(
+      await this.getUserWithRelationsOrThrow(targetUserId),
+    );
   }
 
   async deleteUserByGerant(gerantUserId: string, targetUserId: string) {

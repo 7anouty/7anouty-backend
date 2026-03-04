@@ -1,4 +1,4 @@
-import { Composants, Poste } from '@prisma/client';
+import { Composants, Poste, RoleUtilisateur } from '@prisma/client';
 import {
   IsArray,
   IsEmail,
@@ -29,6 +29,10 @@ export class ManageUserDto {
   @MinLength(3)
   @IsOptional()
   username?: string;
+
+  @IsEnum(RoleUtilisateur)
+  @IsOptional()
+  role?: RoleUtilisateur;
 
   @IsArray()
   @IsEnum(Composants, { each: true })
