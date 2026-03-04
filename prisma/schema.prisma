@@ -73,16 +73,19 @@ enum StatutPanier {
 }
 
 model Utilisateur {
-  idUtilisateur String          @id @default(cuid())
-  nom           String
-  prenom        String
-  email         String          @unique
-  numTelephone  String
-  username      String          @unique
-  password      String
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  role          RoleUtilisateur
+  idUtilisateur            String          @id @default(cuid())
+  nom                      String
+  prenom                   String
+  email                    String          @unique
+  numTelephone             String
+  username                 String          @unique
+  password                 String
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+  role                     RoleUtilisateur
+  emailVerified            Boolean         @default(false)
+  emailVerificationToken   String?         @unique
+  emailVerificationExpires DateTime?
 
   client  Client?  @relation("UtilisateurClient")
   gerant  Gerant?  @relation("UtilisateurGerant")
@@ -104,7 +107,7 @@ model Client {
   notifications    Notification[]
   clientCaddies    ClientCaddie[]
   clientListAchats ClientListAchats[]
-  clientProduits ClientProduit[] @relation("Client_ClientProduits")
+  clientProduits   ClientProduit[]    @relation("Client_ClientProduits")
 
   @@map("CLIENT")
 }
@@ -154,7 +157,7 @@ model Produit {
   produitPaniers         ProduitPanier[]
   produitOffres          ProduitOffre[]
   recommandationProduits RecommandationProduit[]
-  clientProduits ClientProduit[] @relation("Produit_ClientProduits")
+  clientProduits         ClientProduit[]         @relation("Produit_ClientProduits")
 
   @@map("PRODUIT")
 }

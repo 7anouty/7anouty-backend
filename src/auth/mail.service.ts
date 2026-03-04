@@ -1,0 +1,48 @@
+import { Injectable, Logger } from '@nestjs/common';
+import * as nodemailer from 'nodemailer';
+
+@Injectable()
+export class MailService {
+  private readonly logger = new Logger(MailService.name);
+  private readonly transporter?: nodemailer.Transporter;
+  private readonly from: string;
+
+  constructor() {
+    const host = process.env.SMTP_HOST;
+    const port = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : undefined;
+    const user = process.env.SMTP_USER;
+    const pass = process.env.SMTP_PASS;
+
+    this.from = process.env.SMTP_FROM ?? 'no-reply@7anouty.com';
+
+    if (host && port && user && pass) {
+      this.transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465,
+        auth: { user, pass },
+      });
+    } else {
+      this.logger.warn('SMTP not configured. Verification emails will be logged only.');
+    }
+  }
+
+  async sendVerificationEmail(email: string, token: string) {
+    const verifyUrl = `${process.env.FRONTEND_URL ?? 'http://localhost:3001'}/verify-email?token=${token}`;
+    const subject = 'Verify your email';
+    const text = `Click this link to verify your email: ${verifyUrl}`;
+
+    if (!this.transporter) {
+      this.logger.log(`[MAIL MOCK] to=${email} verifyUrl=${verifyUrl}`);
+      return;
+    }
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: email,
+      subject,
+      text,
+      html: `<p>Click to verify your email:</p><p><a href="${verifyUrl}">${verifyUrl}</a></p>`,
+    });
+  }
+}
