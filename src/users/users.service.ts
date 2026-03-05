@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -8,6 +9,9 @@ import { UpdateProfileDto } from '../auth/dto/update-profile.dto';
 import { ManageUserDto } from './dto/manage-user.dto';
 import { Poste, RoleUtilisateur } from '@prisma/client';
 import { prisma } from '../prisma.client';
+import { ListEmployeesDto } from '../auth/dto/list-employe.dto';
+import * as bcrypt from 'bcrypt';
+import { CreateEmployeeDto } from '../auth/dto/create-employe.dto';
 
 @Injectable()
 export class UsersService {
@@ -110,14 +114,17 @@ export class UsersService {
     return users.map((user) => this.sanitizeUser(user));
   }
 
-  async listEmployees(gerantUserId: string) {
+  async listEmployees(gerantUserId: string, query: ListEmployeesDto) {
     const gerantId = await this.ensureGerant(gerantUserId);
 
     const users = await this.prisma.utilisateur.findMany({
       where: {
         role: RoleUtilisateur.EMPLOYE,
         employe: {
-          is: { idGerant: gerantId },
+          is: {
+            idGerant: gerantId,
+            ...(query.poste ? { poste: query.poste } : {}),
+          },
         },
       },
       include: {
@@ -127,6 +134,52 @@ export class UsersService {
     });
 
     return users.map((user) => this.sanitizeUser(user));
+  }
+
+  async createEmployeeByGerant(gerantUserId: string, dto: CreateEmployeeDto) {
+    const gerantId = await this.ensureGerant(gerantUserId);
+
+    const existing = await this.prisma.utilisateur.findFirst({
+      where: {
+        OR: [{ email: dto.email }, { username: dto.username }],
+      },
+    });
+
+    if (existing?.email === dto.email) {
+      throw new ConflictException('Email already exists');
+    }
+
+    if (existing?.username === dto.username) {
+      throw new ConflictException('Username already exists');
+    }
+
+    const hashedPassword = await bcrypt.hash(dto.password, 10);
+
+    const user = await this.prisma.utilisateur.create({
+      data: {
+        prenom: dto.prenom,
+        nom: dto.nom,
+        email: dto.email,
+        username: dto.username,
+        numTelephone: dto.numTelephone ?? '',
+        password: hashedPassword,
+        role: RoleUtilisateur.EMPLOYE,
+        emailVerified: true,
+        employe: {
+          create: {
+            idGerant: gerantId,
+            poste: dto.poste ?? Poste.CAISSIER,
+          },
+        },
+      },
+      include: {
+        client: true,
+        gerant: true,
+        employe: true,
+      },
+    });
+
+    return this.sanitizeUser(user);
   }
 
   async getProfile(userId: string) {
