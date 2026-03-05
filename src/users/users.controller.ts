@@ -5,6 +5,8 @@ import {
   Get,
   Param,
   Patch,
+  Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -16,6 +18,8 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { ManageUserDto } from './dto/manage-user.dto';
 import { UsersService } from './users.service';
 import type { Request } from 'express';
+import { ListEmployeesDto } from '../auth/dto/list-employe.dto';
+import { CreateEmployeeDto } from '../auth/dto/create-employe.dto';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -60,8 +64,21 @@ export class UsersController {
   @Get('employees')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
-  async listEmployees(@Req() req: AuthenticatedRequest) {
-    return this.usersService.listEmployees(req.user.sub);
+  async listEmployees(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: ListEmployeesDto,
+  ) {
+    return this.usersService.listEmployees(req.user.sub, query);
+  }
+
+  @Post('employees')
+  @UseGuards(RolesGuard)
+  @Roles(RoleUtilisateur.GERANT)
+  async createEmployee(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CreateEmployeeDto,
+  ) {
+    return this.usersService.createEmployeeByGerant(req.user.sub, dto);
   }
 
   @Get(':id')
