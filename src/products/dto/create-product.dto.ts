@@ -1,4 +1,9 @@
-import { Composants, Emplacement, Famille } from '@prisma/client';
+import {
+  CategorieProduit,
+  Composants,
+  Emplacement,
+  PreferenceAlimentaire,
+} from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   ArrayUnique,
@@ -46,8 +51,14 @@ export class CreateProductDto {
   @IsEnum(Emplacement)
   rayon!: Emplacement;
 
-  @IsEnum(Famille)
-  type!: Famille;
+  @IsEnum(CategorieProduit)
+  categorie!: CategorieProduit;
+
+  @IsOptional()
+  @IsArray()
+  @IsEnum(PreferenceAlimentaire, { each: true })
+  @ArrayUnique()
+  labelsAlimentaires?: PreferenceAlimentaire[];
 
   @IsOptional()
   @IsArray()

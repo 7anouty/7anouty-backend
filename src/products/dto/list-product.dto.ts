@@ -1,11 +1,15 @@
-import { Emplacement, Famille } from '@prisma/client';
+import {
+  CategorieProduit,
+  Emplacement,
+  PreferenceAlimentaire,
+} from '@prisma/client';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsEnum, IsOptional } from 'class-validator';
 
 export class ListProductsDto {
   @IsOptional()
-  @IsEnum(Famille)
-  type?: Famille;
+  @IsEnum(CategorieProduit)
+  categorie?: CategorieProduit;
 
   @IsOptional()
   @IsEnum(Emplacement)
@@ -19,4 +23,8 @@ export class ListProductsDto {
   })
   @IsBoolean()
   instock?: boolean;
+
+  @IsOptional()
+  @IsEnum(PreferenceAlimentaire)
+  labelAlimentaire?: PreferenceAlimentaire;
 }

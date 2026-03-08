@@ -1,4 +1,13 @@
-import { IsEmail, IsString, MinLength, IsOptional, Matches, IsArray } from 'class-validator';
+import { Composants, PreferenceAlimentaire } from '@prisma/client';
+import {
+  IsEmail,
+  IsString,
+  MinLength,
+  IsOptional,
+  Matches,
+  IsArray,
+  IsEnum,
+} from 'class-validator';
 
 export class RegisterDto {
   @IsEmail()
@@ -28,10 +37,12 @@ export class RegisterDto {
   numTelephone?: string;
 
   @IsArray()
+  @IsEnum(Composants, { each: true })
   @IsOptional()
-  allergies?: string[];
+  allergies?: Composants[];
 
   @IsArray()
+  @IsEnum(PreferenceAlimentaire, { each: true })
   @IsOptional()
-  preferences?: string[];
+  preferencesAlimentaires?: PreferenceAlimentaire[];
 }

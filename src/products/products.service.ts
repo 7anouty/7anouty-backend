@@ -29,7 +29,8 @@ export class ProductsService {
           quantite: dto.quantite ?? 0,
           poids: dto.poids,
           rayon: dto.rayon,
-          type: dto.type,
+          categorie: dto.categorie,
+          labelsAlimentaires: dto.labelsAlimentaires ?? [],
           ingredients: dto.ingredients ?? [],
           vectorEmbeddingsP: dto.vectorEmbeddingsP ?? [],
           noteGenerale: dto.noteGenerale ?? 0,
@@ -42,9 +43,12 @@ export class ProductsService {
 
   async findAll(filters: ListProductsDto) {
     const where: Prisma.ProduitWhereInput = {
-      ...(filters.type ? { type: filters.type } : {}),
+      ...(filters.categorie ? { categorie: filters.categorie } : {}),
       ...(filters.rayon ? { rayon: filters.rayon } : {}),
       ...(filters.instock !== undefined ? { instock: filters.instock } : {}),
+      ...(filters.labelAlimentaire
+        ? { labelsAlimentaires: { has: filters.labelAlimentaire } }
+        : {}),
     };
 
     return this.prisma.produit.findMany({
@@ -78,7 +82,10 @@ export class ProductsService {
       quantite: dto.quantite,
       poids: dto.poids,
       rayon: dto.rayon,
-      type: dto.type,
+      categorie: dto.categorie,
+      labelsAlimentaires: dto.labelsAlimentaires
+        ? { set: dto.labelsAlimentaires }
+        : undefined,
       ingredients: dto.ingredients ? { set: dto.ingredients } : undefined,
       vectorEmbeddingsP: dto.vectorEmbeddingsP
         ? { set: dto.vectorEmbeddingsP }

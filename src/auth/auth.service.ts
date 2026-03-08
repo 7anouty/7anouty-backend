@@ -59,7 +59,8 @@ export class AuthService {
         emailVerificationExpires: verificationExpires,
         client: {
           create: {
-            allergies: this.parseAllergies(dto.allergies),
+            allergies: dto.allergies ?? [],
+            preferencesAlimentaires: dto.preferencesAlimentaires ?? [],
             vectorEmbeddingsC: [],
           },
         },

@@ -48,11 +48,24 @@ enum Composants {
   COLORANT @map("Colorant")
 }
 
-enum Famille {
-  PRODUITS_LAITIER @map("produits laitier")
-  ELECTRONIQUE     @map("electronique")
-  BRICOLAGE        @map("bricolage")
-  GARDINAGE        @map("gardinage")
+enum PreferenceAlimentaire {
+  BIO
+  VEGAN
+  VEGETARIEN
+  SANS_GLUTEN
+  SANS_SUCRE
+  SANS_LACTOSE
+}
+
+enum CategorieProduit {
+  LAITIER
+  BOISSON
+  BOULANGERIE
+  EPICERIE
+  FRUITS_LEGUMES
+  VIANDE
+  SURGELE
+  SNACK
 }
 
 enum TypeNotif {
@@ -95,11 +108,12 @@ model Utilisateur {
 }
 
 model Client {
-  idClient          String       @id @default(cuid())
-  idUtilisateur     String       @unique
-  preferences       Produit[]    @relation("ClientPreferences")
-  allergies         Composants[]
-  vectorEmbeddingsC Float[]
+  idClient                String                  @id @default(cuid())
+  idUtilisateur           String                  @unique
+  produitsPreferences     Produit[]               @relation("ClientPreferences")
+  preferencesAlimentaires PreferenceAlimentaire[] @default([])
+  allergies               Composants[]
+  vectorEmbeddingsC       Float[]
 
   utilisateur      Utilisateur        @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
   paniers          Panier[]
@@ -136,17 +150,17 @@ model Employe {
 }
 
 model Produit {
-  idProduit         String       @id @default(cuid())
+  idProduit         String           @id @default(cuid())
   idGerant          String
   nomProduit        String
-  barcodeP          String       @unique
+  barcodeP          String           @unique
   prixP             Float
   imageP            String?
-  instock           Boolean      @default(true)
-  quantite          Int          @default(0)
+  instock           Boolean          @default(true)
+  quantite          Int              @default(0)
   poids             Float
   rayon             Emplacement
-  type              Famille
+  categorie         CategorieProduit
   ingredients       Composants[]
   vectorEmbeddingsP Float[]
   noteGenerale      Float
@@ -158,6 +172,7 @@ model Produit {
   produitOffres          ProduitOffre[]
   recommandationProduits RecommandationProduit[]
   clientProduits         ClientProduit[]         @relation("Produit_ClientProduits")
+  labelsAlimentaires     PreferenceAlimentaire[] @default([])
 
   @@map("PRODUIT")
 }
