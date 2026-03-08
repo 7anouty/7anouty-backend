@@ -6,13 +6,17 @@ import {
 } from '@nestjs/common';
 import { Prisma, RoleUtilisateur } from '@prisma/client';
 import { prisma } from '../prisma.client';
+import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-products.dto';
 import { ListProductsDto } from './dto/list-product.dto';
+import { UploadedImageFile } from '../types/uploadFile.type';
 
 @Injectable()
 export class ProductsService {
   private readonly prisma = prisma;
+
+  constructor(private readonly cloudinaryService: CloudinaryService) {}
 
   async create(gerantUserId: string, dto: CreateProductDto) {
     const idGerant = await this.ensureGerant(gerantUserId);
@@ -112,6 +116,27 @@ export class ProductsService {
     });
 
     return { message: 'Produit deleted successfully' };
+  }
+
+  async uploadImage(file: UploadedImageFile) {
+    const imageUrl = await this.cloudinaryService.uploadProductImage(file);
+    return { imageP: imageUrl };
+  }
+
+  async updateProductImage(
+    gerantUserId: string,
+    idProduit: string,
+    file: UploadedImageFile,
+  ) {
+    const idGerant = await this.ensureGerant(gerantUserId);
+    await this.ensureManagedProduct(idProduit, idGerant);
+
+    const imageUrl = await this.cloudinaryService.uploadProductImage(file);
+
+    return this.prisma.produit.update({
+      where: { idProduit },
+      data: { imageP: imageUrl },
+    });
   }
 
   private async ensureGerant(gerantUserId: string): Promise<string> {
