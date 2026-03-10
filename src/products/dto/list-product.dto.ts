@@ -3,8 +3,8 @@ import {
   Emplacement,
   PreferenceAlimentaire,
 } from '@prisma/client';
-import { Transform } from 'class-transformer';
-import { IsBoolean, IsEnum, IsOptional } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsBoolean, IsEnum, IsNumber, IsOptional, Min } from 'class-validator';
 
 export class ListProductsDto {
   @IsOptional()
@@ -27,4 +27,16 @@ export class ListProductsDto {
   @IsOptional()
   @IsEnum(PreferenceAlimentaire)
   labelAlimentaire?: PreferenceAlimentaire;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  minNoteGenerale?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  maxNoteGenerale?: number;
 }

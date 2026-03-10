@@ -11,6 +11,10 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-products.dto';
 import { ListProductsDto } from './dto/list-product.dto';
 import { UploadedImageFile } from '../types/uploadFile.type';
+import { Parser } from 'json2csv';
+import ExcelJS from 'exceljs';
+
+
 
 @Injectable()
 export class ProductsService {
@@ -54,6 +58,21 @@ export class ProductsService {
   }
 
   async findAll(filters: ListProductsDto) {
+    const noteFilter =
+      filters.minNoteGenerale !== undefined ||
+      filters.maxNoteGenerale !== undefined
+        ? {
+            noteGenerale: {
+              ...(filters.minNoteGenerale !== undefined
+                ? { gte: filters.minNoteGenerale }
+                : {}),
+              ...(filters.maxNoteGenerale !== undefined
+                ? { lte: filters.maxNoteGenerale }
+                : {}),
+            },
+          }
+        : {};
+
     const where: Prisma.ProduitWhereInput = {
       ...(filters.categorie ? { categorie: filters.categorie } : {}),
       ...(filters.rayon ? { rayon: filters.rayon } : {}),
@@ -61,6 +80,7 @@ export class ProductsService {
       ...(filters.labelAlimentaire
         ? { labelsAlimentaires: { has: filters.labelAlimentaire } }
         : {}),
+      ...noteFilter,
     };
 
     return this.prisma.produit.findMany({
@@ -184,5 +204,99 @@ export class ProductsService {
     }
 
     throw error;
+  }
+
+  private mapProductForExport(p: {
+    idProduit: string;
+    nomProduit: string;
+    barcodeP: string;
+    prixP: number;
+    imageP: string | null;
+    instock: boolean;
+    quantite: number;
+    poids: number;
+    rayon: string;
+    categorie: string;
+    labelsAlimentaires: string[];
+    ingredients: string[];
+    vectorEmbeddingsP: number[];
+    noteGenerale: number;
+  }) {
+    return {
+      idProduit: p.idProduit,
+      nomProduit: p.nomProduit,
+      barcodeP: p.barcodeP,
+      prixP: p.prixP,
+      imageP: p.imageP ?? '',
+      instock: p.instock,
+      quantite: p.quantite,
+      poids: p.poids,
+      rayon: p.rayon,
+      categorie: p.categorie,
+      labelsAlimentaires: p.labelsAlimentaires.join(','),
+      ingredients: p.ingredients.join(','),
+      vectorEmbeddingsP: JSON.stringify(p.vectorEmbeddingsP ?? []),
+      noteGenerale: p.noteGenerale,
+    };
+  }
+
+  async exportProductsCsv(filters: ListProductsDto) {
+    const products = await this.findAll(filters);
+    const rows = products.map((p) => this.mapProductForExport(p));
+
+    const fields = [
+      'idProduit',
+      'nomProduit',
+      'barcodeP',
+      'prixP',
+      'imageP',
+      'instock',
+      'quantite',
+      'poids',
+      'rayon',
+      'categorie',
+      'labelsAlimentaires',
+      'ingredients',
+      'vectorEmbeddingsP',
+      'noteGenerale',
+    ];
+
+    const parser = new Parser({ fields });
+    const csv = parser.parse(rows);
+
+    const filename = `produits_${new Date().toISOString().slice(0, 10)}.csv`;
+    return { filename, csv };
+  }
+
+  async exportProductsExcel(filters: ListProductsDto) {
+    const products = await this.findAll(filters);
+    const rows = products.map((p) => this.mapProductForExport(p));
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Produits');
+
+    sheet.columns = [
+      { header: 'idProduit', key: 'idProduit', width: 20 },
+      { header: 'nomProduit', key: 'nomProduit', width: 30 },
+      { header: 'barcodeP', key: 'barcodeP', width: 20 },
+      { header: 'prixP', key: 'prixP', width: 10 },
+      { header: 'imageP', key: 'imageP', width: 40 },
+      { header: 'instock', key: 'instock', width: 10 },
+      { header: 'quantite', key: 'quantite', width: 10 },
+      { header: 'poids', key: 'poids', width: 10 },
+      { header: 'rayon', key: 'rayon', width: 8 },
+      { header: 'categorie', key: 'categorie', width: 15 },
+      { header: 'labelsAlimentaires', key: 'labelsAlimentaires', width: 25 },
+      { header: 'ingredients', key: 'ingredients', width: 25 },
+      { header: 'vectorEmbeddingsP', key: 'vectorEmbeddingsP', width: 40 },
+      { header: 'noteGenerale', key: 'noteGenerale', width: 12 },
+    ];
+
+    rows.forEach((r) => sheet.addRow(r));
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const filename = `produits_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+    return { filename, buffer: Buffer.from(buffer) };
   }
 }
