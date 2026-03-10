@@ -4,7 +4,7 @@ import {
   Emplacement,
   PreferenceAlimentaire,
 } from '@prisma/client';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayUnique,
   IsArray,
@@ -16,6 +16,13 @@ import {
   IsString,
   Min,
 } from 'class-validator';
+
+const parseJsonArray = (value: unknown): unknown => {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') return JSON.parse(value);
+  return value;
+};
 
 export class CreateProductDto {
   @IsString()
@@ -34,6 +41,10 @@ export class CreateProductDto {
   imageP?: string;
 
   @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    return value === true || value === 'true' || value === 1 || value === '1';
+  })
   @IsBoolean()
   instock?: boolean = true;
 
@@ -55,18 +66,21 @@ export class CreateProductDto {
   categorie!: CategorieProduit;
 
   @IsOptional()
+  @Transform(({ value }) => parseJsonArray(value))
   @IsArray()
   @IsEnum(PreferenceAlimentaire, { each: true })
   @ArrayUnique()
   labelsAlimentaires?: PreferenceAlimentaire[];
 
   @IsOptional()
+  @Transform(({ value }) => parseJsonArray(value))
   @IsArray()
   @IsEnum(Composants, { each: true })
   @ArrayUnique()
   ingredients?: Composants[];
 
   @IsOptional()
+  @Transform(({ value }) => parseJsonArray(value))
   @IsArray()
   @Type(() => Number)
   @IsNumber({}, { each: true })

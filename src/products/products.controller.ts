@@ -52,11 +52,24 @@ export class ProductsController {
   @Post()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @UseInterceptors(
+    FileInterceptor('image', {
+      storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 },
+    }),
+  )
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() dto: CreateProductDto,
+    @UploadedFile(
+      new ParseFilePipeBuilder()
+        .addFileTypeValidator({ fileType: /(jpg|jpeg|png|webp)$/i })
+        .addMaxSizeValidator({ maxSize: 5 * 1024 * 1024 })
+        .build({ fileIsRequired: false }),
+    )
+    file?: UploadedImageFile,
   ) {
-    return this.productsService.create(req.user.sub, dto);
+    return this.productsService.create(req.user.sub, dto, file);
   }
 
   @Patch(':id')
@@ -75,49 +88,5 @@ export class ProductsController {
   @Roles(RoleUtilisateur.GERANT)
   async remove(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
     return this.productsService.remove(req.user.sub, id);
-  }
-
-  @Post('upload-image')
-  @UseGuards(RolesGuard)
-  @Roles(RoleUtilisateur.GERANT)
-  @UseInterceptors(
-    FileInterceptor('image', {
-      storage: memoryStorage(),
-      limits: { fileSize: 5 * 1024 * 1024 },
-    }),
-  )
-  async uploadImage(
-    @UploadedFile(
-      new ParseFilePipeBuilder()
-        .addFileTypeValidator({ fileType: /(jpg|jpeg|png|webp)$/i })
-        .addMaxSizeValidator({ maxSize: 5 * 1024 * 1024 })
-        .build({ fileIsRequired: true }),
-    )
-    file: UploadedImageFile,
-  ) {
-    return this.productsService.uploadImage(file);
-  }
-
-  @Patch(':id/image')
-  @UseGuards(RolesGuard)
-  @Roles(RoleUtilisateur.GERANT)
-  @UseInterceptors(
-    FileInterceptor('image', {
-      storage: memoryStorage(),
-      limits: { fileSize: 5 * 1024 * 1024 },
-    }),
-  )
-  async updateProductImage(
-    @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @UploadedFile(
-      new ParseFilePipeBuilder()
-        .addFileTypeValidator({ fileType: /(jpg|jpeg|png|webp)$/i })
-        .addMaxSizeValidator({ maxSize: 5 * 1024 * 1024 })
-        .build({ fileIsRequired: true }),
-    )
-    file: UploadedImageFile,
-  ) {
-    return this.productsService.updateProductImage(req.user.sub, id, file);
   }
 }

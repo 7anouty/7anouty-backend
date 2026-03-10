@@ -18,8 +18,16 @@ export class ProductsService {
 
   constructor(private readonly cloudinaryService: CloudinaryService) {}
 
-  async create(gerantUserId: string, dto: CreateProductDto) {
+  async create(
+    gerantUserId: string,
+    dto: CreateProductDto,
+    file?: UploadedImageFile,
+  ) {
     const idGerant = await this.ensureGerant(gerantUserId);
+
+    const imageUrl = file
+      ? await this.cloudinaryService.uploadProductImage(file)
+      : (dto.imageP ?? null);
 
     try {
       return await this.prisma.produit.create({
@@ -28,7 +36,7 @@ export class ProductsService {
           nomProduit: dto.nomProduit,
           barcodeP: dto.barcodeP,
           prixP: dto.prixP,
-          imageP: dto.imageP ?? null,
+          imageP: imageUrl,
           instock: dto.instock ?? true,
           quantite: dto.quantite ?? 0,
           poids: dto.poids,
