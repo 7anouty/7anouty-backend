@@ -13,8 +13,7 @@ import { ListProductsDto } from './dto/list-product.dto';
 import { UploadedImageFile } from '../types/uploadFile.type';
 import { Parser } from 'json2csv';
 import ExcelJS from 'exceljs';
-
-
+import { toProductResponse } from './mappers/products.mapper';
 
 @Injectable()
 export class ProductsService {
@@ -83,10 +82,12 @@ export class ProductsService {
       ...noteFilter,
     };
 
-    return this.prisma.produit.findMany({
+    const products = await this.prisma.produit.findMany({
       where,
       orderBy: { nomProduit: 'asc' },
     });
+
+    return products.map((p) => toProductResponse(p));
   }
 
   async findOne(idProduit: string) {
@@ -98,7 +99,7 @@ export class ProductsService {
       throw new NotFoundException('Produit not found');
     }
 
-    return product;
+    return toProductResponse(product);
   }
 
   async update(gerantUserId: string, idProduit: string, dto: UpdateProductDto) {
