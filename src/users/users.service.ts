@@ -225,34 +225,19 @@ export class UsersService {
 
     if (
       user.role === RoleUtilisateur.CLIENT &&
-      (dto.allergies || dto.preferences)
+      (dto.allergies !== undefined || dto.preferencesAlimentaires !== undefined)
     ) {
-      const shouldUpdateAllergies = dto.allergies !== undefined;
-      const shouldUpdatePreferences = dto.preferences !== undefined;
-      const preferenceIds = [...new Set(dto.preferences ?? [])];
-
-      if (shouldUpdatePreferences && preferenceIds.length) {
-        const existing = await this.prisma.produit.findMany({
-          where: { idProduit: { in: preferenceIds } },
-          select: { idProduit: true },
-        });
-
-        if (existing.length !== preferenceIds.length) {
-          throw new BadRequestException(
-            'One or more selected products do not exist',
-          );
-        }
-      }
-
       await this.prisma.client.update({
         where: { idUtilisateur: userId },
         data: {
-          allergies: shouldUpdateAllergies
-            ? { set: dto.allergies ?? [] }
-            : undefined,
-          preferences: shouldUpdatePreferences
-            ? { set: preferenceIds.map((idProduit) => ({ idProduit })) }
-            : undefined,
+          allergies:
+            dto.allergies !== undefined
+              ? { set: dto.allergies ?? [] }
+              : undefined,
+          preferencesAlimentaires:
+            dto.preferencesAlimentaires !== undefined
+              ? { set: dto.preferencesAlimentaires ?? [] }
+              : undefined,
         },
       });
     }
@@ -308,12 +293,12 @@ export class UsersService {
 
     if (
       refreshed.role === RoleUtilisateur.CLIENT &&
-      (dto.allergies !== undefined || dto.preferences !== undefined)
+      (dto.allergies !== undefined || dto.preferencesAlimentaires !== undefined)
     ) {
       await this.updateClientFields(
         targetUserId,
         dto.allergies,
-        dto.preferences,
+        dto.preferencesAlimentaires,
       );
     }
 
@@ -394,31 +379,18 @@ export class UsersService {
   private async updateClientFields(
     userId: string,
     allergies?: UpdateProfileDto['allergies'],
-    preferences?: UpdateProfileDto['preferences'],
+    preferencesAlimentaires?: UpdateProfileDto['preferencesAlimentaires'],
   ) {
     const shouldUpdateAllergies = allergies !== undefined;
-    const shouldUpdatePreferences = preferences !== undefined;
-    const preferenceIds = [...new Set(preferences ?? [])];
-
-    if (shouldUpdatePreferences && preferenceIds.length) {
-      const existing = await this.prisma.produit.findMany({
-        where: { idProduit: { in: preferenceIds } },
-        select: { idProduit: true },
-      });
-
-      if (existing.length !== preferenceIds.length) {
-        throw new BadRequestException(
-          'One or more selected products do not exist',
-        );
-      }
-    }
+    const shouldUpdatePreferencesAlimentaires =
+      preferencesAlimentaires !== undefined;
 
     await this.prisma.client.update({
       where: { idUtilisateur: userId },
       data: {
         allergies: shouldUpdateAllergies ? { set: allergies ?? [] } : undefined,
-        preferences: shouldUpdatePreferences
-          ? { set: preferenceIds.map((idProduit) => ({ idProduit })) }
+        preferencesAlimentaires: shouldUpdatePreferencesAlimentaires
+          ? { set: preferencesAlimentaires ?? [] }
           : undefined,
       },
     });

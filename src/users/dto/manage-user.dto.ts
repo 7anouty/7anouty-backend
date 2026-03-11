@@ -1,4 +1,4 @@
-import { Composants, Poste, RoleUtilisateur } from '@prisma/client';
+import { Composants, Poste, PreferenceAlimentaire, RoleUtilisateur } from '@prisma/client';
 import {
   IsArray,
   IsEmail,
@@ -40,9 +40,9 @@ export class ManageUserDto {
   allergies?: Composants[];
 
   @IsArray()
-  @IsString({ each: true })
+  @IsEnum(PreferenceAlimentaire, { each: true })
   @IsOptional()
-  preferences?: string[];
+  preferencesAlimentaires?: PreferenceAlimentaire[];
 
   @IsEnum(Poste)
   @IsOptional()

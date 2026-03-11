@@ -1,4 +1,4 @@
-import { Composants } from '@prisma/client';
+import { Composants, PreferenceAlimentaire } from '@prisma/client';
 import { IsString, IsOptional, IsArray, IsEnum } from 'class-validator';
 
 export class UpdateProfileDto {
@@ -19,8 +19,8 @@ export class UpdateProfileDto {
   @IsOptional()
   allergies?: Composants[];
 
-  @IsOptional()
   @IsArray()
-  @IsString({ each: true })
-  preferences?: string[];
+  @IsEnum(PreferenceAlimentaire, { each: true })
+  @IsOptional()
+  preferencesAlimentaires?: PreferenceAlimentaire[];
 }
