@@ -16,6 +16,7 @@ import { CreatePanierDto } from './dto/create-panier.dto';
 import { UpdatePanierDto } from './dto/update-panier.dto';
 import { UpdateProduitPanierDto } from './dto/update-produit-panier.dto';
 import { AddProduitPanierDto } from './dto/add-produit-panier.dto';
+import { CheckoutPanierDto } from './dto/checkout-panier.dto';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -97,5 +98,14 @@ export class PaniersController {
       id,
       idProduit,
     );
+  }
+
+  @Post(':id/checkout')
+  async checkout(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() dto: CheckoutPanierDto,
+  ) {
+    return this.paniersService.checkoutPanier(req.user.sub, id, dto);
   }
 }
