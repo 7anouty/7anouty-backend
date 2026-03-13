@@ -236,7 +236,6 @@ export class PaniersService {
       where,
       include: { produit: true },
     });
-
     return items.map(toProduitPanierResponse);
   }
 
