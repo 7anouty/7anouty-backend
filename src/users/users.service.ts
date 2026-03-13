@@ -12,6 +12,8 @@ import { prisma } from '../prisma.client';
 import { ListEmployeesDto } from '../auth/dto/list-employe.dto';
 import * as bcrypt from 'bcrypt';
 import { CreateEmployeeDto } from '../auth/dto/create-employe.dto';
+import { toUserResponse } from './mappers/user.mapper';
+import { toCreateEmployeeData } from './mappers/user-create.mapper';
 
 @Injectable()
 export class UsersService {
@@ -97,7 +99,7 @@ export class UsersService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return users.map((user) => this.sanitizeUser(user));
+    return users.map(toUserResponse);
   }
 
   async listClients(gerantUserId: string) {
@@ -111,7 +113,7 @@ export class UsersService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return users.map((user) => this.sanitizeUser(user));
+    return users.map(toUserResponse);
   }
 
   async listEmployees(gerantUserId: string, query: ListEmployeesDto) {
@@ -133,7 +135,7 @@ export class UsersService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return users.map((user) => this.sanitizeUser(user));
+    return users.map(toUserResponse);
   }
 
   async createEmployeeByGerant(gerantUserId: string, dto: CreateEmployeeDto) {
@@ -154,24 +156,9 @@ export class UsersService {
     }
 
     const hashedPassword = await bcrypt.hash(dto.password, 10);
-
+    const data = toCreateEmployeeData(dto, gerantId, hashedPassword);
     const user = await this.prisma.utilisateur.create({
-      data: {
-        prenom: dto.prenom,
-        nom: dto.nom,
-        email: dto.email,
-        username: dto.username,
-        numTelephone: dto.numTelephone ?? '',
-        password: hashedPassword,
-        role: RoleUtilisateur.EMPLOYE,
-        emailVerified: true,
-        employe: {
-          create: {
-            idGerant: gerantId,
-            poste: dto.poste ?? Poste.CAISSIER,
-          },
-        },
-      },
+      data,
       include: {
         client: true,
         gerant: true,
@@ -179,7 +166,7 @@ export class UsersService {
       },
     });
 
-    return this.sanitizeUser(user);
+    return toUserResponse(user);
   }
 
   async getProfile(userId: string) {
@@ -242,7 +229,8 @@ export class UsersService {
       });
     }
 
-    return this.getProfile(userId);
+    return toUserResponse(user);
+
   }
 
   async getManagedUserById(gerantUserId: string, targetUserId: string) {
@@ -251,7 +239,7 @@ export class UsersService {
 
     this.ensureGerantCanManageTarget(target, gerantId);
 
-    return this.sanitizeUser(target);
+    return toUserResponse(target);
   }
 
   async updateUserByGerant(
@@ -309,9 +297,8 @@ export class UsersService {
       });
     }
 
-    return this.sanitizeUser(
-      await this.getUserWithRelationsOrThrow(targetUserId),
-    );
+    return toUserResponse(target);
+
   }
 
   async deleteUserByGerant(gerantUserId: string, targetUserId: string) {
@@ -394,10 +381,5 @@ export class UsersService {
           : undefined,
       },
     });
-  }
-
-  private sanitizeUser<T extends { password: string }>(user: T) {
-    const { password, ...sanitized } = user;
-    return sanitized;
   }
 }

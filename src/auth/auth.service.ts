@@ -12,6 +12,7 @@ import { Composants, RoleUtilisateur } from '@prisma/client';
 import { prisma } from '../prisma.client';
 import { randomBytes } from 'crypto';
 import { MailService } from './mail.service';
+import { toUserResponse } from '../users/mappers/user.mapper';
 
 type JwtPayload = {
   sub: string;
@@ -72,7 +73,7 @@ export class AuthService {
 
     return {
       message: 'Registration successful. Please verify your email.',
-      user: this.sanitizeUser(user),
+      user: toUserResponse(user),
     };
   }
 
@@ -105,7 +106,7 @@ export class AuthService {
     );
 
     return {
-      user: this.sanitizeUser(user),
+      user: toUserResponse(user),
       redirectTo: this.getRedirectTarget(user.role),
       ...tokens,
     };
@@ -219,29 +220,6 @@ export class AuthService {
     ]);
 
     return { accessToken, refreshToken };
-  }
-
-  private parseAllergies(values?: string[]): Composants[] {
-    if (!values?.length) return [];
-
-    const map: Record<string, Composants> = {
-      EAU: Composants.EAU,
-      SUCRE: Composants.SUCRE,
-      AROME: Composants.AROME,
-      COLORANT: Composants.COLORANT,
-    };
-
-    const parsed = values.map((v) => map[v.trim().toUpperCase()]);
-    if (parsed.some((v) => !v)) {
-      throw new BadRequestException('Invalid allergies values');
-    }
-
-    return parsed as Composants[];
-  }
-
-  private sanitizeUser<T extends { password: string }>(user: T) {
-    const { password, ...sanitized } = user;
-    return sanitized;
   }
 
   private getEnv(name: 'JWT_SECRET' | 'JWT_REFRESH_SECRET'): string {
