@@ -79,12 +79,6 @@ enum TypeOffre {
   REDUCTION @map("Reduction")
 }
 
-enum StatutPanier {
-  ACTIF     @map("actif")
-  PAYE      @map("paye")
-  ABANDONNE @map("abandonne")
-}
-
 model Utilisateur {
   idUtilisateur            String          @id @default(cuid())
   nom                      String
@@ -206,7 +200,6 @@ model Panier {
   idCaddie     String?      @unique
   poidsTotale  Float
   dateCreation DateTime     @default(now()) @db.Date
-  statut       StatutPanier
 
   client         Client          @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
   caddie         Caddie?         @relation(fields: [idCaddie], references: [idCaddie], onDelete: SetNull)

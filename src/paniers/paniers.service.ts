@@ -1,0 +1,257 @@
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { RoleUtilisateur } from '@prisma/client';
+import { prisma } from '../prisma.client';
+import { CreatePanierDto } from './dto/create-panier.dto';
+import { UpdatePanierDto } from './dto/update-panier.dto';
+import { UpdateProduitPanierDto } from './dto/update-produit-panier.dto';
+import { AddProduitPanierDto } from './dto/add-produit-panier.dto';
+import { toProductResponse } from '../products/mappers/products.mapper';
+import { toPanierResponse } from './mappers/panier.mapper';
+import { toProduitPanierResponse } from './mappers/produit-panier.mapper';
+import { ListProduitPanierDto } from './dto/list-produit-panier.dto';
+
+@Injectable()
+export class PaniersService {
+  private readonly prisma = prisma;
+
+  async create(userId: string, dto: CreatePanierDto) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.create({
+      data: {
+        idClient,
+        idCaddie: dto.idCaddie,
+        poidsTotale: dto.poidsTotale ?? 0,
+      },
+    });
+    return toPanierResponse(panier);
+  }
+
+  async findAll(userId: string) {
+    const idClient = await this.ensureClient(userId);
+
+    const paniers = await this.prisma.panier.findMany({
+      where: { idClient },
+      orderBy: { dateCreation: 'desc' },
+    });
+    return paniers.map(toPanierResponse);
+  }
+
+  async findOne(userId: string, idPanier: string) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+
+    if (!panier) throw new NotFoundException('Panier not found');
+    return toPanierResponse(panier);
+  }
+
+  async update(userId: string, idPanier: string, dto: UpdatePanierDto) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+
+    if (!panier) {
+      throw new NotFoundException('Panier not found');
+    }
+
+    const paniers = await this.prisma.panier.update({
+      where: { idPanier },
+      data: {
+        poidsTotale: dto.poidsTotale,
+        idCaddie: dto.idCaddie,
+      },
+    });
+    return toPanierResponse(panier);
+  }
+
+  async remove(userId: string, idPanier: string) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+
+    if (!panier) {
+      throw new NotFoundException('Panier not found');
+    }
+
+    await this.prisma.panier.delete({
+      where: { idPanier },
+    });
+
+    return { message: 'Panier deleted successfully' };
+  }
+
+  private async ensureClient(userId: string): Promise<string> {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true },
+    });
+
+    if (!user || user.role !== RoleUtilisateur.CLIENT || !user.client) {
+      throw new ForbiddenException('Only clients can manage paniers');
+    }
+
+    return user.client.idClient;
+  }
+
+  async addProduitToPanier(
+    userId: string,
+    idPanier: string,
+    dto: AddProduitPanierDto,
+  ) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+    if (!panier) throw new NotFoundException('Panier not found');
+
+    const produit = await this.prisma.produit.findUnique({
+      where: { idProduit: dto.idProduit },
+    });
+    if (!produit) throw new NotFoundException('Produit not found');
+
+    if (produit.instock === false || produit.quantite < dto.qte) {
+      throw new ForbiddenException('Not enough stock');
+    }
+
+    const existing = await this.prisma.produitPanier.findUnique({
+      where: { idProduit_idPanier: { idProduit: dto.idProduit, idPanier } },
+    });
+
+    if (existing) {
+      await this.prisma.produitPanier.update({
+        where: { idProduit_idPanier: { idProduit: dto.idProduit, idPanier } },
+        data: {
+          qte: existing.qte + dto.qte,
+        },
+      });
+    } else {
+      await this.prisma.produitPanier.create({
+        data: {
+          idProduit: dto.idProduit,
+          idPanier,
+          qte: dto.qte,
+          prixUnitaire: produit.prixP,
+        },
+      });
+    }
+
+    return this.recomputePanierTotals(idPanier);
+  }
+
+  async updateProduitInPanier(
+    userId: string,
+    idPanier: string,
+    idProduit: string,
+    dto: UpdateProduitPanierDto,
+  ) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+    if (!panier) throw new NotFoundException('Panier not found');
+
+    const item = await this.prisma.produitPanier.findUnique({
+      where: { idProduit_idPanier: { idProduit, idPanier } },
+    });
+    if (!item) throw new NotFoundException('ProduitPanier not found');
+
+    if (dto.qte !== undefined) {
+      const produit = await this.prisma.produit.findUnique({
+        where: { idProduit },
+      });
+      if (!produit) throw new NotFoundException('Produit not found');
+      if (produit.instock === false || produit.quantite < dto.qte) {
+        throw new ForbiddenException('Not enough stock');
+      }
+    }
+
+    await this.prisma.produitPanier.update({
+      where: { idProduit_idPanier: { idProduit, idPanier } },
+      data: {
+        qte: dto.qte,
+      },
+    });
+
+    return this.recomputePanierTotals(idPanier);
+  }
+
+  async removeProduitFromPanier(
+    userId: string,
+    idPanier: string,
+    idProduit: string,
+  ) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+    if (!panier) throw new NotFoundException('Panier not found');
+
+    await this.prisma.produitPanier.delete({
+      where: { idProduit_idPanier: { idProduit, idPanier } },
+    });
+
+    return this.recomputePanierTotals(idPanier);
+  }
+
+  async listProduitsPanier(
+    userId: string,
+    idPanier: string,
+    filters?: ListProduitPanierDto,
+  ) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+    if (!panier) throw new NotFoundException('Panier not found');
+
+    const where: any = {
+      idPanier,
+      ...(filters?.idProduit ? { idProduit: filters.idProduit } : {}),
+      ...(filters?.minQte !== undefined || filters?.maxQte !== undefined
+        ? {
+            qte: {
+              ...(filters?.minQte !== undefined ? { gte: filters.minQte } : {}),
+              ...(filters?.maxQte !== undefined ? { lte: filters.maxQte } : {}),
+            },
+          }
+        : {}),
+    };
+
+    const items = await this.prisma.produitPanier.findMany({
+      where,
+      include: { produit: true },
+    });
+
+    return items.map(toProduitPanierResponse);
+  }
+
+  private async recomputePanierTotals(idPanier: string) {
+    const items = await this.prisma.produitPanier.findMany({
+      where: { idPanier },
+    });
+
+    const total = items.reduce((sum, i) => sum + i.qte * i.prixUnitaire, 0);
+
+    const panier = await this.prisma.panier.update({
+      where: { idPanier },
+      data: { poidsTotale: total },
+    });
+
+    return toPanierResponse(panier);
+  }
+}

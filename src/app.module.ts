@@ -6,6 +6,8 @@ import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { ProductsModule } from './products/products.module';
+import { PaniersModule } from './paniers/paniers.module';
+import { RecusModule } from './recus/recus.module';
 
 @Module({
   imports: [
@@ -18,6 +20,8 @@ import { ProductsModule } from './products/products.module';
       },
     ]),
     ProductsModule,
+    PaniersModule,
+    RecusModule,
   ],
   controllers: [AppController],
   providers: [
