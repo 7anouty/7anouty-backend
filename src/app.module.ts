@@ -8,6 +8,7 @@ import { UsersModule } from './users/users.module';
 import { ProductsModule } from './products/products.module';
 import { PaniersModule } from './paniers/paniers.module';
 import { RecusModule } from './recus/recus.module';
+import { OffresModule } from './offres/offres.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { RecusModule } from './recus/recus.module';
     ProductsModule,
     PaniersModule,
     RecusModule,
+    OffresModule,
   ],
   controllers: [AppController],
   providers: [
