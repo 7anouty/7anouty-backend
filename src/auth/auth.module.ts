@@ -13,7 +13,7 @@ import { MailService } from './mail.service';
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'jwtSecretKeyyy',
-      signOptions: { expiresIn: '15m' },
+      signOptions: { expiresIn: '30m' },
     }),
   ],
   providers: [AuthService, JwtStrategy, JwtAuthGuard, RolesGuard, MailService],
