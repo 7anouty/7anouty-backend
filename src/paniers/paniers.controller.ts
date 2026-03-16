@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -17,6 +18,7 @@ import { UpdatePanierDto } from './dto/update-panier.dto';
 import { UpdateProduitPanierDto } from './dto/update-produit-panier.dto';
 import { AddProduitPanierDto } from './dto/add-produit-panier.dto';
 import { CheckoutPanierDto } from './dto/checkout-panier.dto';
+import { ListProduitPanierDto } from './dto/list-produit-panier.dto';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -59,8 +61,8 @@ export class PaniersController {
   }
 
   @Get(':id/items')
-  async listItems(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
-    return this.paniersService.listProduitsPanier(req.user.sub, id);
+  async listItems(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Query() query: ListProduitPanierDto,) {
+    return this.paniersService.listProduitsPanier(req.user.sub, id, query);
   }
 
   @Post(':id/items')
