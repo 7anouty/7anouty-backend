@@ -9,7 +9,9 @@ export class MailService {
 
   constructor() {
     const host = process.env.SMTP_HOST;
-    const port = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : undefined;
+    const port = process.env.SMTP_PORT
+      ? Number(process.env.SMTP_PORT)
+      : undefined;
     const user = process.env.SMTP_USER;
     const pass = process.env.SMTP_PASS;
 
@@ -23,7 +25,9 @@ export class MailService {
         auth: { user, pass },
       });
     } else {
-      this.logger.warn('SMTP not configured. Verification emails will be logged only.');
+      this.logger.warn(
+        'SMTP not configured. Verification emails will be logged only.',
+      );
     }
   }
 
@@ -43,6 +47,34 @@ export class MailService {
       subject,
       text,
       html: `<p>Click to verify your email:</p><p><a href="${verifyUrl}">${verifyUrl}</a></p>`,
+    });
+  }
+
+  async sendMail(options: {
+    to: string;
+    subject: string;
+    text: string;
+    html?: string;
+    attachments?: Array<{
+      filename: string;
+      content: Buffer;
+      contentType?: string;
+    }>;
+  }) {
+    if (!this.transporter) {
+      this.logger.log(
+        `[MAIL MOCK] to=${options.to} subject=${options.subject}`,
+      );
+      return;
+    }
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: options.to,
+      subject: options.subject,
+      text: options.text,
+      html: options.html,
+      attachments: options.attachments,
     });
   }
 }

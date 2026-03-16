@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -10,6 +11,8 @@ import { UpdatePanierDto } from './dto/update-panier.dto';
 import { UpdateProduitPanierDto } from './dto/update-produit-panier.dto';
 import { AddProduitPanierDto } from './dto/add-produit-panier.dto';
 import { toProductResponse } from '../products/mappers/products.mapper';
+import { toRecuResponse } from '../recus/mappers/recu.mapper';
+import { CheckoutPanierDto } from './dto/checkout-panier.dto';
 import { toPanierResponse } from './mappers/panier.mapper';
 import { toProduitPanierResponse } from './mappers/produit-panier.mapper';
 import { ListProduitPanierDto } from './dto/list-produit-panier.dto';
@@ -253,4 +256,86 @@ export class PaniersService {
 
     return toPanierResponse(panier);
   }
+
+  async checkoutPanier(
+    userId: string,
+    idPanier: string,
+    dto: CheckoutPanierDto,
+  ) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+    if (!panier) throw new NotFoundException('Panier not found');
+
+    const existingLink = await this.prisma.recuPanier.findUnique({
+      where: { idPanier },
+    });
+    if (existingLink) {
+      throw new BadRequestException('Panier already checked out');
+    }
+
+    const items = await this.prisma.produitPanier.findMany({
+      where: { idPanier },
+    });
+    if (items.length === 0) {
+      throw new BadRequestException('Panier is empty');
+    }
+
+    const total = items.reduce((sum, i) => sum + i.qte * i.prixUnitaire, 0);
+
+    const now = new Date();
+    const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
+    const random = Math.floor(1000 + Math.random() * 9000);
+    const numRecu = `REC-${dateStr}-${random}`;
+    const idTransaction = dto.idTransaction ?? `TX-${dateStr}-${random}`;
+
+    const recu = await this.prisma.recu.create({
+      data: {
+        numRecu,
+        idTransaction,
+        dateR: now,
+        heureR: now,
+        methodeDePaiement: dto.methodeDePaiement,
+        prix_total: total,
+      },
+    });
+
+    await this.prisma.recuPanier.create({
+      data: {
+        idRecu: recu.idRecu,
+        idPanier,
+      },
+    });
+
+    await this.prisma.panier.update({
+      where: { idPanier },
+      data: { poidsTotale: total },
+    });
+
+    return toRecuResponse(recu);
+  }
+
+  async getRecuByPanier(userId: string, idPanier: string) {
+  const idClient = await this.ensureClient(userId);
+
+  const panier = await this.prisma.panier.findFirst({
+    where: { idPanier, idClient },
+  });
+  if (!panier) throw new NotFoundException('Panier not found');
+
+  const link = await this.prisma.recuPanier.findUnique({
+    where: { idPanier },
+  });
+  if (!link) throw new NotFoundException('No recu for this panier');
+
+  const recu = await this.prisma.recu.findUnique({
+    where: { idRecu: link.idRecu },
+  });
+  if (!recu) throw new NotFoundException('Recu not found');
+
+  return toRecuResponse(recu);
+}
+
 }
