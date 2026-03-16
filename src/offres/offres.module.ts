@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
-import { OffresService } from './offres.service';
 import { OffresController } from './offres.controller';
+import { OffresService } from './offres.service';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
+  imports: [AuthModule],
+  controllers: [OffresController],
   providers: [OffresService],
-  controllers: [OffresController]
 })
 export class OffresModule {}
