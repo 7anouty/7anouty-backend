@@ -298,4 +298,26 @@ export class PaniersService {
 
     return toRecuResponse(recu);
   }
+
+  async getRecuByPanier(userId: string, idPanier: string) {
+  const idClient = await this.ensureClient(userId);
+
+  const panier = await this.prisma.panier.findFirst({
+    where: { idPanier, idClient },
+  });
+  if (!panier) throw new NotFoundException('Panier not found');
+
+  const link = await this.prisma.recuPanier.findUnique({
+    where: { idPanier },
+  });
+  if (!link) throw new NotFoundException('No recu for this panier');
+
+  const recu = await this.prisma.recu.findUnique({
+    where: { idRecu: link.idRecu },
+  });
+  if (!recu) throw new NotFoundException('Recu not found');
+
+  return toRecuResponse(recu);
+}
+
 }

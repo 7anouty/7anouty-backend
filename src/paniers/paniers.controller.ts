@@ -108,4 +108,12 @@ export class PaniersController {
   ) {
     return this.paniersService.checkoutPanier(req.user.sub, id, dto);
   }
+
+  @Get(':id/recu')
+  async getRecuByPanier(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
+    return this.paniersService.getRecuByPanier(req.user.sub, id);
+  }
 }

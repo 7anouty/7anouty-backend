@@ -18,6 +18,6 @@ import { MailService } from './mail.service';
   ],
   providers: [AuthService, JwtStrategy, JwtAuthGuard, RolesGuard, MailService],
   controllers: [AuthController],
-  exports: [JwtAuthGuard, RolesGuard],
+  exports: [JwtAuthGuard, RolesGuard, MailService],
 })
 export class AuthModule {}

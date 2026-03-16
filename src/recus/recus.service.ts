@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, NotImplementedException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { prisma } from '../prisma.client';
 import { CreateRecuDto } from './dto/create-recu.dto';
 import { UpdateRecuDto } from './dto/update-recu.dto';
@@ -9,9 +9,13 @@ import {
   toUpdateRecuData,
 } from './mappers/recu.mapper';
 import { Parser } from 'json2csv';
+import PDFDocument from 'pdfkit';
+import { MailService } from '../auth/mail.service';
 
 @Injectable()
 export class RecusService {
+  constructor(private readonly mailService: MailService) {}
+
   private readonly prisma = prisma;
 
   async create(dto: CreateRecuDto) {
@@ -116,15 +120,77 @@ export class RecusService {
     return { filename, buffer: Buffer.from(buffer) };
   }
 
-  async generateRecuPdf(_idRecu: string) {
-    throw new NotImplementedException(
-      'PDF generation will be added after linking Recus to Panier',
-    );
+  async generateRecuPdf(idRecu: string) {
+    const buffer = await this.buildRecuPdf(idRecu);
+    const filename = `recu_${idRecu}.pdf`;
+    return { filename, buffer };
   }
 
-  async sendRecuByEmail(_idRecu: string, _email: string) {
-    throw new NotImplementedException(
-      'Email sending will be added after linking Recus to Panier',
-    );
+  async sendRecuByEmail(idRecu: string, email: string) {
+    const { filename, buffer } = await this.generateRecuPdf(idRecu);
+
+    await this.mailService.sendMail({
+      to: email,
+      subject: `Votre reçu ${idRecu}`,
+      text: 'Veuillez trouver votre reçu en pièce jointe.',
+      html: `<p>Voici votre reçu :</p><p><strong>${idRecu}</strong></p>`,
+      attachments: [
+        {
+          filename,
+          content: buffer,
+          contentType: 'application/pdf',
+        },
+      ],
+    });
+
+    return { message: 'Recu sent by email' };
+  }
+
+  private async buildRecuPdf(idRecu: string): Promise<Buffer> {
+    const recu = await this.prisma.recu.findUnique({ where: { idRecu } });
+    if (!recu) throw new NotFoundException('Recu not found');
+
+    const link = await this.prisma.recuPanier.findFirst({
+      where: { idRecu },
+    });
+    if (!link) throw new NotFoundException('Panier link not found');
+
+    const items = await this.prisma.produitPanier.findMany({
+      where: { idPanier: link.idPanier },
+      include: { produit: true },
+    });
+
+    const doc = new PDFDocument({ size: 'A4', margin: 50 });
+    const chunks: Buffer[] = [];
+    doc.on('data', (c) => chunks.push(c));
+    doc.on('end', () => {});
+
+    doc.fontSize(18).text('RECU', { align: 'center' });
+    doc.moveDown();
+
+    doc.fontSize(12).text(`Numero: ${recu.numRecu}`);
+    doc.text(`Transaction: ${recu.idTransaction}`);
+    doc.text(`Date: ${recu.dateR.toISOString().slice(0, 10)}`);
+    doc.text(`Heure: ${recu.heureR.toISOString().slice(11, 19)}`);
+    doc.text(`Paiement: ${recu.methodeDePaiement}`);
+    doc.moveDown();
+
+    doc.fontSize(12).text('Produits:');
+    doc.moveDown(0.5);
+
+    items.forEach((i) => {
+      doc.text(
+        `${i.produit.nomProduit}  x${i.qte}  = ${i.qte * i.prixUnitaire} DA`,
+      );
+    });
+
+    doc.moveDown();
+    doc.fontSize(14).text(`TOTAL: ${recu.prix_total} DA`, { align: 'right' });
+
+    doc.end();
+
+    return await new Promise((resolve) => {
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+    });
   }
 }

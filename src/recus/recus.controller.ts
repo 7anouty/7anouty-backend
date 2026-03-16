@@ -7,14 +7,13 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response as ExpressResponse } from 'express';
 import { RecusService } from './recus.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleUtilisateur } from '@prisma/client';
-import ExcelJS from 'exceljs';
-import { Parser } from 'json2csv';
-import { prisma } from '../prisma.client';
+import { SendRecuEmailDto } from './dto/send-recu-email.dto';
 
 @Controller('recus')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -33,61 +32,34 @@ export class RecusController {
   }
 
   @Get('export/csv')
-  async exportRecusCsv(): Promise<{ filename: string; csv: string }> {
-    const recus = await prisma.recu.findMany({
-      orderBy: { dateR: 'desc' },
-    });
-
-    const rows = recus.map((r) => ({
-      idRecu: r.idRecu,
-      numRecu: r.numRecu,
-      idTransaction: r.idTransaction,
-      dateR: r.dateR,
-      heureR: r.heureR,
-      methodeDePaiement: r.methodeDePaiement,
-      prix_total: r.prix_total,
-    }));
-
-    const fields = [
-      'idRecu',
-      'numRecu',
-      'idTransaction',
-      'dateR',
-      'heureR',
-      'methodeDePaiement',
-      'prix_total',
-    ];
-
-    const parser = new Parser({ fields });
-    const csv = parser.parse(rows);
-
-    const filename = `recus_${new Date().toISOString().slice(0, 10)}.csv`;
-    return { filename, csv };
+  async exportCsv(@Res() res: ExpressResponse) {
+    const { filename, csv } = await this.recusService.exportRecusCsv();
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(csv);
   }
 
-  async exportRecusExcel(): Promise<{ filename: string; buffer: Buffer }> {
-    const recus = await prisma.recu.findMany({
-      orderBy: { dateR: 'desc' },
-    });
+  @Get('export/excel')
+  async exportExcel(@Res() res: ExpressResponse) {
+    const { filename, buffer } = await this.recusService.exportRecusExcel();
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+  }
 
-    const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet('Recus');
+  @Get(':id/pdf')
+  async getPdf(@Param('id') id: string, @Res() res: ExpressResponse) {
+    const { filename, buffer } = await this.recusService.generateRecuPdf(id);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+  }
 
-    sheet.columns = [
-      { header: 'idRecu', key: 'idRecu', width: 20 },
-      { header: 'numRecu', key: 'numRecu', width: 20 },
-      { header: 'idTransaction', key: 'idTransaction', width: 25 },
-      { header: 'dateR', key: 'dateR', width: 15 },
-      { header: 'heureR', key: 'heureR', width: 15 },
-      { header: 'methodeDePaiement', key: 'methodeDePaiement', width: 20 },
-      { header: 'prix_total', key: 'prix_total', width: 12 },
-    ];
-
-    recus.forEach((r) => sheet.addRow(r));
-
-    const buffer = await workbook.xlsx.writeBuffer();
-    const filename = `recus_${new Date().toISOString().slice(0, 10)}.xlsx`;
-
-    return { filename, buffer: Buffer.from(buffer) };
+  @Post(':id/email')
+  async sendByEmail(@Param('id') id: string, @Body() dto: SendRecuEmailDto) {
+    return this.recusService.sendRecuByEmail(id, dto.email);
   }
 }
