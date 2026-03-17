@@ -13,8 +13,9 @@ import {
   UploadedFile,
   UseGuards,
   UseInterceptors,
+  HttpStatus,
 } from '@nestjs/common';
-import type { Response as ExpressResponse } from 'express';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -24,7 +25,7 @@ import { ProductsService } from './products.service';
 import { ListProductsDto } from './dto/list-product.dto';
 import type { UploadedImageFile } from '../types/uploadFile.type';
 import { ProductManagementGuard } from './guards/product-management.guard';
-
+import { sendResponse } from '../utils/response';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -40,13 +41,15 @@ export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
   @Get()
-  async findAll(@Query() query: ListProductsDto) {
-    return this.productsService.findAll(query);
+  async findAll(@Query() query: ListProductsDto, @Res() res: Response) {
+    const data = await this.productsService.findAll(query);
+    return sendResponse(res, HttpStatus.OK, true, data);
   }
 
   @Get(':id')
-  async findOne(@Param('id') id: string) {
-    return this.productsService.findOne(id);
+  async findOne(@Param('id') id: string, @Res() res: Response) {
+    const data = await this.productsService.findOne(id);
+    return sendResponse(res, HttpStatus.OK, true, data);
   }
 
   @Post()
@@ -60,6 +63,7 @@ export class ProductsController {
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() dto: CreateProductDto,
+    @Res() res: Response,
     @UploadedFile(
       new ParseFilePipeBuilder()
         .addFileTypeValidator({ fileType: /(jpg|jpeg|png|webp)$/i })
@@ -68,7 +72,8 @@ export class ProductsController {
     )
     file?: UploadedImageFile,
   ) {
-    return this.productsService.create(req.user.sub, dto, file);
+    const data = await this.productsService.create(req.user.sub, dto, file);
+    return sendResponse(res, HttpStatus.CREATED, true, data, 'Product created');
   }
 
   @Patch(':id')
@@ -77,19 +82,26 @@ export class ProductsController {
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Body() dto: UpdateProductDto,
+    @Res() res: Response,
   ) {
-    return this.productsService.update(req.user.sub, id, dto);
+    const data = await this.productsService.update(req.user.sub, id, dto);
+    return sendResponse(res, HttpStatus.OK, true, data, 'Product updated');
   }
 
   @Delete(':id')
   @UseGuards(ProductManagementGuard)
-  async remove(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
-    return this.productsService.remove(req.user.sub, id);
+  async remove(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.productsService.remove(req.user.sub, id);
+    return sendResponse(res, HttpStatus.OK, true, data, 'Product deleted');
   }
 
   @Get('export/csv')
   @UseGuards(ProductManagementGuard)
-  async exportCsv(@Query() query: ListProductsDto, @Res() res: ExpressResponse) {
+  async exportCsv(@Query() query: ListProductsDto, @Res() res: Response) {
     const { filename, csv } =
       await this.productsService.exportProductsCsv(query);
 
@@ -100,7 +112,7 @@ export class ProductsController {
 
   @Get('export/excel')
   @UseGuards(ProductManagementGuard)
-  async exportExcel(@Query() query: ListProductsDto, @Res() res: ExpressResponse) {
+  async exportExcel(@Query() query: ListProductsDto, @Res() res: Response) {
     const { filename, buffer } =
       await this.productsService.exportProductsExcel(query);
 

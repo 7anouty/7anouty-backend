@@ -1,0 +1,164 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { prisma } from '../prisma.client';
+import { CreateOffreDto } from './dto/create-offre.dto';
+import { UpdateOffreDto } from './dto/update-offre.dto';
+import { toCreateOffreData, toOffreResponse, toUpdateOffreData } from './mappers/offre.mapper';
+import { toProductResponse } from '../products/mappers/products.mapper';
+import { OffreProductsDto } from './dto/offre-products.dto';
+
+@Injectable()
+export class OffresService {
+  private readonly prisma = prisma;
+
+  async create(dto: CreateOffreDto) {
+    const dateDebut = new Date(dto.dateDebut);
+    const dateFin = new Date(dto.dateFin);
+
+    if (dateFin < dateDebut) {
+      throw new BadRequestException('dateFin must be after dateDebut');
+    }
+
+    if (dto.tauxReduction === undefined && dto.prixPromo === undefined) {
+      throw new BadRequestException('tauxReduction or prixPromo is required');
+    }
+
+    const offre = await this.prisma.offre.create({
+      data: toCreateOffreData(dto, dateDebut, dateFin),
+    });
+
+    return toOffreResponse(offre);
+  }
+
+  async findAll() {
+    const offres = await this.prisma.offre.findMany({
+      orderBy: { dateDebut: 'desc' },
+    });
+    return offres.map(toOffreResponse);
+  }
+
+  async findOne(idOffre: string) {
+    const offre = await this.prisma.offre.findUnique({
+      where: { idOffre },
+    });
+    if (!offre) throw new NotFoundException('Offre not found');
+    return toOffreResponse(offre);
+  }
+
+  async update(idOffre: string, dto: UpdateOffreDto) {
+    const existing = await this.prisma.offre.findUnique({
+      where: { idOffre },
+    });
+    if (!existing) throw new NotFoundException('Offre not found');
+
+    const dateDebut = dto.dateDebut
+      ? new Date(dto.dateDebut)
+      : existing.dateDebut;
+    const dateFin = dto.dateFin ? new Date(dto.dateFin) : existing.dateFin;
+
+    if (dateFin < dateDebut) {
+      throw new BadRequestException('dateFin must be بعد dateDebut');
+    }
+
+    const updated = await this.prisma.offre.update({
+      where: { idOffre },
+      data: toUpdateOffreData(
+        dto,
+        dto.dateDebut ? dateDebut : undefined,
+        dto.dateFin ? dateFin : undefined,
+      ),
+    });
+
+    return toOffreResponse(updated);
+  }
+
+  async remove(idOffre: string) {
+    const existing = await this.prisma.offre.findUnique({
+      where: { idOffre },
+    });
+    if (!existing) throw new NotFoundException('Offre not found');
+
+    const offre = await this.prisma.offre.delete({ where: { idOffre } });
+    return toOffreResponse(offre);
+  }
+
+  async addProducts(idOffre: string, dto: OffreProductsDto) {
+    const offre = await this.prisma.offre.findUnique({ where: { idOffre } });
+    if (!offre) throw new NotFoundException('Offre not found');
+
+    const products = await this.prisma.produit.findMany({
+      where: { idProduit: { in: dto.productIds } },
+      select: { idProduit: true },
+    });
+
+    if (products.length !== dto.productIds.length) {
+      throw new BadRequestException('One or more products not found');
+    }
+
+    await this.prisma.produitOffre.createMany({
+      data: dto.productIds.map((idProduit) => ({
+        idOffre,
+        idProduit,
+      })),
+      skipDuplicates: true,
+    });
+
+    return { message: 'Products linked to offre' };
+  }
+
+  async replaceProducts(idOffre: string, dto: OffreProductsDto) {
+    const offre = await this.prisma.offre.findUnique({ where: { idOffre } });
+    if (!offre) throw new NotFoundException('Offre not found');
+
+    const products = await this.prisma.produit.findMany({
+      where: { idProduit: { in: dto.productIds } },
+      select: { idProduit: true },
+    });
+
+    if (products.length !== dto.productIds.length) {
+      throw new BadRequestException('One or more products not found');
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.produitOffre.deleteMany({ where: { idOffre } }),
+      this.prisma.produitOffre.createMany({
+        data: dto.productIds.map((idProduit) => ({
+          idOffre,
+          idProduit,
+        })),
+        skipDuplicates: true,
+      }),
+    ]);
+
+    return { message: 'Offre products replaced' };
+  }
+
+  async removeProducts(idOffre: string, dto: OffreProductsDto) {
+    const offre = await this.prisma.offre.findUnique({ where: { idOffre } });
+    if (!offre) throw new NotFoundException('Offre not found');
+
+    await this.prisma.produitOffre.deleteMany({
+      where: {
+        idOffre,
+        idProduit: { in: dto.productIds },
+      },
+    });
+
+    return { message: 'Products unlinked from offre' };
+  }
+
+  async listProducts(idOffre: string) {
+    const offre = await this.prisma.offre.findUnique({ where: { idOffre } });
+    if (!offre) throw new NotFoundException('Offre not found');
+
+    const links = await this.prisma.produitOffre.findMany({
+      where: { idOffre },
+      include: { produit: true },
+    });
+
+    return links.map((l) => toProductResponse(l.produit));
+  }
+}
