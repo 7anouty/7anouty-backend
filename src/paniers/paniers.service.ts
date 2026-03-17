@@ -13,6 +13,9 @@ import { AddProduitPanierDto } from './dto/add-produit-panier.dto';
 import { toProductResponse } from '../products/mappers/products.mapper';
 import { toRecuResponse } from '../recus/mappers/recu.mapper';
 import { CheckoutPanierDto } from './dto/checkout-panier.dto';
+import { toPanierResponse } from './mappers/panier.mapper';
+import { toProduitPanierResponse } from './mappers/produit-panier.mapper';
+import { ListProduitPanierDto } from './dto/list-produit-panier.dto';
 
 @Injectable()
 export class PaniersService {
@@ -21,22 +24,24 @@ export class PaniersService {
   async create(userId: string, dto: CreatePanierDto) {
     const idClient = await this.ensureClient(userId);
 
-    return this.prisma.panier.create({
+    const panier = await this.prisma.panier.create({
       data: {
         idClient,
         idCaddie: dto.idCaddie,
         poidsTotale: dto.poidsTotale ?? 0,
       },
     });
+    return toPanierResponse(panier);
   }
 
   async findAll(userId: string) {
     const idClient = await this.ensureClient(userId);
 
-    return this.prisma.panier.findMany({
+    const paniers = await this.prisma.panier.findMany({
       where: { idClient },
       orderBy: { dateCreation: 'desc' },
     });
+    return paniers.map(toPanierResponse);
   }
 
   async findOne(userId: string, idPanier: string) {
@@ -46,11 +51,8 @@ export class PaniersService {
       where: { idPanier, idClient },
     });
 
-    if (!panier) {
-      throw new NotFoundException('Panier not found');
-    }
-
-    return panier;
+    if (!panier) throw new NotFoundException('Panier not found');
+    return toPanierResponse(panier);
   }
 
   async update(userId: string, idPanier: string, dto: UpdatePanierDto) {
@@ -64,13 +66,14 @@ export class PaniersService {
       throw new NotFoundException('Panier not found');
     }
 
-    return this.prisma.panier.update({
+    const paniers = await this.prisma.panier.update({
       where: { idPanier },
       data: {
         poidsTotale: dto.poidsTotale,
         idCaddie: dto.idCaddie,
       },
     });
+    return toPanierResponse(panier);
   }
 
   async remove(userId: string, idPanier: string) {
@@ -207,7 +210,11 @@ export class PaniersService {
     return this.recomputePanierTotals(idPanier);
   }
 
-  async listProduitsPanier(userId: string, idPanier: string) {
+  async listProduitsPanier(
+    userId: string,
+    idPanier: string,
+    filters?: ListProduitPanierDto,
+  ) {
     const idClient = await this.ensureClient(userId);
 
     const panier = await this.prisma.panier.findFirst({
@@ -215,15 +222,24 @@ export class PaniersService {
     });
     if (!panier) throw new NotFoundException('Panier not found');
 
+    const where: any = {
+      idPanier,
+      ...(filters?.idProduit ? { idProduit: filters.idProduit } : {}),
+      ...(filters?.minQte !== undefined || filters?.maxQte !== undefined
+        ? {
+            qte: {
+              ...(filters?.minQte !== undefined ? { gte: filters.minQte } : {}),
+              ...(filters?.maxQte !== undefined ? { lte: filters.maxQte } : {}),
+            },
+          }
+        : {}),
+    };
+
     const items = await this.prisma.produitPanier.findMany({
-      where: { idPanier },
+      where,
       include: { produit: true },
     });
-
-    return items.map((item) => ({
-      ...item,
-      produit: toProductResponse(item.produit),
-    }));
+    return items.map(toProduitPanierResponse);
   }
 
   private async recomputePanierTotals(idPanier: string) {
@@ -233,10 +249,12 @@ export class PaniersService {
 
     const total = items.reduce((sum, i) => sum + i.qte * i.prixUnitaire, 0);
 
-    return this.prisma.panier.update({
+    const panier = await this.prisma.panier.update({
       where: { idPanier },
       data: { poidsTotale: total },
     });
+
+    return toPanierResponse(panier);
   }
 
   async checkoutPanier(

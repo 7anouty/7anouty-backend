@@ -87,7 +87,7 @@ export class ProductsService {
       orderBy: { nomProduit: 'asc' },
     });
 
-    return products.map((p) => toProductResponse(p));
+    return products.map(toProductResponse);
   }
 
   async findOne(idProduit: string) {

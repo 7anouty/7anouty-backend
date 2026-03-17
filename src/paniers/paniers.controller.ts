@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
   Res,
@@ -20,6 +21,7 @@ import { UpdateProduitPanierDto } from './dto/update-produit-panier.dto';
 import { AddProduitPanierDto } from './dto/add-produit-panier.dto';
 import { CheckoutPanierDto } from './dto/checkout-panier.dto';
 import { sendResponse } from '../utils/response';
+import { ListProduitPanierDto } from './dto/list-produit-panier.dto';
 
 type AuthenticatedRequest = Request & {
   user: {
