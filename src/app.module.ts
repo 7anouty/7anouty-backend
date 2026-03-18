@@ -10,6 +10,7 @@ import { PaniersModule } from './paniers/paniers.module';
 import { RecusModule } from './recus/recus.module';
 import { OffresModule } from './offres/offres.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { ListAchatsModule } from './list-achats/list-achats.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { NotificationsModule } from './notifications/notifications.module';
     RecusModule,
     OffresModule,
     NotificationsModule,
+    ListAchatsModule,
   ],
   controllers: [AppController],
   providers: [
