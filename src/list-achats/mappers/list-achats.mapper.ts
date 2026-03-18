@@ -1,0 +1,14 @@
+import { Produit } from '@prisma/client';
+import { toProductResponse } from '../../products/mappers/products.mapper';
+import { ListAchatsResponseDto } from '../dto/list-achats-response.dto';
+
+export function toListAchatsResponse(
+  list: { idList: string; produits: Produit[] },
+  idClient: string,
+): ListAchatsResponseDto {
+  return {
+    idList: list.idList,
+    idClient,
+    produits: list.produits.map(toProductResponse),
+  };
+}
