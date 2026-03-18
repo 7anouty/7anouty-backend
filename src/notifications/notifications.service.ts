@@ -9,6 +9,7 @@ import {
 } from './mappers/notification.mapper';
 import { ListNotificationsDto } from './dto/list-notification.dto';
 import { Prisma } from '@prisma/client';
+import { NotificationOffreDto } from './dto/notification-offre.dto';
 
 @Injectable()
 export class NotificationsService {
@@ -64,12 +65,12 @@ export class NotificationsService {
       }),
     ]);
 
-    const data = rows.map((n) =>
+    const items = rows.map((n) =>
       toNotificationResponse(n, n.notificationOffres[0]?.idOffre ?? null),
     );
 
     return {
-      data,
+      items,
       pagination: {
         page,
         limit,
@@ -143,5 +144,58 @@ export class NotificationsService {
     });
 
     return toNotificationResponse(deleted, null);
+  }
+
+  async linkOffre(idNotif: string, dto: NotificationOffreDto) {
+    const notification = await this.prisma.notification.findUnique({
+      where: { idNotif },
+    });
+    if (!notification) throw new NotFoundException('Notification not found');
+
+    const offre = await this.prisma.offre.findUnique({
+      where: { idOffre: dto.idOffre },
+    });
+    if (!offre) throw new NotFoundException('Offre not found');
+
+    await this.prisma.notificationOffre.upsert({
+      where: { idNotif },
+      update: { idOffre: dto.idOffre },
+      create: { idNotif, idOffre: dto.idOffre },
+    });
+
+    return this.findOne(idNotif);
+  }
+
+  async unlinkOffre(idNotif: string) {
+    const notification = await this.prisma.notification.findUnique({
+      where: { idNotif },
+    });
+    if (!notification) throw new NotFoundException('Notification not found');
+
+    await this.prisma.notificationOffre.deleteMany({
+      where: { idNotif },
+    });
+
+    return this.findOne(idNotif);
+  }
+
+  async getOffreLink(idNotif: string) {
+    const link = await this.prisma.notificationOffre.findUnique({
+      where: { idNotif },
+    });
+    if (!link) throw new NotFoundException('Offre link not found');
+
+    return { idOffre: link.idOffre };
+  }
+
+  async findMine(userId: string) {
+    const client = await this.prisma.client.findUnique({
+      where: { idUtilisateur: userId },
+      select: { idClient: true },
+    });
+
+    if (!client) throw new NotFoundException('Client not found');
+
+    return this.findAll({ idClient: client.idClient });
   }
 }
