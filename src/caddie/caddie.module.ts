@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
-import { CaddieService } from './caddie.service';
-import { CaddieController } from './caddie.controller';
+import { CaddiesController } from './caddie.controller';
+import { CaddiesService } from './caddie.service';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
-  providers: [CaddieService],
-  controllers: [CaddieController]
+  imports: [AuthModule],
+  controllers: [CaddiesController],
+  providers: [CaddiesService],
 })
-export class CaddieModule {}
+export class CaddiesModule {}
