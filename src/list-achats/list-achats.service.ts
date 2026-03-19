@@ -132,7 +132,11 @@ export class ListAchatsService {
     return list.produits.map(toProductResponse);
   }
 
-  async addProducts(userId: string, idList: string, dto: ListAchatsProductsDto) {
+  async addProducts(
+    userId: string,
+    idList: string,
+    dto: ListAchatsProductsDto,
+  ) {
     const idClient = await this.ensureClient(userId);
     const list = await this.findListForClient(idList, idClient);
 
@@ -182,13 +186,22 @@ export class ListAchatsService {
     dto: ListAchatsProductsDto,
   ) {
     const idClient = await this.ensureClient(userId);
-    await this.findListForClient(idList, idClient);
+    const list = await this.findListForClient(idList, idClient);
+
+    const productIds = await this.ensureProductsExist(dto.productIds);
+
+    const existingIds = new Set(list.produits.map((p) => p.idProduit));
+    const missing = productIds.filter((id) => !existingIds.has(id));
+
+    if (missing.length > 0) {
+      throw new NotFoundException('Product not found in list');
+    }
 
     const updated = await this.prisma.listAchats.update({
       where: { idList },
       data: {
         produits: {
-          disconnect: dto.productIds.map((idProduit) => ({ idProduit })),
+          disconnect: productIds.map((idProduit) => ({ idProduit })),
         },
       },
       include: { produits: true },
