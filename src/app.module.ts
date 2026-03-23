@@ -11,6 +11,7 @@ import { RecusModule } from './recus/recus.module';
 import { OffresModule } from './offres/offres.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ListAchatsModule } from './list-achats/list-achats.module';
+import { CaddieModule } from './caddie/caddie.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { ListAchatsModule } from './list-achats/list-achats.module';
     OffresModule,
     NotificationsModule,
     ListAchatsModule,
+    CaddieModule,
   ],
   controllers: [AppController],
   providers: [
