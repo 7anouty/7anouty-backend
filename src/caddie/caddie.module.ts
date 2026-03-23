@@ -8,4 +8,4 @@ import { AuthModule } from '../auth/auth.module';
   controllers: [CaddiesController],
   providers: [CaddiesService],
 })
-export class CaddiesModule {}
+export class CaddieModule {}
