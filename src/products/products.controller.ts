@@ -26,6 +26,7 @@ import { ListProductsDto } from './dto/list-product.dto';
 import type { UploadedImageFile } from '../types/uploadFile.type';
 import { ProductManagementGuard } from './guards/product-management.guard';
 import { sendResponse } from '../utils/response';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -35,6 +36,8 @@ type AuthenticatedRequest = Request & {
   };
 };
 
+@ApiTags('Products')
+@ApiBearerAuth()
 @Controller('products')
 @UseGuards(JwtAuthGuard)
 export class ProductsController {

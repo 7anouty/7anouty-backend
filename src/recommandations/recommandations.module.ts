@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
-import { RecommandationsService } from './recommandations.service';
 import { RecommandationsController } from './recommandations.controller';
+import { RecommandationsService } from './recommandations.service';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
+  imports: [AuthModule],
+  controllers: [RecommandationsController],
   providers: [RecommandationsService],
-  controllers: [RecommandationsController]
 })
 export class RecommandationsModule {}
