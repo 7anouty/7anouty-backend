@@ -1,0 +1,4453 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "AppController_getHello",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "App"
+        ]
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              },
+              "examples": {
+                "default": {
+                  "summary": "Basic registration",
+                  "value": {
+                    "email": "john@example.com",
+                    "username": "johnDoe",
+                    "password": "P@ssw0rd1",
+                    "prenom": "John",
+                    "nom": "Doe",
+                    "numTelephone": "0550123456",
+                    "allergies": [
+                      "EAU"
+                    ],
+                    "preferencesAlimentaires": [
+                      "BIO",
+                      "SANS_GLUTEN"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registration successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Registration successful",
+                    "data": {
+                      "message": "Registration successful. Please verify your email.",
+                      "user": {
+                        "idUtilisateur": "cmxx123...",
+                        "email": "john@example.com",
+                        "username": "johnDoe",
+                        "role": "CLIENT"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register new client",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              },
+              "examples": {
+                "default": {
+                  "summary": "Login",
+                  "value": {
+                    "username": "johnDoe",
+                    "password": "P@ssw0rd1",
+                    "rememberMe": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Login successful",
+                    "data": {
+                      "user": {
+                        "idUtilisateur": "cmxx123...",
+                        "email": "john@example.com",
+                        "username": "johnDoe",
+                        "role": "CLIENT"
+                      },
+                      "redirectTo": "mobile",
+                      "accessToken": "eyJhbGciOi...",
+                      "refreshToken": "eyJhbGciOi..."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Login with username/email + password",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              },
+              "examples": {
+                "default": {
+                  "summary": "Refresh token",
+                  "value": {
+                    "refreshToken": "eyJhbGciOi..."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token refreshed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Token refreshed",
+                    "data": {
+                      "accessToken": "eyJhbGciOi...",
+                      "refreshToken": "eyJhbGciOi..."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Refresh access token",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Logout successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Logout successful",
+                    "data": {
+                      "message": "Logged out successfully"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Logout current user",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "operationId": "AuthController_getProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Current user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": {
+                      "sub": "cmxx123...",
+                      "email": "john@example.com",
+                      "role": "CLIENT",
+                      "utilisateur": {
+                        "idUtilisateur": "cmxx123...",
+                        "email": "john@example.com",
+                        "username": "johnDoe",
+                        "role": "CLIENT"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current user profile (from JWT)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "operationId": "AuthController_verifyEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailDto"
+              },
+              "examples": {
+                "default": {
+                  "summary": "Verify token",
+                  "value": {
+                    "token": "7f3a1c...token..."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Email verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Email verified",
+                    "data": {
+                      "message": "Email verified successfully"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Verify email with token",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/resend-verification": {
+      "post": {
+        "operationId": "AuthController_resendVerification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationDto"
+              },
+              "examples": {
+                "default": {
+                  "summary": "Resend",
+                  "value": {
+                    "email": "john@example.com"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verification email sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Verification email sent",
+                    "data": {
+                      "message": "Verification email sent."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resend verification email",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/users/me": {
+      "get": {
+        "operationId": "UsersController_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": {
+                      "idUtilisateur": "cmxx123...",
+                      "email": "john@example.com",
+                      "role": "CLIENT"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current user profile",
+        "tags": [
+          "Users"
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_updateMe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update current profile",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/users": {
+      "get": {
+        "operationId": "UsersController_listUsers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List all manageable users (GERANT)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/users/clients": {
+      "get": {
+        "operationId": "UsersController_listClients",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List clients (GERANT)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/users/employees": {
+      "get": {
+        "operationId": "UsersController_listEmployees",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List employees (GERANT)",
+        "tags": [
+          "Users"
+        ]
+      },
+      "post": {
+        "operationId": "UsersController_createEmployee",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmployeeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create employee (GERANT)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "operationId": "UsersController_getUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get user by id (GERANT)",
+        "tags": [
+          "Users"
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_updateUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManageUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update user by id (GERANT)",
+        "tags": [
+          "Users"
+        ]
+      },
+      "delete": {
+        "operationId": "UsersController_deleteUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete user by id (GERANT)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/products": {
+      "get": {
+        "operationId": "ProductsController_findAll",
+        "parameters": [
+          {
+            "name": "categorie",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "VIANDE",
+              "type": "string",
+              "enum": [
+                "LAITIER",
+                "BOISSON",
+                "BOULANGERIE",
+                "EPICERIE",
+                "FRUITS_LEGUMES",
+                "VIANDE",
+                "SURGELE",
+                "SNACK"
+              ]
+            }
+          },
+          {
+            "name": "rayon",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "C6",
+              "type": "string",
+              "enum": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5",
+                "C6",
+                "C7",
+                "C8",
+                "C9"
+              ]
+            }
+          },
+          {
+            "name": "instock",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "labelAlimentaire",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "SANS_GLUTEN",
+              "type": "string",
+              "enum": [
+                "BIO",
+                "VEGAN",
+                "VEGETARIEN",
+                "SANS_GLUTEN",
+                "SANS_SUCRE",
+                "SANS_LACTOSE"
+              ]
+            }
+          },
+          {
+            "name": "minNoteGenerale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 3,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxNoteGenerale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 5,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Products list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": [
+                      {
+                        "idProduit": "cmnxx123...",
+                        "nomProduit": "Sardines Fraîches 1kg",
+                        "barcodeP": "6130010000103",
+                        "prixP": 500,
+                        "imageP": "https://res.cloudinary.com/.../image.png",
+                        "instock": true,
+                        "quantite": 100,
+                        "poids": 1,
+                        "rayon": "C6",
+                        "categorie": "VIANDE",
+                        "labelsAlimentaires": [
+                          "SANS_GLUTEN"
+                        ],
+                        "ingredients": [
+                          "EAU"
+                        ],
+                        "vectorEmbeddingsP": [
+                          0.27,
+                          0.58,
+                          0.49
+                        ],
+                        "noteGenerale": 4.3
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List products with filters",
+        "tags": [
+          "Products"
+        ]
+      },
+      "post": {
+        "operationId": "ProductsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nomProduit": {
+                    "type": "string",
+                    "example": "Sardines Fraîches 1kg"
+                  },
+                  "barcodeP": {
+                    "type": "string",
+                    "example": "6130010000103"
+                  },
+                  "prixP": {
+                    "type": "number",
+                    "example": 500
+                  },
+                  "poids": {
+                    "type": "number",
+                    "example": 1
+                  },
+                  "rayon": {
+                    "type": "string",
+                    "example": "C6"
+                  },
+                  "categorie": {
+                    "type": "string",
+                    "example": "VIANDE"
+                  },
+                  "instock": {
+                    "type": "boolean",
+                    "example": true
+                  },
+                  "quantite": {
+                    "type": "number",
+                    "example": 100
+                  },
+                  "labelsAlimentaires": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "SANS_GLUTEN"
+                    ]
+                  },
+                  "ingredients": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "EAU"
+                    ]
+                  },
+                  "vectorEmbeddingsP": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "example": [
+                      0.27,
+                      0.58,
+                      0.49
+                    ]
+                  },
+                  "noteGenerale": {
+                    "type": "number",
+                    "example": 4.3
+                  },
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Product created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Product created",
+                    "data": {
+                      "idProduit": "cmnxx123...",
+                      "nomProduit": "Sardines Fraîches 1kg",
+                      "barcodeP": "6130010000103",
+                      "prixP": 500,
+                      "imageP": "https://res.cloudinary.com/.../image.png",
+                      "instock": true,
+                      "quantite": 100,
+                      "poids": 1,
+                      "rayon": "C6",
+                      "categorie": "VIANDE",
+                      "labelsAlimentaires": [
+                        "SANS_GLUTEN"
+                      ],
+                      "ingredients": [
+                        "EAU"
+                      ],
+                      "vectorEmbeddingsP": [
+                        0.27,
+                        0.58,
+                        0.49
+                      ],
+                      "noteGenerale": 4.3
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create product (with optional image upload)",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "operationId": "ProductsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": {
+                      "idProduit": "cmnxx123...",
+                      "nomProduit": "Sardines Fraîches 1kg",
+                      "barcodeP": "6130010000103",
+                      "prixP": 500,
+                      "imageP": "https://res.cloudinary.com/.../image.png",
+                      "instock": true,
+                      "quantite": 100,
+                      "poids": 1,
+                      "rayon": "C6",
+                      "categorie": "VIANDE",
+                      "labelsAlimentaires": [
+                        "SANS_GLUTEN"
+                      ],
+                      "ingredients": [
+                        "EAU"
+                      ],
+                      "vectorEmbeddingsP": [
+                        0.27,
+                        0.58,
+                        0.49
+                      ],
+                      "noteGenerale": 4.3
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get product by ID",
+        "tags": [
+          "Products"
+        ]
+      },
+      "patch": {
+        "operationId": "ProductsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Product updated",
+                    "data": {
+                      "idProduit": "cmnxx123...",
+                      "nomProduit": "Sardines Fraîches 1kg",
+                      "barcodeP": "6130010000103",
+                      "prixP": 500,
+                      "imageP": "https://res.cloudinary.com/.../image.png",
+                      "instock": true,
+                      "quantite": 100,
+                      "poids": 1,
+                      "rayon": "C6",
+                      "categorie": "VIANDE",
+                      "labelsAlimentaires": [
+                        "SANS_GLUTEN"
+                      ],
+                      "ingredients": [
+                        "EAU"
+                      ],
+                      "vectorEmbeddingsP": [
+                        0.27,
+                        0.58,
+                        0.49
+                      ],
+                      "noteGenerale": 4.3
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update product by ID",
+        "tags": [
+          "Products"
+        ]
+      },
+      "delete": {
+        "operationId": "ProductsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Product deleted",
+                    "data": {
+                      "message": "Produit deleted successfully"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete product by ID",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/products/export/csv": {
+      "get": {
+        "operationId": "ProductsController_exportCsv",
+        "parameters": [
+          {
+            "name": "categorie",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "VIANDE",
+              "type": "string",
+              "enum": [
+                "LAITIER",
+                "BOISSON",
+                "BOULANGERIE",
+                "EPICERIE",
+                "FRUITS_LEGUMES",
+                "VIANDE",
+                "SURGELE",
+                "SNACK"
+              ]
+            }
+          },
+          {
+            "name": "rayon",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "C6",
+              "type": "string",
+              "enum": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5",
+                "C6",
+                "C7",
+                "C8",
+                "C9"
+              ]
+            }
+          },
+          {
+            "name": "instock",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "labelAlimentaire",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "SANS_GLUTEN",
+              "type": "string",
+              "enum": [
+                "BIO",
+                "VEGAN",
+                "VEGETARIEN",
+                "SANS_GLUTEN",
+                "SANS_SUCRE",
+                "SANS_LACTOSE"
+              ]
+            }
+          },
+          {
+            "name": "minNoteGenerale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 3,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxNoteGenerale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 5,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Export products as CSV",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/products/export/excel": {
+      "get": {
+        "operationId": "ProductsController_exportExcel",
+        "parameters": [
+          {
+            "name": "categorie",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "VIANDE",
+              "type": "string",
+              "enum": [
+                "LAITIER",
+                "BOISSON",
+                "BOULANGERIE",
+                "EPICERIE",
+                "FRUITS_LEGUMES",
+                "VIANDE",
+                "SURGELE",
+                "SNACK"
+              ]
+            }
+          },
+          {
+            "name": "rayon",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "C6",
+              "type": "string",
+              "enum": [
+                "C1",
+                "C2",
+                "C3",
+                "C4",
+                "C5",
+                "C6",
+                "C7",
+                "C8",
+                "C9"
+              ]
+            }
+          },
+          {
+            "name": "instock",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "labelAlimentaire",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "SANS_GLUTEN",
+              "type": "string",
+              "enum": [
+                "BIO",
+                "VEGAN",
+                "VEGETARIEN",
+                "SANS_GLUTEN",
+                "SANS_SUCRE",
+                "SANS_LACTOSE"
+              ]
+            }
+          },
+          {
+            "name": "minNoteGenerale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 3,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxNoteGenerale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 5,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Export products as Excel",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/paniers": {
+      "post": {
+        "operationId": "PaniersController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePanierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Panier created",
+                    "data": {
+                      "idPanier": "cmpanier123",
+                      "idClient": "cmclient123",
+                      "idCaddie": null,
+                      "poidsTotale": 0,
+                      "dateCreation": "2026-03-26T00:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a panier",
+        "tags": [
+          "Paniers"
+        ]
+      },
+      "get": {
+        "operationId": "PaniersController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": [
+                      {
+                        "idPanier": "cmpanier123",
+                        "idClient": "cmclient123",
+                        "idCaddie": null,
+                        "poidsTotale": 0,
+                        "dateCreation": "2026-03-26T00:00:00.000Z"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List my paniers",
+        "tags": [
+          "Paniers"
+        ]
+      }
+    },
+    "/paniers/{id}": {
+      "get": {
+        "operationId": "PaniersController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get panier by id",
+        "tags": [
+          "Paniers"
+        ]
+      },
+      "patch": {
+        "operationId": "PaniersController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePanierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update panier by id",
+        "tags": [
+          "Paniers"
+        ]
+      },
+      "delete": {
+        "operationId": "PaniersController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete panier by id",
+        "tags": [
+          "Paniers"
+        ]
+      }
+    },
+    "/paniers/{id}/items": {
+      "get": {
+        "operationId": "PaniersController_listItems",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List items in panier",
+        "tags": [
+          "Paniers"
+        ]
+      },
+      "post": {
+        "operationId": "PaniersController_addItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddProduitPanierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add product to panier",
+        "tags": [
+          "Paniers"
+        ]
+      }
+    },
+    "/paniers/{id}/items/{idProduit}": {
+      "patch": {
+        "operationId": "PaniersController_updateItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idProduit",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProduitPanierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update panier item quantity",
+        "tags": [
+          "Paniers"
+        ]
+      },
+      "delete": {
+        "operationId": "PaniersController_removeItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idProduit",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove product from panier",
+        "tags": [
+          "Paniers"
+        ]
+      }
+    },
+    "/paniers/{id}/checkout": {
+      "post": {
+        "operationId": "PaniersController_checkout",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutPanierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Checkout panier -> generate recu",
+        "tags": [
+          "Paniers"
+        ]
+      }
+    },
+    "/paniers/{id}/recu": {
+      "get": {
+        "operationId": "PaniersController_getRecuByPanier",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get recu linked to panier",
+        "tags": [
+          "Paniers"
+        ]
+      }
+    },
+    "/recus": {
+      "get": {
+        "operationId": "RecusController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List all receipts",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
+    "/recus/{id}": {
+      "get": {
+        "operationId": "RecusController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get receipt by id",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
+    "/recus/export/csv": {
+      "get": {
+        "operationId": "RecusController_exportCsv",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Export receipts as CSV",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
+    "/recus/export/excel": {
+      "get": {
+        "operationId": "RecusController_exportExcel",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Export receipts as Excel",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
+    "/recus/{id}/pdf": {
+      "get": {
+        "operationId": "RecusController_getPdf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Download receipt PDF",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
+    "/recus/{id}/email": {
+      "post": {
+        "operationId": "RecusController_sendByEmail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendRecuEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Recu emailed",
+                    "data": {
+                      "message": "Recu sent by email"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send receipt by email",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
+    "/offres": {
+      "get": {
+        "operationId": "OffresController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": [
+                      {
+                        "idOffre": "cmoffre123",
+                        "dateDebut": "2026-04-01T00:00:00.000Z",
+                        "dateFin": "2026-04-15T00:00:00.000Z",
+                        "tauxReduction": 10,
+                        "prixPromo": null,
+                        "typeOffre": "PROMOTION"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List offers",
+        "tags": [
+          "Offres"
+        ]
+      },
+      "post": {
+        "operationId": "OffresController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOffreDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Offre created",
+                    "data": {
+                      "idOffre": "cmoffre123",
+                      "dateDebut": "2026-04-01T00:00:00.000Z",
+                      "dateFin": "2026-04-15T00:00:00.000Z",
+                      "tauxReduction": 10,
+                      "prixPromo": null,
+                      "typeOffre": "PROMOTION"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create offer (GERANT)",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/offres/{id}": {
+      "get": {
+        "operationId": "OffresController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": {
+                      "idOffre": "cmoffre123",
+                      "dateDebut": "2026-04-01T00:00:00.000Z",
+                      "dateFin": "2026-04-15T00:00:00.000Z",
+                      "tauxReduction": 10,
+                      "prixPromo": null,
+                      "typeOffre": "PROMOTION"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get offer by id",
+        "tags": [
+          "Offres"
+        ]
+      },
+      "patch": {
+        "operationId": "OffresController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOffreDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update offer (GERANT)",
+        "tags": [
+          "Offres"
+        ]
+      },
+      "delete": {
+        "operationId": "OffresController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete offer (GERANT)",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/offres/{id}/products": {
+      "get": {
+        "operationId": "OffresController_listProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List products of offer",
+        "tags": [
+          "Offres"
+        ]
+      },
+      "post": {
+        "operationId": "OffresController_addProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffreProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add products to offer (GERANT)",
+        "tags": [
+          "Offres"
+        ]
+      },
+      "patch": {
+        "operationId": "OffresController_replaceProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffreProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace products of offer (GERANT)",
+        "tags": [
+          "Offres"
+        ]
+      },
+      "delete": {
+        "operationId": "OffresController_removeProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffreProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove products from offer (GERANT)",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/notifications": {
+      "get": {
+        "operationId": "NotificationsController_findAll",
+        "parameters": [
+          {
+            "name": "idClient",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "cmclient123",
+              "type": "string"
+            }
+          },
+          {
+            "name": "estLue",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "RECOMMENDATION",
+              "type": "string",
+              "enum": [
+                "SUCCES",
+                "FAIL",
+                "RECOMMENDATION"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": {
+                      "items": [
+                        {
+                          "idNotif": "cmnotif123",
+                          "idClient": "cmclient123",
+                          "titre": "Bienvenue",
+                          "contenu": "Merci d’avoir rejoint 7anouty.",
+                          "type": "RECOMMENDATION",
+                          "dateNotif": "2026-03-26T00:00:00.000Z",
+                          "estLue": false,
+                          "idOffre": "cmoffre123"
+                        }
+                      ],
+                      "pagination": {
+                        "page": 1,
+                        "limit": 10,
+                        "total": 1,
+                        "totalPages": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List notifications (GERANT or admin usage)",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "post": {
+        "operationId": "NotificationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNotificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create notification (GERANT)",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/me": {
+      "get": {
+        "operationId": "NotificationsController_myNotifications",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current client notifications",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/{id}": {
+      "get": {
+        "operationId": "NotificationsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get notification by id",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "patch": {
+        "operationId": "NotificationsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update notification (GERANT)",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "delete": {
+        "operationId": "NotificationsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete notification (GERANT)",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/{id}/offre": {
+      "get": {
+        "operationId": "NotificationsController_getOffre",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get linked offer id for notification",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "post": {
+        "operationId": "NotificationsController_linkOffre",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationOffreDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Link offer to notification (GERANT)",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "delete": {
+        "operationId": "NotificationsController_unlinkOffre",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unlink offer from notification (GERANT)",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/list-achats": {
+      "post": {
+        "operationId": "ListAchatsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateListAchatsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Liste créée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "List created",
+                    "data": {
+                      "idList": "cmlist123",
+                      "idClient": "cmclient123",
+                      "produits": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Créer une liste d’achats",
+        "tags": [
+          "ListAchats"
+        ]
+      },
+      "get": {
+        "operationId": "ListAchatsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Listes d’achats",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": [
+                      {
+                        "idList": "cmlist123",
+                        "idClient": "cmclient123",
+                        "produits": [
+                          {
+                            "idProduit": "cmnxx123",
+                            "nomProduit": "Sardines Fraîches 1kg",
+                            "barcodeP": "6130010000103",
+                            "prixP": 500,
+                            "imageP": "https://res.cloudinary.com/.../image.png",
+                            "instock": true,
+                            "quantite": 100,
+                            "poids": 1,
+                            "rayon": "C6",
+                            "categorie": "VIANDE",
+                            "labelsAlimentaires": [
+                              "SANS_GLUTEN"
+                            ],
+                            "ingredients": [
+                              "EAU"
+                            ],
+                            "vectorEmbeddingsP": [
+                              0.27,
+                              0.58,
+                              0.49
+                            ],
+                            "noteGenerale": 4.3
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister mes listes d’achats",
+        "tags": [
+          "ListAchats"
+        ]
+      }
+    },
+    "/list-achats/{id}/products": {
+      "get": {
+        "operationId": "ListAchatsController_listProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Produits de la liste",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": [
+                      {
+                        "idProduit": "cmnxx123",
+                        "nomProduit": "Sardines Fraîches 1kg",
+                        "barcodeP": "6130010000103",
+                        "prixP": 500,
+                        "imageP": "https://res.cloudinary.com/.../image.png",
+                        "instock": true,
+                        "quantite": 100,
+                        "poids": 1,
+                        "rayon": "C6",
+                        "categorie": "VIANDE",
+                        "labelsAlimentaires": [
+                          "SANS_GLUTEN"
+                        ],
+                        "ingredients": [
+                          "EAU"
+                        ],
+                        "vectorEmbeddingsP": [
+                          0.27,
+                          0.58,
+                          0.49
+                        ],
+                        "noteGenerale": 4.3
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister les produits d’une liste",
+        "tags": [
+          "ListAchats"
+        ]
+      },
+      "post": {
+        "operationId": "ListAchatsController_addProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListAchatsProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Produits ajoutés",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Products added",
+                    "data": [
+                      "cmprod123",
+                      "cmprod456"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ajouter des produits à la liste",
+        "tags": [
+          "ListAchats"
+        ]
+      },
+      "patch": {
+        "operationId": "ListAchatsController_replaceProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListAchatsProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Produits remplacés",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Products replaced",
+                    "data": [
+                      "cmprod123"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remplacer les produits de la liste",
+        "tags": [
+          "ListAchats"
+        ]
+      },
+      "delete": {
+        "operationId": "ListAchatsController_removeProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListAchatsProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Produits retirés",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Products removed",
+                    "data": [
+                      "cmprod123"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer des produits de la liste",
+        "tags": [
+          "ListAchats"
+        ]
+      }
+    },
+    "/list-achats/{id}": {
+      "get": {
+        "operationId": "ListAchatsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste trouvée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": {
+                      "idList": "cmlist123",
+                      "idClient": "cmclient123",
+                      "produits": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Récupérer une liste par ID",
+        "tags": [
+          "ListAchats"
+        ]
+      },
+      "patch": {
+        "operationId": "ListAchatsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateListAchatsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Liste mise à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "List updated",
+                    "data": {
+                      "idList": "cmlist123",
+                      "idClient": "cmclient123",
+                      "produits": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mettre à jour une liste",
+        "tags": [
+          "ListAchats"
+        ]
+      },
+      "delete": {
+        "operationId": "ListAchatsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste supprimee",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "List deleted",
+                    "data": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Supprimer une liste",
+        "tags": [
+          "ListAchats"
+        ]
+      }
+    },
+    "/caddies/me": {
+      "get": {
+        "operationId": "CaddiesController_myCaddie",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Caddie du client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": {
+                      "idCaddie": "cmcad123",
+                      "dateCreation": "2026-03-26T00:00:00.000Z",
+                      "idClient": "cmclient123"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Récupérer mon caddie en cours",
+        "tags": [
+          "Caddie"
+        ]
+      }
+    },
+    "/caddies/{id}/use": {
+      "post": {
+        "operationId": "CaddiesController_useCaddie",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Caddie assigné",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Caddie assigned",
+                    "data": {
+                      "idCaddie": "cmcad123",
+                      "dateCreation": "2026-03-26T00:00:00.000Z",
+                      "idClient": "cmclient123"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Assigner un caddie au client",
+        "tags": [
+          "Caddie"
+        ]
+      },
+      "delete": {
+        "operationId": "CaddiesController_releaseCaddie",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Caddie libéré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Caddie released",
+                    "data": {
+                      "idCaddie": "cmcad123",
+                      "dateCreation": "2026-03-26T00:00:00.000Z",
+                      "idClient": null
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Libérer un caddie",
+        "tags": [
+          "Caddie"
+        ]
+      }
+    },
+    "/caddies": {
+      "get": {
+        "operationId": "CaddiesController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Liste des caddies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": [
+                      {
+                        "idCaddie": "cmcad123",
+                        "dateCreation": "2026-03-26T00:00:00.000Z",
+                        "idClient": "cmclient123"
+                      },
+                      {
+                        "idCaddie": "cmcad124",
+                        "dateCreation": "2026-03-26T00:00:00.000Z",
+                        "idClient": null
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister tous les caddies (GERANT)",
+        "tags": [
+          "Caddie"
+        ]
+      },
+      "post": {
+        "operationId": "CaddiesController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Caddie créé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Caddie created",
+                    "data": {
+                      "idCaddie": "cmcad125",
+                      "dateCreation": "2026-03-26T00:00:00.000Z",
+                      "idClient": null
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Créer un caddie (GERANT)",
+        "tags": [
+          "Caddie"
+        ]
+      }
+    },
+    "/caddies/{id}": {
+      "get": {
+        "operationId": "CaddiesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Caddie trouvé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": {
+                      "idCaddie": "cmcad123",
+                      "dateCreation": "2026-03-26T00:00:00.000Z",
+                      "idClient": "cmclient123"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Récupérer un caddie par ID (GERANT)",
+        "tags": [
+          "Caddie"
+        ]
+      },
+      "delete": {
+        "operationId": "CaddiesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Caddie supprimé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Caddie deleted",
+                    "data": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Supprimer un caddie (GERANT)",
+        "tags": [
+          "Caddie"
+        ]
+      }
+    },
+    "/recommandations/me": {
+      "get": {
+        "operationId": "RecommandationsController_myRecs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Recommandations du client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": [
+                      {
+                        "idRec": "cmrec123",
+                        "idClient": "cmclient123",
+                        "scoreAffinite": 0.86,
+                        "dateGeneration": "2026-03-26T00:00:00.000Z",
+                        "estConsulte": false,
+                        "summary": "Produits conseillés selon vos achats.",
+                        "produits": [
+                          {
+                            "idProduit": "cmprod123",
+                            "nomProduit": "Sardines Fraiches 1kg",
+                            "barcodeP": "6130010000103",
+                            "prixP": 500,
+                            "imageP": "https://res.cloudinary.com/xxx/sardines.png"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister les recommandations du client connecté",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations": {
+      "get": {
+        "operationId": "RecommandationsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Liste des recommandations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": [
+                      {
+                        "idRec": "cmrec123",
+                        "idClient": "cmclient123",
+                        "scoreAffinite": 0.86,
+                        "dateGeneration": "2026-03-26T00:00:00.000Z",
+                        "estConsulte": false,
+                        "summary": "Produits conseillés selon vos achats.",
+                        "produits": []
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister toutes les recommandations (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "post": {
+        "operationId": "RecommandationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecommandationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recommandation créée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Recommandation created",
+                    "data": {
+                      "idRec": "cmrec123",
+                      "idClient": "cmclient123",
+                      "scoreAffinite": 0.86,
+                      "dateGeneration": "2026-03-26T00:00:00.000Z",
+                      "estConsulte": false,
+                      "summary": "Produits conseillés selon vos achats.",
+                      "produits": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Créer une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations/{id}": {
+      "get": {
+        "operationId": "RecommandationsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recommandation trouvée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": {
+                      "idRec": "cmrec123",
+                      "idClient": "cmclient123",
+                      "scoreAffinite": 0.86,
+                      "dateGeneration": "2026-03-26T00:00:00.000Z",
+                      "estConsulte": false,
+                      "summary": "Produits conseillés selon vos achats.",
+                      "produits": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Récupérer une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "patch": {
+        "operationId": "RecommandationsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecommandationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recommandation mise à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Recommandation updated",
+                    "data": {
+                      "idRec": "cmrec123",
+                      "idClient": "cmclient123",
+                      "scoreAffinite": 0.92,
+                      "dateGeneration": "2026-03-26T00:00:00.000Z",
+                      "estConsulte": true,
+                      "summary": "Recommandation mise à jour.",
+                      "produits": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mettre à jour une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "delete": {
+        "operationId": "RecommandationsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recommandation supprimée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Recommandation deleted",
+                    "data": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Supprimer une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations/{id}/products": {
+      "get": {
+        "operationId": "RecommandationsController_listProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Produits liés",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": [
+                      "cmprod123",
+                      "cmprod456"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister les produits d’une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "post": {
+        "operationId": "RecommandationsController_addProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommandationProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Produits ajoutés",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Products added",
+                    "data": [
+                      "cmprod123",
+                      "cmprod456"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ajouter des produits (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "patch": {
+        "operationId": "RecommandationsController_replaceProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommandationProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Produits remplacés",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Products replaced",
+                    "data": [
+                      "cmprod123"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remplacer les produits (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "delete": {
+        "operationId": "RecommandationsController_removeProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommandationProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Produits retirés",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Products removed",
+                    "data": [
+                      "cmprod123"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer des produits (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "7anouty API",
+    "description": "API docs for backend",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "john@example.com"
+          },
+          "username": {
+            "type": "string",
+            "example": "johnDoe"
+          },
+          "password": {
+            "type": "string",
+            "example": "P@ssw0rd1"
+          },
+          "prenom": {
+            "type": "string",
+            "example": "John"
+          },
+          "nom": {
+            "type": "string",
+            "example": "Doe"
+          },
+          "numTelephone": {
+            "type": "string",
+            "example": "0550123456"
+          },
+          "allergies": {
+            "type": "array",
+            "example": [
+              "EAU"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "EAU",
+                "SUCRE",
+                "AROME",
+                "COLORANT"
+              ]
+            }
+          },
+          "preferencesAlimentaires": {
+            "type": "array",
+            "example": [
+              "BIO",
+              "SANS_GLUTEN"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "BIO",
+                "VEGAN",
+                "VEGETARIEN",
+                "SANS_GLUTEN",
+                "SANS_SUCRE",
+                "SANS_LACTOSE"
+              ]
+            }
+          }
+        },
+        "required": [
+          "email",
+          "username",
+          "password"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "example": "johnDoe"
+          },
+          "password": {
+            "type": "string",
+            "example": "P@ssw0rd1"
+          },
+          "rememberMe": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "VerifyEmailDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "7f3a1c...token..."
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "ResendVerificationDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "john@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "prenom": {
+            "type": "string",
+            "example": "John"
+          },
+          "nom": {
+            "type": "string",
+            "example": "Doe"
+          },
+          "numTelephone": {
+            "type": "string",
+            "example": "0550123456"
+          },
+          "allergies": {
+            "example": [
+              "EAU"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preferencesAlimentaires": {
+            "example": [
+              "BIO"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CreateEmployeeDto": {
+        "type": "object",
+        "properties": {
+          "prenom": {
+            "type": "string",
+            "example": "Amina"
+          },
+          "nom": {
+            "type": "string",
+            "example": "Benali"
+          },
+          "email": {
+            "type": "string",
+            "example": "amina@7anouty.com"
+          },
+          "username": {
+            "type": "string",
+            "example": "aminaBenali"
+          },
+          "password": {
+            "type": "string",
+            "example": "P@ssw0rd1"
+          },
+          "numTelephone": {
+            "type": "string",
+            "example": "0550123456"
+          },
+          "poste": {
+            "type": "string",
+            "enum": [
+              "AGENT_DE_SECURITE",
+              "CAISSIER",
+              "RESPONSABLE_RAYON"
+            ],
+            "example": "CAISSIER"
+          }
+        },
+        "required": [
+          "prenom",
+          "nom",
+          "email",
+          "username",
+          "password",
+          "poste"
+        ]
+      },
+      "ManageUserDto": {
+        "type": "object",
+        "properties": {
+          "prenom": {
+            "type": "string",
+            "example": "John"
+          },
+          "nom": {
+            "type": "string",
+            "example": "Doe"
+          },
+          "numTelephone": {
+            "type": "string",
+            "example": "0550123456"
+          },
+          "email": {
+            "type": "string",
+            "example": "johnDoe@example.com"
+          },
+          "username": {
+            "type": "string",
+            "example": "JohnDoeee"
+          },
+          "role": {
+            "type": "string",
+            "example": "EMPLOYE"
+          },
+          "allergies": {
+            "example": [
+              "EAU"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preferencesAlimentaires": {
+            "example": [
+              "BIO"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "poste": {
+            "type": "string",
+            "example": "CAISSIER"
+          }
+        }
+      },
+      "UpdateProductDto": {
+        "type": "object",
+        "properties": {
+          "nomProduit": {
+            "type": "string",
+            "example": "Sardines Fraîches 1kg"
+          },
+          "barcodeP": {
+            "type": "string",
+            "example": "6130010000103"
+          },
+          "prixP": {
+            "type": "number",
+            "example": 500
+          },
+          "imageP": {
+            "type": "string",
+            "example": "https://res.cloudinary.com/.../image.png"
+          },
+          "instock": {
+            "type": "boolean",
+            "example": true
+          },
+          "quantite": {
+            "type": "number",
+            "example": 100
+          },
+          "poids": {
+            "type": "number",
+            "example": 1
+          },
+          "rayon": {
+            "type": "string",
+            "enum": [
+              "C1",
+              "C2",
+              "C3",
+              "C4",
+              "C5",
+              "C6",
+              "C7",
+              "C8",
+              "C9"
+            ],
+            "example": "C6"
+          },
+          "categorie": {
+            "type": "string",
+            "enum": [
+              "LAITIER",
+              "BOISSON",
+              "BOULANGERIE",
+              "EPICERIE",
+              "FRUITS_LEGUMES",
+              "VIANDE",
+              "SURGELE",
+              "SNACK"
+            ],
+            "example": "VIANDE"
+          },
+          "labelsAlimentaires": {
+            "type": "array",
+            "example": [
+              "SANS_GLUTEN"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "BIO",
+                "VEGAN",
+                "VEGETARIEN",
+                "SANS_GLUTEN",
+                "SANS_SUCRE",
+                "SANS_LACTOSE"
+              ]
+            }
+          },
+          "ingredients": {
+            "type": "array",
+            "example": [
+              "EAU"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "EAU",
+                "SUCRE",
+                "AROME",
+                "COLORANT"
+              ]
+            }
+          },
+          "vectorEmbeddingsP": {
+            "example": [
+              0.27,
+              0.58,
+              0.49
+            ],
+            "type": "array",
+            "items": {
+              "type": "array"
+            }
+          },
+          "noteGenerale": {
+            "type": "number",
+            "example": 4.3
+          }
+        }
+      },
+      "CreatePanierDto": {
+        "type": "object",
+        "properties": {
+          "poidsTotale": {
+            "type": "number",
+            "example": 0
+          },
+          "idCaddie": {
+            "type": "string",
+            "example": "cmcaddie123"
+          }
+        }
+      },
+      "UpdatePanierDto": {
+        "type": "object",
+        "properties": {
+          "poidsTotale": {
+            "type": "number",
+            "example": 500
+          },
+          "idCaddie": {
+            "type": "string",
+            "example": "cmcaddie123"
+          }
+        }
+      },
+      "AddProduitPanierDto": {
+        "type": "object",
+        "properties": {
+          "idProduit": {
+            "type": "string",
+            "example": "cmprod123"
+          },
+          "qte": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "idProduit",
+          "qte"
+        ]
+      },
+      "UpdateProduitPanierDto": {
+        "type": "object",
+        "properties": {
+          "qte": {
+            "type": "number",
+            "example": 3
+          }
+        }
+      },
+      "CheckoutPanierDto": {
+        "type": "object",
+        "properties": {
+          "methodeDePaiement": {
+            "type": "string",
+            "enum": [
+              "CARTE_DE_CREDIT",
+              "CARTE_FIDELITE"
+            ],
+            "example": "CARTE_DE_CREDIT"
+          },
+          "idTransaction": {
+            "type": "string",
+            "example": "TX-20260326-0001"
+          }
+        },
+        "required": [
+          "methodeDePaiement"
+        ]
+      },
+      "SendRecuEmailDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "client@7anouty.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "CreateOffreDto": {
+        "type": "object",
+        "properties": {
+          "dateDebut": {
+            "type": "string",
+            "example": "2026-04-01"
+          },
+          "dateFin": {
+            "type": "string",
+            "example": "2026-04-15"
+          },
+          "tauxReduction": {
+            "type": "number",
+            "example": 10
+          },
+          "prixPromo": {
+            "type": "number",
+            "example": 450
+          },
+          "typeOffre": {
+            "type": "string",
+            "enum": [
+              "PROMOTION",
+              "REDUCTION"
+            ],
+            "example": "PROMOTION"
+          }
+        },
+        "required": [
+          "dateDebut",
+          "dateFin",
+          "typeOffre"
+        ]
+      },
+      "UpdateOffreDto": {
+        "type": "object",
+        "properties": {
+          "dateDebut": {
+            "type": "string",
+            "example": "2026-04-05"
+          },
+          "dateFin": {
+            "type": "string",
+            "example": "2026-04-20"
+          },
+          "tauxReduction": {
+            "type": "number",
+            "example": 15
+          },
+          "prixPromo": {
+            "type": "number",
+            "example": 420
+          },
+          "typeOffre": {
+            "type": "string",
+            "enum": [
+              "PROMOTION",
+              "REDUCTION"
+            ],
+            "example": "REDUCTION"
+          }
+        }
+      },
+      "OffreProductsDto": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "example": [
+              "cmprod123",
+              "cmprod456"
+            ],
+            "type": "array",
+            "items": {
+              "type": "array"
+            }
+          }
+        },
+        "required": [
+          "productIds"
+        ]
+      },
+      "CreateNotificationDto": {
+        "type": "object",
+        "properties": {
+          "idClient": {
+            "type": "string",
+            "example": "cmclient123"
+          },
+          "titre": {
+            "type": "string",
+            "example": "Bienvenue"
+          },
+          "contenu": {
+            "type": "string",
+            "example": "Merci d’avoir rejoint 7anouty."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SUCCES",
+              "FAIL",
+              "RECOMMENDATION"
+            ],
+            "example": "RECOMMENDATION"
+          },
+          "dateNotif": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-26T00:00:00.000Z"
+          },
+          "estLue": {
+            "type": "boolean",
+            "example": false
+          },
+          "idOffre": {
+            "type": "string",
+            "example": "cmoffre123"
+          }
+        },
+        "required": [
+          "idClient",
+          "titre",
+          "contenu",
+          "type"
+        ]
+      },
+      "UpdateNotificationDto": {
+        "type": "object",
+        "properties": {
+          "titre": {
+            "type": "string",
+            "example": "Offre du jour"
+          },
+          "contenu": {
+            "type": "string",
+            "example": "Nouvelle promo disponible."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SUCCES",
+              "FAIL",
+              "RECOMMENDATION"
+            ],
+            "example": "SUCCES"
+          },
+          "dateNotif": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-26T00:00:00.000Z"
+          },
+          "estLue": {
+            "type": "boolean",
+            "example": true
+          },
+          "idOffre": {
+            "type": "string",
+            "example": "cmoffre123"
+          }
+        }
+      },
+      "NotificationOffreDto": {
+        "type": "object",
+        "properties": {
+          "idOffre": {
+            "type": "string",
+            "example": "cmoffre123"
+          }
+        },
+        "required": [
+          "idOffre"
+        ]
+      },
+      "CreateListAchatsDto": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "example": [
+              "cmprod123",
+              "cmprod456"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ListAchatsProductsDto": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "example": [
+              "cmprod123",
+              "cmprod456"
+            ],
+            "description": "IDs des produits à lier",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "productIds"
+        ]
+      },
+      "UpdateListAchatsDto": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "example": [
+              "cmprod123",
+              "cmprod456"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CreateRecommandationDto": {
+        "type": "object",
+        "properties": {
+          "idClient": {
+            "type": "string",
+            "example": "cmclient123"
+          },
+          "scoreAffinite": {
+            "type": "number",
+            "example": 0.86
+          },
+          "dateGeneration": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-26T00:00:00.000Z"
+          },
+          "estConsulte": {
+            "type": "boolean",
+            "example": false
+          },
+          "summary": {
+            "type": "string",
+            "example": "Produits conseillés selon vos achats."
+          }
+        },
+        "required": [
+          "idClient",
+          "scoreAffinite"
+        ]
+      },
+      "UpdateRecommandationDto": {
+        "type": "object",
+        "properties": {
+          "scoreAffinite": {
+            "type": "number",
+            "example": 0.92
+          },
+          "dateGeneration": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-26T00:00:00.000Z"
+          },
+          "estConsulte": {
+            "type": "boolean",
+            "example": true
+          },
+          "summary": {
+            "type": "string",
+            "example": "Recommandation mise à jour."
+          }
+        }
+      },
+      "RecommandationProductsDto": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "example": [
+              "cmprod123",
+              "cmprod456"
+            ],
+            "description": "IDs des produits à lier",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "productIds"
+        ]
+      }
+    }
+  }
+}
