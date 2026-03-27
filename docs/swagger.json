@@ -1,5 +1,6 @@
 {
   "openapi": "3.0.0",
+  "servers": [{ "url": "https://hanouty-api-docs.onrender.com" }],
   "paths": {
     "/": {
       "get": {
@@ -10,9 +11,7 @@
             "description": ""
           }
         },
-        "tags": [
-          "App"
-        ]
+        "tags": ["App"]
       }
     },
     "/auth/register": {
@@ -36,13 +35,8 @@
                     "prenom": "John",
                     "nom": "Doe",
                     "numTelephone": "0550123456",
-                    "allergies": [
-                      "EAU"
-                    ],
-                    "preferencesAlimentaires": [
-                      "BIO",
-                      "SANS_GLUTEN"
-                    ]
+                    "allergies": ["EAU"],
+                    "preferencesAlimentaires": ["BIO", "SANS_GLUTEN"]
                   }
                 }
               }
@@ -74,9 +68,7 @@
           }
         },
         "summary": "Register new client",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/auth/login": {
@@ -130,9 +122,7 @@
           }
         },
         "summary": "Login with username/email + password",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/auth/refresh": {
@@ -177,9 +167,7 @@
           }
         },
         "summary": "Refresh access token",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/auth/logout": {
@@ -210,9 +198,7 @@
           }
         ],
         "summary": "Logout current user",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/auth/me": {
@@ -251,9 +237,7 @@
           }
         ],
         "summary": "Get current user profile (from JWT)",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/auth/verify-email": {
@@ -297,9 +281,7 @@
           }
         },
         "summary": "Verify email with token",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/auth/resend-verification": {
@@ -343,9 +325,7 @@
           }
         },
         "summary": "Resend verification email",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/users/me": {
@@ -378,9 +358,7 @@
           }
         ],
         "summary": "Get current user profile",
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       },
       "patch": {
         "operationId": "UsersController_updateMe",
@@ -406,9 +384,7 @@
           }
         ],
         "summary": "Update current profile",
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       }
     },
     "/users": {
@@ -426,9 +402,7 @@
           }
         ],
         "summary": "List all manageable users (GERANT)",
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       }
     },
     "/users/clients": {
@@ -446,9 +420,7 @@
           }
         ],
         "summary": "List clients (GERANT)",
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       }
     },
     "/users/employees": {
@@ -466,9 +438,7 @@
           }
         ],
         "summary": "List employees (GERANT)",
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       },
       "post": {
         "operationId": "UsersController_createEmployee",
@@ -494,9 +464,7 @@
           }
         ],
         "summary": "Create employee (GERANT)",
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       }
     },
     "/users/{id}": {
@@ -523,9 +491,7 @@
           }
         ],
         "summary": "Get user by id (GERANT)",
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       },
       "patch": {
         "operationId": "UsersController_updateUser",
@@ -560,9 +526,7 @@
           }
         ],
         "summary": "Update user by id (GERANT)",
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       },
       "delete": {
         "operationId": "UsersController_deleteUser",
@@ -587,9 +551,7 @@
           }
         ],
         "summary": "Delete user by id (GERANT)",
-        "tags": [
-          "Users"
-        ]
+        "tags": ["Users"]
       }
     },
     "/products": {
@@ -622,17 +584,7 @@
             "schema": {
               "example": "C6",
               "type": "string",
-              "enum": [
-                "C1",
-                "C2",
-                "C3",
-                "C4",
-                "C5",
-                "C6",
-                "C7",
-                "C8",
-                "C9"
-              ]
+              "enum": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"]
             }
           },
           {
@@ -701,17 +653,9 @@
                         "poids": 1,
                         "rayon": "C6",
                         "categorie": "VIANDE",
-                        "labelsAlimentaires": [
-                          "SANS_GLUTEN"
-                        ],
-                        "ingredients": [
-                          "EAU"
-                        ],
-                        "vectorEmbeddingsP": [
-                          0.27,
-                          0.58,
-                          0.49
-                        ],
+                        "labelsAlimentaires": ["SANS_GLUTEN"],
+                        "ingredients": ["EAU"],
+                        "vectorEmbeddingsP": [0.27, 0.58, 0.49],
                         "noteGenerale": 4.3
                       }
                     ]
@@ -727,9 +671,7 @@
           }
         ],
         "summary": "List products with filters",
-        "tags": [
-          "Products"
-        ]
+        "tags": ["Products"]
       },
       "post": {
         "operationId": "ProductsController_create",
@@ -778,29 +720,21 @@
                     "items": {
                       "type": "string"
                     },
-                    "example": [
-                      "SANS_GLUTEN"
-                    ]
+                    "example": ["SANS_GLUTEN"]
                   },
                   "ingredients": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     },
-                    "example": [
-                      "EAU"
-                    ]
+                    "example": ["EAU"]
                   },
                   "vectorEmbeddingsP": {
                     "type": "array",
                     "items": {
                       "type": "number"
                     },
-                    "example": [
-                      0.27,
-                      0.58,
-                      0.49
-                    ]
+                    "example": [0.27, 0.58, 0.49]
                   },
                   "noteGenerale": {
                     "type": "number",
@@ -835,17 +769,9 @@
                       "poids": 1,
                       "rayon": "C6",
                       "categorie": "VIANDE",
-                      "labelsAlimentaires": [
-                        "SANS_GLUTEN"
-                      ],
-                      "ingredients": [
-                        "EAU"
-                      ],
-                      "vectorEmbeddingsP": [
-                        0.27,
-                        0.58,
-                        0.49
-                      ],
+                      "labelsAlimentaires": ["SANS_GLUTEN"],
+                      "ingredients": ["EAU"],
+                      "vectorEmbeddingsP": [0.27, 0.58, 0.49],
                       "noteGenerale": 4.3
                     }
                   }
@@ -860,9 +786,7 @@
           }
         ],
         "summary": "Create product (with optional image upload)",
-        "tags": [
-          "Products"
-        ]
+        "tags": ["Products"]
       }
     },
     "/products/{id}": {
@@ -898,17 +822,9 @@
                       "poids": 1,
                       "rayon": "C6",
                       "categorie": "VIANDE",
-                      "labelsAlimentaires": [
-                        "SANS_GLUTEN"
-                      ],
-                      "ingredients": [
-                        "EAU"
-                      ],
-                      "vectorEmbeddingsP": [
-                        0.27,
-                        0.58,
-                        0.49
-                      ],
+                      "labelsAlimentaires": ["SANS_GLUTEN"],
+                      "ingredients": ["EAU"],
+                      "vectorEmbeddingsP": [0.27, 0.58, 0.49],
                       "noteGenerale": 4.3
                     }
                   }
@@ -923,9 +839,7 @@
           }
         ],
         "summary": "Get product by ID",
-        "tags": [
-          "Products"
-        ]
+        "tags": ["Products"]
       },
       "patch": {
         "operationId": "ProductsController_update",
@@ -969,17 +883,9 @@
                       "poids": 1,
                       "rayon": "C6",
                       "categorie": "VIANDE",
-                      "labelsAlimentaires": [
-                        "SANS_GLUTEN"
-                      ],
-                      "ingredients": [
-                        "EAU"
-                      ],
-                      "vectorEmbeddingsP": [
-                        0.27,
-                        0.58,
-                        0.49
-                      ],
+                      "labelsAlimentaires": ["SANS_GLUTEN"],
+                      "ingredients": ["EAU"],
+                      "vectorEmbeddingsP": [0.27, 0.58, 0.49],
                       "noteGenerale": 4.3
                     }
                   }
@@ -994,9 +900,7 @@
           }
         ],
         "summary": "Update product by ID",
-        "tags": [
-          "Products"
-        ]
+        "tags": ["Products"]
       },
       "delete": {
         "operationId": "ProductsController_remove",
@@ -1034,9 +938,7 @@
           }
         ],
         "summary": "Delete product by ID",
-        "tags": [
-          "Products"
-        ]
+        "tags": ["Products"]
       }
     },
     "/products/export/csv": {
@@ -1069,17 +971,7 @@
             "schema": {
               "example": "C6",
               "type": "string",
-              "enum": [
-                "C1",
-                "C2",
-                "C3",
-                "C4",
-                "C5",
-                "C6",
-                "C7",
-                "C8",
-                "C9"
-              ]
+              "enum": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"]
             }
           },
           {
@@ -1138,9 +1030,7 @@
           }
         ],
         "summary": "Export products as CSV",
-        "tags": [
-          "Products"
-        ]
+        "tags": ["Products"]
       }
     },
     "/products/export/excel": {
@@ -1173,17 +1063,7 @@
             "schema": {
               "example": "C6",
               "type": "string",
-              "enum": [
-                "C1",
-                "C2",
-                "C3",
-                "C4",
-                "C5",
-                "C6",
-                "C7",
-                "C8",
-                "C9"
-              ]
+              "enum": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"]
             }
           },
           {
@@ -1242,9 +1122,7 @@
           }
         ],
         "summary": "Export products as Excel",
-        "tags": [
-          "Products"
-        ]
+        "tags": ["Products"]
       }
     },
     "/paniers": {
@@ -1289,9 +1167,7 @@
           }
         ],
         "summary": "Create a panier",
-        "tags": [
-          "Paniers"
-        ]
+        "tags": ["Paniers"]
       },
       "get": {
         "operationId": "PaniersController_findAll",
@@ -1326,9 +1202,7 @@
           }
         ],
         "summary": "List my paniers",
-        "tags": [
-          "Paniers"
-        ]
+        "tags": ["Paniers"]
       }
     },
     "/paniers/{id}": {
@@ -1355,9 +1229,7 @@
           }
         ],
         "summary": "Get panier by id",
-        "tags": [
-          "Paniers"
-        ]
+        "tags": ["Paniers"]
       },
       "patch": {
         "operationId": "PaniersController_update",
@@ -1392,9 +1264,7 @@
           }
         ],
         "summary": "Update panier by id",
-        "tags": [
-          "Paniers"
-        ]
+        "tags": ["Paniers"]
       },
       "delete": {
         "operationId": "PaniersController_remove",
@@ -1419,9 +1289,7 @@
           }
         ],
         "summary": "Delete panier by id",
-        "tags": [
-          "Paniers"
-        ]
+        "tags": ["Paniers"]
       }
     },
     "/paniers/{id}/items": {
@@ -1448,9 +1316,7 @@
           }
         ],
         "summary": "List items in panier",
-        "tags": [
-          "Paniers"
-        ]
+        "tags": ["Paniers"]
       },
       "post": {
         "operationId": "PaniersController_addItem",
@@ -1485,9 +1351,7 @@
           }
         ],
         "summary": "Add product to panier",
-        "tags": [
-          "Paniers"
-        ]
+        "tags": ["Paniers"]
       }
     },
     "/paniers/{id}/items/{idProduit}": {
@@ -1532,9 +1396,7 @@
           }
         ],
         "summary": "Update panier item quantity",
-        "tags": [
-          "Paniers"
-        ]
+        "tags": ["Paniers"]
       },
       "delete": {
         "operationId": "PaniersController_removeItem",
@@ -1567,9 +1429,7 @@
           }
         ],
         "summary": "Remove product from panier",
-        "tags": [
-          "Paniers"
-        ]
+        "tags": ["Paniers"]
       }
     },
     "/paniers/{id}/checkout": {
@@ -1606,9 +1466,7 @@
           }
         ],
         "summary": "Checkout panier -> generate recu",
-        "tags": [
-          "Paniers"
-        ]
+        "tags": ["Paniers"]
       }
     },
     "/paniers/{id}/recu": {
@@ -1635,9 +1493,7 @@
           }
         ],
         "summary": "Get recu linked to panier",
-        "tags": [
-          "Paniers"
-        ]
+        "tags": ["Paniers"]
       }
     },
     "/recus": {
@@ -1655,9 +1511,7 @@
           }
         ],
         "summary": "List all receipts",
-        "tags": [
-          "Recus"
-        ]
+        "tags": ["Recus"]
       }
     },
     "/recus/{id}": {
@@ -1684,9 +1538,7 @@
           }
         ],
         "summary": "Get receipt by id",
-        "tags": [
-          "Recus"
-        ]
+        "tags": ["Recus"]
       }
     },
     "/recus/export/csv": {
@@ -1704,9 +1556,7 @@
           }
         ],
         "summary": "Export receipts as CSV",
-        "tags": [
-          "Recus"
-        ]
+        "tags": ["Recus"]
       }
     },
     "/recus/export/excel": {
@@ -1724,9 +1574,7 @@
           }
         ],
         "summary": "Export receipts as Excel",
-        "tags": [
-          "Recus"
-        ]
+        "tags": ["Recus"]
       }
     },
     "/recus/{id}/pdf": {
@@ -1753,9 +1601,7 @@
           }
         ],
         "summary": "Download receipt PDF",
-        "tags": [
-          "Recus"
-        ]
+        "tags": ["Recus"]
       }
     },
     "/recus/{id}/email": {
@@ -1805,9 +1651,7 @@
           }
         ],
         "summary": "Send receipt by email",
-        "tags": [
-          "Recus"
-        ]
+        "tags": ["Recus"]
       }
     },
     "/offres": {
@@ -1845,9 +1689,7 @@
           }
         ],
         "summary": "List offers",
-        "tags": [
-          "Offres"
-        ]
+        "tags": ["Offres"]
       },
       "post": {
         "operationId": "OffresController_create",
@@ -1891,9 +1733,7 @@
           }
         ],
         "summary": "Create offer (GERANT)",
-        "tags": [
-          "Offres"
-        ]
+        "tags": ["Offres"]
       }
     },
     "/offres/{id}": {
@@ -1938,9 +1778,7 @@
           }
         ],
         "summary": "Get offer by id",
-        "tags": [
-          "Offres"
-        ]
+        "tags": ["Offres"]
       },
       "patch": {
         "operationId": "OffresController_update",
@@ -1975,9 +1813,7 @@
           }
         ],
         "summary": "Update offer (GERANT)",
-        "tags": [
-          "Offres"
-        ]
+        "tags": ["Offres"]
       },
       "delete": {
         "operationId": "OffresController_remove",
@@ -2002,9 +1838,7 @@
           }
         ],
         "summary": "Delete offer (GERANT)",
-        "tags": [
-          "Offres"
-        ]
+        "tags": ["Offres"]
       }
     },
     "/offres/{id}/products": {
@@ -2031,9 +1865,7 @@
           }
         ],
         "summary": "List products of offer",
-        "tags": [
-          "Offres"
-        ]
+        "tags": ["Offres"]
       },
       "post": {
         "operationId": "OffresController_addProducts",
@@ -2068,9 +1900,7 @@
           }
         ],
         "summary": "Add products to offer (GERANT)",
-        "tags": [
-          "Offres"
-        ]
+        "tags": ["Offres"]
       },
       "patch": {
         "operationId": "OffresController_replaceProducts",
@@ -2105,9 +1935,7 @@
           }
         ],
         "summary": "Replace products of offer (GERANT)",
-        "tags": [
-          "Offres"
-        ]
+        "tags": ["Offres"]
       },
       "delete": {
         "operationId": "OffresController_removeProducts",
@@ -2142,9 +1970,7 @@
           }
         ],
         "summary": "Remove products from offer (GERANT)",
-        "tags": [
-          "Offres"
-        ]
+        "tags": ["Offres"]
       }
     },
     "/notifications": {
@@ -2176,11 +2002,7 @@
             "schema": {
               "example": "RECOMMENDATION",
               "type": "string",
-              "enum": [
-                "SUCCES",
-                "FAIL",
-                "RECOMMENDATION"
-              ]
+              "enum": ["SUCCES", "FAIL", "RECOMMENDATION"]
             }
           },
           {
@@ -2243,9 +2065,7 @@
           }
         ],
         "summary": "List notifications (GERANT or admin usage)",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       },
       "post": {
         "operationId": "NotificationsController_create",
@@ -2271,9 +2091,7 @@
           }
         ],
         "summary": "Create notification (GERANT)",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       }
     },
     "/notifications/me": {
@@ -2291,9 +2109,7 @@
           }
         ],
         "summary": "Get current client notifications",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       }
     },
     "/notifications/{id}": {
@@ -2320,9 +2136,7 @@
           }
         ],
         "summary": "Get notification by id",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       },
       "patch": {
         "operationId": "NotificationsController_update",
@@ -2357,9 +2171,7 @@
           }
         ],
         "summary": "Update notification (GERANT)",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       },
       "delete": {
         "operationId": "NotificationsController_remove",
@@ -2384,9 +2196,7 @@
           }
         ],
         "summary": "Delete notification (GERANT)",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       }
     },
     "/notifications/{id}/offre": {
@@ -2413,9 +2223,7 @@
           }
         ],
         "summary": "Get linked offer id for notification",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       },
       "post": {
         "operationId": "NotificationsController_linkOffre",
@@ -2450,9 +2258,7 @@
           }
         ],
         "summary": "Link offer to notification (GERANT)",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       },
       "delete": {
         "operationId": "NotificationsController_unlinkOffre",
@@ -2477,9 +2283,7 @@
           }
         ],
         "summary": "Unlink offer from notification (GERANT)",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       }
     },
     "/list-achats": {
@@ -2522,9 +2326,7 @@
           }
         ],
         "summary": "Créer une liste d’achats",
-        "tags": [
-          "ListAchats"
-        ]
+        "tags": ["ListAchats"]
       },
       "get": {
         "operationId": "ListAchatsController_findAll",
@@ -2554,17 +2356,9 @@
                             "poids": 1,
                             "rayon": "C6",
                             "categorie": "VIANDE",
-                            "labelsAlimentaires": [
-                              "SANS_GLUTEN"
-                            ],
-                            "ingredients": [
-                              "EAU"
-                            ],
-                            "vectorEmbeddingsP": [
-                              0.27,
-                              0.58,
-                              0.49
-                            ],
+                            "labelsAlimentaires": ["SANS_GLUTEN"],
+                            "ingredients": ["EAU"],
+                            "vectorEmbeddingsP": [0.27, 0.58, 0.49],
                             "noteGenerale": 4.3
                           }
                         ]
@@ -2582,9 +2376,7 @@
           }
         ],
         "summary": "Lister mes listes d’achats",
-        "tags": [
-          "ListAchats"
-        ]
+        "tags": ["ListAchats"]
       }
     },
     "/list-achats/{id}/products": {
@@ -2621,17 +2413,9 @@
                         "poids": 1,
                         "rayon": "C6",
                         "categorie": "VIANDE",
-                        "labelsAlimentaires": [
-                          "SANS_GLUTEN"
-                        ],
-                        "ingredients": [
-                          "EAU"
-                        ],
-                        "vectorEmbeddingsP": [
-                          0.27,
-                          0.58,
-                          0.49
-                        ],
+                        "labelsAlimentaires": ["SANS_GLUTEN"],
+                        "ingredients": ["EAU"],
+                        "vectorEmbeddingsP": [0.27, 0.58, 0.49],
                         "noteGenerale": 4.3
                       }
                     ]
@@ -2647,9 +2431,7 @@
           }
         ],
         "summary": "Lister les produits d’une liste",
-        "tags": [
-          "ListAchats"
-        ]
+        "tags": ["ListAchats"]
       },
       "post": {
         "operationId": "ListAchatsController_addProducts",
@@ -2682,10 +2464,7 @@
                   "example": {
                     "success": true,
                     "message": "Products added",
-                    "data": [
-                      "cmprod123",
-                      "cmprod456"
-                    ]
+                    "data": ["cmprod123", "cmprod456"]
                   }
                 }
               }
@@ -2698,9 +2477,7 @@
           }
         ],
         "summary": "Ajouter des produits à la liste",
-        "tags": [
-          "ListAchats"
-        ]
+        "tags": ["ListAchats"]
       },
       "patch": {
         "operationId": "ListAchatsController_replaceProducts",
@@ -2733,9 +2510,7 @@
                   "example": {
                     "success": true,
                     "message": "Products replaced",
-                    "data": [
-                      "cmprod123"
-                    ]
+                    "data": ["cmprod123"]
                   }
                 }
               }
@@ -2748,9 +2523,7 @@
           }
         ],
         "summary": "Remplacer les produits de la liste",
-        "tags": [
-          "ListAchats"
-        ]
+        "tags": ["ListAchats"]
       },
       "delete": {
         "operationId": "ListAchatsController_removeProducts",
@@ -2783,9 +2556,7 @@
                   "example": {
                     "success": true,
                     "message": "Products removed",
-                    "data": [
-                      "cmprod123"
-                    ]
+                    "data": ["cmprod123"]
                   }
                 }
               }
@@ -2798,9 +2569,7 @@
           }
         ],
         "summary": "Retirer des produits de la liste",
-        "tags": [
-          "ListAchats"
-        ]
+        "tags": ["ListAchats"]
       }
     },
     "/list-achats/{id}": {
@@ -2842,9 +2611,7 @@
           }
         ],
         "summary": "Récupérer une liste par ID",
-        "tags": [
-          "ListAchats"
-        ]
+        "tags": ["ListAchats"]
       },
       "patch": {
         "operationId": "ListAchatsController_update",
@@ -2894,9 +2661,7 @@
           }
         ],
         "summary": "Mettre à jour une liste",
-        "tags": [
-          "ListAchats"
-        ]
+        "tags": ["ListAchats"]
       },
       "delete": {
         "operationId": "ListAchatsController_remove",
@@ -2932,9 +2697,7 @@
           }
         ],
         "summary": "Supprimer une liste",
-        "tags": [
-          "ListAchats"
-        ]
+        "tags": ["ListAchats"]
       }
     },
     "/caddies/me": {
@@ -2967,9 +2730,7 @@
           }
         ],
         "summary": "Récupérer mon caddie en cours",
-        "tags": [
-          "Caddie"
-        ]
+        "tags": ["Caddie"]
       }
     },
     "/caddies/{id}/use": {
@@ -3011,9 +2772,7 @@
           }
         ],
         "summary": "Assigner un caddie au client",
-        "tags": [
-          "Caddie"
-        ]
+        "tags": ["Caddie"]
       },
       "delete": {
         "operationId": "CaddiesController_releaseCaddie",
@@ -3053,9 +2812,7 @@
           }
         ],
         "summary": "Libérer un caddie",
-        "tags": [
-          "Caddie"
-        ]
+        "tags": ["Caddie"]
       }
     },
     "/caddies": {
@@ -3095,9 +2852,7 @@
           }
         ],
         "summary": "Lister tous les caddies (GERANT)",
-        "tags": [
-          "Caddie"
-        ]
+        "tags": ["Caddie"]
       },
       "post": {
         "operationId": "CaddiesController_create",
@@ -3128,9 +2883,7 @@
           }
         ],
         "summary": "Créer un caddie (GERANT)",
-        "tags": [
-          "Caddie"
-        ]
+        "tags": ["Caddie"]
       }
     },
     "/caddies/{id}": {
@@ -3172,9 +2925,7 @@
           }
         ],
         "summary": "Récupérer un caddie par ID (GERANT)",
-        "tags": [
-          "Caddie"
-        ]
+        "tags": ["Caddie"]
       },
       "delete": {
         "operationId": "CaddiesController_remove",
@@ -3210,9 +2961,7 @@
           }
         ],
         "summary": "Supprimer un caddie (GERANT)",
-        "tags": [
-          "Caddie"
-        ]
+        "tags": ["Caddie"]
       }
     },
     "/recommandations/me": {
@@ -3259,9 +3008,7 @@
           }
         ],
         "summary": "Lister les recommandations du client connecté",
-        "tags": [
-          "Recommandations"
-        ]
+        "tags": ["Recommandations"]
       }
     },
     "/recommandations": {
@@ -3300,9 +3047,7 @@
           }
         ],
         "summary": "Lister toutes les recommandations (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
+        "tags": ["Recommandations"]
       },
       "post": {
         "operationId": "RecommandationsController_create",
@@ -3347,9 +3092,7 @@
           }
         ],
         "summary": "Créer une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
+        "tags": ["Recommandations"]
       }
     },
     "/recommandations/{id}": {
@@ -3395,9 +3138,7 @@
           }
         ],
         "summary": "Récupérer une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
+        "tags": ["Recommandations"]
       },
       "patch": {
         "operationId": "RecommandationsController_update",
@@ -3451,9 +3192,7 @@
           }
         ],
         "summary": "Mettre à jour une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
+        "tags": ["Recommandations"]
       },
       "delete": {
         "operationId": "RecommandationsController_remove",
@@ -3489,9 +3228,7 @@
           }
         ],
         "summary": "Supprimer une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
+        "tags": ["Recommandations"]
       }
     },
     "/recommandations/{id}/products": {
@@ -3516,10 +3253,7 @@
                   "example": {
                     "success": true,
                     "message": "Operation successful",
-                    "data": [
-                      "cmprod123",
-                      "cmprod456"
-                    ]
+                    "data": ["cmprod123", "cmprod456"]
                   }
                 }
               }
@@ -3532,9 +3266,7 @@
           }
         ],
         "summary": "Lister les produits d’une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
+        "tags": ["Recommandations"]
       },
       "post": {
         "operationId": "RecommandationsController_addProducts",
@@ -3567,10 +3299,7 @@
                   "example": {
                     "success": true,
                     "message": "Products added",
-                    "data": [
-                      "cmprod123",
-                      "cmprod456"
-                    ]
+                    "data": ["cmprod123", "cmprod456"]
                   }
                 }
               }
@@ -3583,9 +3312,7 @@
           }
         ],
         "summary": "Ajouter des produits (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
+        "tags": ["Recommandations"]
       },
       "patch": {
         "operationId": "RecommandationsController_replaceProducts",
@@ -3618,9 +3345,7 @@
                   "example": {
                     "success": true,
                     "message": "Products replaced",
-                    "data": [
-                      "cmprod123"
-                    ]
+                    "data": ["cmprod123"]
                   }
                 }
               }
@@ -3633,9 +3358,7 @@
           }
         ],
         "summary": "Remplacer les produits (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
+        "tags": ["Recommandations"]
       },
       "delete": {
         "operationId": "RecommandationsController_removeProducts",
@@ -3668,9 +3391,7 @@
                   "example": {
                     "success": true,
                     "message": "Products removed",
-                    "data": [
-                      "cmprod123"
-                    ]
+                    "data": ["cmprod123"]
                   }
                 }
               }
@@ -3683,9 +3404,7 @@
           }
         ],
         "summary": "Retirer des produits (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
+        "tags": ["Recommandations"]
       }
     }
   },
@@ -3735,25 +3454,15 @@
           },
           "allergies": {
             "type": "array",
-            "example": [
-              "EAU"
-            ],
+            "example": ["EAU"],
             "items": {
               "type": "string",
-              "enum": [
-                "EAU",
-                "SUCRE",
-                "AROME",
-                "COLORANT"
-              ]
+              "enum": ["EAU", "SUCRE", "AROME", "COLORANT"]
             }
           },
           "preferencesAlimentaires": {
             "type": "array",
-            "example": [
-              "BIO",
-              "SANS_GLUTEN"
-            ],
+            "example": ["BIO", "SANS_GLUTEN"],
             "items": {
               "type": "string",
               "enum": [
@@ -3767,11 +3476,7 @@
             }
           }
         },
-        "required": [
-          "email",
-          "username",
-          "password"
-        ]
+        "required": ["email", "username", "password"]
       },
       "LoginDto": {
         "type": "object",
@@ -3789,10 +3494,7 @@
             "example": false
           }
         },
-        "required": [
-          "username",
-          "password"
-        ]
+        "required": ["username", "password"]
       },
       "RefreshTokenDto": {
         "type": "object",
@@ -3802,9 +3504,7 @@
             "example": "eyJhbGciOi..."
           }
         },
-        "required": [
-          "refreshToken"
-        ]
+        "required": ["refreshToken"]
       },
       "VerifyEmailDto": {
         "type": "object",
@@ -3814,9 +3514,7 @@
             "example": "7f3a1c...token..."
           }
         },
-        "required": [
-          "token"
-        ]
+        "required": ["token"]
       },
       "ResendVerificationDto": {
         "type": "object",
@@ -3826,9 +3524,7 @@
             "example": "john@example.com"
           }
         },
-        "required": [
-          "email"
-        ]
+        "required": ["email"]
       },
       "UpdateProfileDto": {
         "type": "object",
@@ -3846,18 +3542,14 @@
             "example": "0550123456"
           },
           "allergies": {
-            "example": [
-              "EAU"
-            ],
+            "example": ["EAU"],
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "preferencesAlimentaires": {
-            "example": [
-              "BIO"
-            ],
+            "example": ["BIO"],
             "type": "array",
             "items": {
               "type": "string"
@@ -3894,22 +3586,11 @@
           },
           "poste": {
             "type": "string",
-            "enum": [
-              "AGENT_DE_SECURITE",
-              "CAISSIER",
-              "RESPONSABLE_RAYON"
-            ],
+            "enum": ["AGENT_DE_SECURITE", "CAISSIER", "RESPONSABLE_RAYON"],
             "example": "CAISSIER"
           }
         },
-        "required": [
-          "prenom",
-          "nom",
-          "email",
-          "username",
-          "password",
-          "poste"
-        ]
+        "required": ["prenom", "nom", "email", "username", "password", "poste"]
       },
       "ManageUserDto": {
         "type": "object",
@@ -3939,18 +3620,14 @@
             "example": "EMPLOYE"
           },
           "allergies": {
-            "example": [
-              "EAU"
-            ],
+            "example": ["EAU"],
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "preferencesAlimentaires": {
-            "example": [
-              "BIO"
-            ],
+            "example": ["BIO"],
             "type": "array",
             "items": {
               "type": "string"
@@ -3995,17 +3672,7 @@
           },
           "rayon": {
             "type": "string",
-            "enum": [
-              "C1",
-              "C2",
-              "C3",
-              "C4",
-              "C5",
-              "C6",
-              "C7",
-              "C8",
-              "C9"
-            ],
+            "enum": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"],
             "example": "C6"
           },
           "categorie": {
@@ -4024,9 +3691,7 @@
           },
           "labelsAlimentaires": {
             "type": "array",
-            "example": [
-              "SANS_GLUTEN"
-            ],
+            "example": ["SANS_GLUTEN"],
             "items": {
               "type": "string",
               "enum": [
@@ -4041,25 +3706,14 @@
           },
           "ingredients": {
             "type": "array",
-            "example": [
-              "EAU"
-            ],
+            "example": ["EAU"],
             "items": {
               "type": "string",
-              "enum": [
-                "EAU",
-                "SUCRE",
-                "AROME",
-                "COLORANT"
-              ]
+              "enum": ["EAU", "SUCRE", "AROME", "COLORANT"]
             }
           },
           "vectorEmbeddingsP": {
-            "example": [
-              0.27,
-              0.58,
-              0.49
-            ],
+            "example": [0.27, 0.58, 0.49],
             "type": "array",
             "items": {
               "type": "array"
@@ -4109,10 +3763,7 @@
             "example": 2
           }
         },
-        "required": [
-          "idProduit",
-          "qte"
-        ]
+        "required": ["idProduit", "qte"]
       },
       "UpdateProduitPanierDto": {
         "type": "object",
@@ -4128,10 +3779,7 @@
         "properties": {
           "methodeDePaiement": {
             "type": "string",
-            "enum": [
-              "CARTE_DE_CREDIT",
-              "CARTE_FIDELITE"
-            ],
+            "enum": ["CARTE_DE_CREDIT", "CARTE_FIDELITE"],
             "example": "CARTE_DE_CREDIT"
           },
           "idTransaction": {
@@ -4139,9 +3787,7 @@
             "example": "TX-20260326-0001"
           }
         },
-        "required": [
-          "methodeDePaiement"
-        ]
+        "required": ["methodeDePaiement"]
       },
       "SendRecuEmailDto": {
         "type": "object",
@@ -4151,9 +3797,7 @@
             "example": "client@7anouty.com"
           }
         },
-        "required": [
-          "email"
-        ]
+        "required": ["email"]
       },
       "CreateOffreDto": {
         "type": "object",
@@ -4176,18 +3820,11 @@
           },
           "typeOffre": {
             "type": "string",
-            "enum": [
-              "PROMOTION",
-              "REDUCTION"
-            ],
+            "enum": ["PROMOTION", "REDUCTION"],
             "example": "PROMOTION"
           }
         },
-        "required": [
-          "dateDebut",
-          "dateFin",
-          "typeOffre"
-        ]
+        "required": ["dateDebut", "dateFin", "typeOffre"]
       },
       "UpdateOffreDto": {
         "type": "object",
@@ -4210,10 +3847,7 @@
           },
           "typeOffre": {
             "type": "string",
-            "enum": [
-              "PROMOTION",
-              "REDUCTION"
-            ],
+            "enum": ["PROMOTION", "REDUCTION"],
             "example": "REDUCTION"
           }
         }
@@ -4222,19 +3856,14 @@
         "type": "object",
         "properties": {
           "productIds": {
-            "example": [
-              "cmprod123",
-              "cmprod456"
-            ],
+            "example": ["cmprod123", "cmprod456"],
             "type": "array",
             "items": {
               "type": "array"
             }
           }
         },
-        "required": [
-          "productIds"
-        ]
+        "required": ["productIds"]
       },
       "CreateNotificationDto": {
         "type": "object",
@@ -4253,11 +3882,7 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "SUCCES",
-              "FAIL",
-              "RECOMMENDATION"
-            ],
+            "enum": ["SUCCES", "FAIL", "RECOMMENDATION"],
             "example": "RECOMMENDATION"
           },
           "dateNotif": {
@@ -4274,12 +3899,7 @@
             "example": "cmoffre123"
           }
         },
-        "required": [
-          "idClient",
-          "titre",
-          "contenu",
-          "type"
-        ]
+        "required": ["idClient", "titre", "contenu", "type"]
       },
       "UpdateNotificationDto": {
         "type": "object",
@@ -4294,11 +3914,7 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "SUCCES",
-              "FAIL",
-              "RECOMMENDATION"
-            ],
+            "enum": ["SUCCES", "FAIL", "RECOMMENDATION"],
             "example": "SUCCES"
           },
           "dateNotif": {
@@ -4324,18 +3940,13 @@
             "example": "cmoffre123"
           }
         },
-        "required": [
-          "idOffre"
-        ]
+        "required": ["idOffre"]
       },
       "CreateListAchatsDto": {
         "type": "object",
         "properties": {
           "productIds": {
-            "example": [
-              "cmprod123",
-              "cmprod456"
-            ],
+            "example": ["cmprod123", "cmprod456"],
             "type": "array",
             "items": {
               "type": "string"
@@ -4347,10 +3958,7 @@
         "type": "object",
         "properties": {
           "productIds": {
-            "example": [
-              "cmprod123",
-              "cmprod456"
-            ],
+            "example": ["cmprod123", "cmprod456"],
             "description": "IDs des produits à lier",
             "type": "array",
             "items": {
@@ -4358,18 +3966,13 @@
             }
           }
         },
-        "required": [
-          "productIds"
-        ]
+        "required": ["productIds"]
       },
       "UpdateListAchatsDto": {
         "type": "object",
         "properties": {
           "productIds": {
-            "example": [
-              "cmprod123",
-              "cmprod456"
-            ],
+            "example": ["cmprod123", "cmprod456"],
             "type": "array",
             "items": {
               "type": "string"
@@ -4402,10 +4005,7 @@
             "example": "Produits conseillés selon vos achats."
           }
         },
-        "required": [
-          "idClient",
-          "scoreAffinite"
-        ]
+        "required": ["idClient", "scoreAffinite"]
       },
       "UpdateRecommandationDto": {
         "type": "object",
@@ -4433,10 +4033,7 @@
         "type": "object",
         "properties": {
           "productIds": {
-            "example": [
-              "cmprod123",
-              "cmprod456"
-            ],
+            "example": ["cmprod123", "cmprod456"],
             "description": "IDs des produits à lier",
             "type": "array",
             "items": {
@@ -4444,9 +4041,7 @@
             }
           }
         },
-        "required": [
-          "productIds"
-        ]
+        "required": ["productIds"]
       }
     }
   }
