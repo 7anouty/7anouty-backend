@@ -3415,7 +3415,6 @@
     "contact": {}
   },
   "tags": [],
-  "servers": [],
   "components": {
     "securitySchemes": {
       "bearer": {
