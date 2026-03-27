@@ -4,6 +4,7 @@ import {
   Emplacement,
   PreferenceAlimentaire,
 } from '@prisma/client';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayUnique,
@@ -25,21 +26,26 @@ const parseJsonArray = (value: unknown): unknown => {
 };
 
 export class CreateProductDto {
+  @ApiProperty({ example: 'Sardines Fraîches 1kg' })
   @IsString()
   nomProduit!: string;
 
+  @ApiProperty({ example: '6130010000103' })
   @IsString()
   barcodeP!: string;
 
+  @ApiProperty({ example: 500 })
   @Type(() => Number)
   @IsNumber()
   @Min(0)
   prixP!: number;
 
+  @ApiPropertyOptional({ example: 'https://res.cloudinary.com/.../image.png' })
   @IsOptional()
   @IsString()
   imageP?: string;
 
+  @ApiPropertyOptional({ example: true })
   @IsOptional()
   @Transform(({ value }) => {
     if (value === undefined || value === null || value === '') return undefined;
@@ -48,23 +54,32 @@ export class CreateProductDto {
   @IsBoolean()
   instock?: boolean = true;
 
+  @ApiPropertyOptional({ example: 100 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
   quantite?: number;
 
+  @ApiProperty({ example: 1 })
   @Type(() => Number)
   @IsNumber()
   @Min(0)
   poids!: number;
 
+  @ApiProperty({ enum: Emplacement, example: 'C6' })
   @IsEnum(Emplacement)
   rayon!: Emplacement;
 
+  @ApiProperty({ enum: CategorieProduit, example: 'VIANDE' })
   @IsEnum(CategorieProduit)
   categorie!: CategorieProduit;
 
+  @ApiPropertyOptional({
+    isArray: true,
+    enum: PreferenceAlimentaire,
+    example: ['SANS_GLUTEN'],
+  })
   @IsOptional()
   @Transform(({ value }) => parseJsonArray(value))
   @IsArray()
@@ -72,6 +87,11 @@ export class CreateProductDto {
   @ArrayUnique()
   labelsAlimentaires?: PreferenceAlimentaire[];
 
+  @ApiPropertyOptional({
+    isArray: true,
+    enum: Composants,
+    example: ['EAU'],
+  })
   @IsOptional()
   @Transform(({ value }) => parseJsonArray(value))
   @IsArray()
@@ -79,6 +99,10 @@ export class CreateProductDto {
   @ArrayUnique()
   ingredients?: Composants[];
 
+  @ApiPropertyOptional({
+    isArray: true,
+    example: [0.27, 0.58, 0.49],
+  })
   @IsOptional()
   @Transform(({ value }) => parseJsonArray(value))
   @IsArray()
@@ -86,6 +110,7 @@ export class CreateProductDto {
   @IsNumber({}, { each: true })
   vectorEmbeddingsP?: number[];
 
+  @ApiPropertyOptional({ example: 4.3 })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()

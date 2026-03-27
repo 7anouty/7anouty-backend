@@ -9,6 +9,12 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { RecusService } from './recus.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -17,6 +23,8 @@ import { RoleUtilisateur } from '@prisma/client';
 import { SendRecuEmailDto } from './dto/send-recu-email.dto';
 import { sendResponse } from '../utils/response';
 
+@ApiTags('Recus')
+@ApiBearerAuth()
 @Controller('recus')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(RoleUtilisateur.GERANT)
@@ -24,18 +32,21 @@ export class RecusController {
   constructor(private readonly recusService: RecusService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List all receipts' })
   async findAll(@Res() res: Response) {
     const data = await this.recusService.findAll();
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Get receipt by id' })
   async findOne(@Param('id') id: string, @Res() res: Response) {
     const data = await this.recusService.findOne(id);
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
   @Get('export/csv')
+  @ApiOperation({ summary: 'Export receipts as CSV' })
   async exportCsv(@Res() res: Response) {
     const { filename, csv } = await this.recusService.exportRecusCsv();
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -44,6 +55,7 @@ export class RecusController {
   }
 
   @Get('export/excel')
+  @ApiOperation({ summary: 'Export receipts as Excel' })
   async exportExcel(@Res() res: Response) {
     const { filename, buffer } = await this.recusService.exportRecusExcel();
     res.setHeader(
@@ -55,6 +67,7 @@ export class RecusController {
   }
 
   @Get(':id/pdf')
+  @ApiOperation({ summary: 'Download receipt PDF' })
   async getPdf(@Param('id') id: string, @Res() res: Response) {
     const { filename, buffer } = await this.recusService.generateRecuPdf(id);
     res.setHeader('Content-Type', 'application/pdf');
@@ -63,6 +76,17 @@ export class RecusController {
   }
 
   @Post(':id/email')
+  @ApiOperation({ summary: 'Send receipt by email' })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      example: {
+        success: true,
+        message: 'Recu emailed',
+        data: { message: 'Recu sent by email' },
+      },
+    },
+  })
   async sendByEmail(
     @Param('id') id: string,
     @Body() dto: SendRecuEmailDto,

@@ -10,8 +10,14 @@ import {
   Req,
   Res,
   UseGuards,
-  HttpStatus,
 } from '@nestjs/common';
+import type { Response } from 'express';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { RoleUtilisateur } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UpdateProfileDto } from '../auth/dto/update-profile.dto';
@@ -19,71 +25,86 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { ManageUserDto } from './dto/manage-user.dto';
 import { UsersService } from './users.service';
-import type { Request, Response } from 'express';
+import type { AuthenticatedRequest } from '../types/authReq.type';
 import { ListEmployeesDto } from '../auth/dto/list-employe.dto';
 import { CreateEmployeeDto } from '../auth/dto/create-employe.dto';
 import { sendResponse } from '../utils/response';
+import { StatusCodes } from 'http-status-codes';
 
-type AuthenticatedRequest = Request & {
-  user: {
-    sub: string;
-    email: string;
-    role: string;
-  };
-};
-
+@ApiTags('Users')
+@ApiBearerAuth()
 @Controller('users')
 @UseGuards(JwtAuthGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get('me')
+  @ApiOperation({ summary: 'Get current user profile' })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      example: {
+        success: true,
+        message: 'Operation successful',
+        data: {
+          idUtilisateur: 'cmxx123...',
+          email: 'john@example.com',
+          role: 'CLIENT',
+        },
+      },
+    },
+  })
   async getMe(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     const data = await this.usersService.getProfile(req.user.sub);
-    return sendResponse(res, HttpStatus.OK, true, data);
+    return sendResponse(res, StatusCodes.OK, true, data);
   }
 
   @Patch('me')
+  @ApiOperation({ summary: 'Update current profile' })
   async updateMe(
     @Req() req: AuthenticatedRequest,
     @Body() dto: UpdateProfileDto,
     @Res() res: Response,
   ) {
     const data = await this.usersService.updateProfile(req.user.sub, dto);
-    return sendResponse(res, HttpStatus.OK, true, data, 'Profile updated');
+    return sendResponse(res, StatusCodes.OK, true, data, 'Profile updated');
   }
 
   @Get()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'List all manageable users (GERANT)' })
   async listUsers(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     const data = await this.usersService.listManageableUsers(req.user.sub);
-    return sendResponse(res, HttpStatus.OK, true, data);
+    return sendResponse(res, StatusCodes.OK, true, data);
   }
 
   @Get('clients')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'List clients (GERANT)' })
   async listClients(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     const data = await this.usersService.listClients(req.user.sub);
-    return sendResponse(res, HttpStatus.OK, true, data);
+    return sendResponse(res, StatusCodes.OK, true, data);
   }
 
   @Get('employees')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'List employees (GERANT)' })
   async listEmployees(
     @Req() req: AuthenticatedRequest,
     @Query() query: ListEmployeesDto,
     @Res() res: Response,
   ) {
     const data = await this.usersService.listEmployees(req.user.sub, query);
-    return sendResponse(res, HttpStatus.OK, true, data);
+    return sendResponse(res, StatusCodes.OK, true, data);
   }
 
   @Post('employees')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Create employee (GERANT)' })
   async createEmployee(
     @Req() req: AuthenticatedRequest,
     @Body() dto: CreateEmployeeDto,
@@ -95,7 +116,7 @@ export class UsersController {
     );
     return sendResponse(
       res,
-      HttpStatus.CREATED,
+      StatusCodes.CREATED,
       true,
       data,
       'Employee created',
@@ -105,18 +126,20 @@ export class UsersController {
   @Get(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Get user by id (GERANT)' })
   async getUser(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Res() res: Response,
   ) {
     const data = await this.usersService.getManagedUserById(req.user.sub, id);
-    return sendResponse(res, HttpStatus.OK, true, data);
+    return sendResponse(res, StatusCodes.OK, true, data);
   }
 
   @Patch(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Update user by id (GERANT)' })
   async updateUser(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -128,18 +151,19 @@ export class UsersController {
       id,
       dto,
     );
-    return sendResponse(res, HttpStatus.OK, true, data, 'User updated');
+    return sendResponse(res, StatusCodes.OK, true, data, 'User updated');
   }
 
   @Delete(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Delete user by id (GERANT)' })
   async deleteUser(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Res() res: Response,
   ) {
     const data = await this.usersService.deleteUserByGerant(req.user.sub, id);
-    return sendResponse(res, HttpStatus.OK, true, data, 'User deleted');
+    return sendResponse(res, StatusCodes.OK, true, data, 'User deleted');
   }
 }

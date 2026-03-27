@@ -22,13 +22,52 @@ import { RecommandationsService } from './recommandations.service';
 import { CreateRecommandationDto } from './dto/create-recommandation.dto';
 import { UpdateRecommandationDto } from './dto/update-recommandation.dto';
 import { RecommandationProductsDto } from './dto/recommandation-products.dto';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
+@ApiTags('Recommandations')
+@ApiBearerAuth()
 @Controller('recommandations')
 @UseGuards(JwtAuthGuard)
 export class RecommandationsController {
   constructor(private readonly recService: RecommandationsService) {}
 
   @Get('me')
+  @ApiOperation({ summary: 'Lister les recommandations du client connecté' })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Recommandations du client',
+    schema: {
+      example: {
+        success: true,
+        message: 'Operation successful',
+        data: [
+          {
+            idRec: 'cmrec123',
+            idClient: 'cmclient123',
+            scoreAffinite: 0.86,
+            dateGeneration: '2026-03-26T00:00:00.000Z',
+            estConsulte: false,
+            summary: 'Produits conseillés selon vos achats.',
+            produits: [
+              {
+                idProduit: 'cmprod123',
+                nomProduit: 'Sardines Fraiches 1kg',
+                barcodeP: '6130010000103',
+                prixP: 500,
+                imageP: 'https://res.cloudinary.com/xxx/sardines.png',
+              },
+            ],
+          },
+        ],
+      },
+    },
+  })
   async myRecs(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     const data = await this.recService.findMine(req.user.sub);
     return sendResponse(res, StatusCodes.OK, true, data);
@@ -37,6 +76,28 @@ export class RecommandationsController {
   @Get()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Lister toutes les recommandations (GERANT)' })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Liste des recommandations',
+    schema: {
+      example: {
+        success: true,
+        message: 'Operation successful',
+        data: [
+          {
+            idRec: 'cmrec123',
+            idClient: 'cmclient123',
+            scoreAffinite: 0.86,
+            dateGeneration: '2026-03-26T00:00:00.000Z',
+            estConsulte: false,
+            summary: 'Produits conseillés selon vos achats.',
+            produits: [],
+          },
+        ],
+      },
+    },
+  })
   async findAll(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     const data = await this.recService.findAll(req.user.sub);
     return sendResponse(res, StatusCodes.OK, true, data);
@@ -45,6 +106,26 @@ export class RecommandationsController {
   @Get(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Récupérer une recommandation (GERANT)' })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Recommandation trouvée',
+    schema: {
+      example: {
+        success: true,
+        message: 'Operation successful',
+        data: {
+          idRec: 'cmrec123',
+          idClient: 'cmclient123',
+          scoreAffinite: 0.86,
+          dateGeneration: '2026-03-26T00:00:00.000Z',
+          estConsulte: false,
+          summary: 'Produits conseillés selon vos achats.',
+          produits: [],
+        },
+      },
+    },
+  })
   async findOne(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -57,18 +138,66 @@ export class RecommandationsController {
   @Post()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Créer une recommandation (GERANT)' })
+  @ApiBody({ type: CreateRecommandationDto })
+  @ApiResponse({
+    status: StatusCodes.CREATED,
+    description: 'Recommandation créée',
+    schema: {
+      example: {
+        success: true,
+        message: 'Recommandation created',
+        data: {
+          idRec: 'cmrec123',
+          idClient: 'cmclient123',
+          scoreAffinite: 0.86,
+          dateGeneration: '2026-03-26T00:00:00.000Z',
+          estConsulte: false,
+          summary: 'Produits conseillés selon vos achats.',
+          produits: [],
+        },
+      },
+    },
+  })
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() dto: CreateRecommandationDto,
     @Res() res: Response,
   ) {
     const data = await this.recService.create(req.user.sub, dto);
-    return sendResponse(res, StatusCodes.CREATED, true, data, 'Recommandation created');
+    return sendResponse(
+      res,
+      StatusCodes.CREATED,
+      true,
+      data,
+      'Recommandation created',
+    );
   }
 
   @Patch(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Mettre à jour une recommandation (GERANT)' })
+  @ApiBody({ type: UpdateRecommandationDto })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Recommandation mise à jour',
+    schema: {
+      example: {
+        success: true,
+        message: 'Recommandation updated',
+        data: {
+          idRec: 'cmrec123',
+          idClient: 'cmclient123',
+          scoreAffinite: 0.92,
+          dateGeneration: '2026-03-26T00:00:00.000Z',
+          estConsulte: true,
+          summary: 'Recommandation mise à jour.',
+          produits: [],
+        },
+      },
+    },
+  })
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -76,24 +205,58 @@ export class RecommandationsController {
     @Res() res: Response,
   ) {
     const data = await this.recService.update(req.user.sub, id, dto);
-    return sendResponse(res, StatusCodes.OK, true, data, 'Recommandation updated');
+    return sendResponse(
+      res,
+      StatusCodes.OK,
+      true,
+      data,
+      'Recommandation updated',
+    );
   }
 
   @Delete(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Supprimer une recommandation (GERANT)' })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Recommandation supprimée',
+    schema: {
+      example: { success: true, message: 'Recommandation deleted', data: null },
+    },
+  })
   async remove(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Res() res: Response,
   ) {
     const data = await this.recService.remove(req.user.sub, id);
-    return sendResponse(res, StatusCodes.OK, true, data, 'Recommandation deleted');
+    return sendResponse(
+      res,
+      StatusCodes.OK,
+      true,
+      data,
+      'Recommandation deleted',
+    );
   }
 
   @Get(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({
+    summary: 'Lister les produits d’une recommandation (GERANT)',
+  })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Produits liés',
+    schema: {
+      example: {
+        success: true,
+        message: 'Operation successful',
+        data: ['cmprod123', 'cmprod456'],
+      },
+    },
+  })
   async listProducts(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -106,6 +269,19 @@ export class RecommandationsController {
   @Post(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Ajouter des produits (GERANT)' })
+  @ApiBody({ type: RecommandationProductsDto })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Produits ajoutés',
+    schema: {
+      example: {
+        success: true,
+        message: 'Products added',
+        data: ['cmprod123', 'cmprod456'],
+      },
+    },
+  })
   async addProducts(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -119,6 +295,19 @@ export class RecommandationsController {
   @Patch(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Remplacer les produits (GERANT)' })
+  @ApiBody({ type: RecommandationProductsDto })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Produits remplacés',
+    schema: {
+      example: {
+        success: true,
+        message: 'Products replaced',
+        data: ['cmprod123'],
+      },
+    },
+  })
   async replaceProducts(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -132,6 +321,19 @@ export class RecommandationsController {
   @Delete(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Retirer des produits (GERANT)' })
+  @ApiBody({ type: RecommandationProductsDto })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Produits retirés',
+    schema: {
+      example: {
+        success: true,
+        message: 'Products removed',
+        data: ['cmprod123'],
+      },
+    },
+  })
   async removeProducts(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,

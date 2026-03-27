@@ -1,18 +1,53 @@
-import { CategorieProduit, Composants, Emplacement, PreferenceAlimentaire } from '@prisma/client';
+import {
+  ApiProperty,
+} from '@nestjs/swagger';
+import {
+  CategorieProduit,
+  Composants,
+  Emplacement,
+  PreferenceAlimentaire,
+} from '@prisma/client';
 
 export class ProductResponseDto {
+  @ApiProperty({ example: 'cmnxx123...' })
   idProduit!: string;
+
+  @ApiProperty({ example: 'Sardines Fraîches 1kg' })
   nomProduit!: string;
+
+  @ApiProperty({ example: '6130010000103' })
   barcodeP!: string;
+
+  @ApiProperty({ example: 500 })
   prixP!: number;
+
+  @ApiProperty({ example: 'https://res.cloudinary.com/.../image.png', nullable: true })
   imageP!: string | null;
+
+  @ApiProperty({ example: true })
   instock!: boolean;
+
+  @ApiProperty({ example: 100 })
   quantite!: number;
+
+  @ApiProperty({ example: 1 })
   poids!: number;
+
+  @ApiProperty({ enum: Emplacement, example: 'C6' })
   rayon!: Emplacement;
+
+  @ApiProperty({ enum: CategorieProduit, example: 'VIANDE' })
   categorie!: CategorieProduit;
+
+  @ApiProperty({ isArray: true, enum: PreferenceAlimentaire, example: ['SANS_GLUTEN'] })
   labelsAlimentaires!: PreferenceAlimentaire[];
+
+  @ApiProperty({ isArray: true, enum: Composants, example: ['EAU'] })
   ingredients!: Composants[];
+
+  @ApiProperty({ isArray: true, example: [0.27, 0.58, 0.49] })
   vectorEmbeddingsP!: number[];
+
+  @ApiProperty({ example: 4.3 })
   noteGenerale!: number;
 }
