@@ -19,13 +19,39 @@ import { ListAchatsService } from './list-achats.service';
 import { CreateListAchatsDto } from './dto/create-list-achats.dto';
 import { UpdateListAchatsDto } from './dto/update-list-achats.dto';
 import { ListAchatsProductsDto } from './dto/list-achats-products.dto';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
+@ApiTags('ListAchats')
+@ApiBearerAuth()
 @Controller('list-achats')
 @UseGuards(JwtAuthGuard)
 export class ListAchatsController {
   constructor(private readonly listAchatsService: ListAchatsService) {}
 
   @Post()
+  @ApiOperation({ summary: 'Créer une liste d’achats' })
+  @ApiBody({ type: CreateListAchatsDto })
+  @ApiResponse({
+    status: StatusCodes.CREATED,
+    description: 'Liste créée',
+    schema: {
+      example: {
+        success: true,
+        message: 'List created',
+        data: {
+          idList: 'cmlist123',
+          idClient: 'cmclient123',
+          produits: [],
+        },
+      },
+    },
+  })
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() dto: CreateListAchatsDto,
@@ -36,12 +62,76 @@ export class ListAchatsController {
   }
 
   @Get()
+  @ApiOperation({ summary: 'Lister mes listes d’achats' })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Listes d’achats',
+    schema: {
+      example: {
+        success: true,
+        message: 'Operation successful',
+        data: [
+          {
+            idList: 'cmlist123',
+            idClient: 'cmclient123',
+            produits: [
+              {
+                idProduit: 'cmnxx123',
+                nomProduit: 'Sardines Fraîches 1kg',
+                barcodeP: '6130010000103',
+                prixP: 500,
+                imageP: 'https://res.cloudinary.com/.../image.png',
+                instock: true,
+                quantite: 100,
+                poids: 1,
+                rayon: 'C6',
+                categorie: 'VIANDE',
+                labelsAlimentaires: ['SANS_GLUTEN'],
+                ingredients: ['EAU'],
+                vectorEmbeddingsP: [0.27, 0.58, 0.49],
+                noteGenerale: 4.3,
+              },
+            ],
+          },
+        ],
+      },
+    },
+  })
   async findAll(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     const data = await this.listAchatsService.findAll(req.user.sub);
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
   @Get(':id/products')
+  @ApiOperation({ summary: 'Lister les produits d’une liste' })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Produits de la liste',
+    schema: {
+      example: {
+        success: true,
+        message: 'Operation successful',
+        data: [
+          {
+            idProduit: 'cmnxx123',
+            nomProduit: 'Sardines Fraîches 1kg',
+            barcodeP: '6130010000103',
+            prixP: 500,
+            imageP: 'https://res.cloudinary.com/.../image.png',
+            instock: true,
+            quantite: 100,
+            poids: 1,
+            rayon: 'C6',
+            categorie: 'VIANDE',
+            labelsAlimentaires: ['SANS_GLUTEN'],
+            ingredients: ['EAU'],
+            vectorEmbeddingsP: [0.27, 0.58, 0.49],
+            noteGenerale: 4.3,
+          },
+        ],
+      },
+    },
+  })
   async listProducts(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -52,17 +142,47 @@ export class ListAchatsController {
   }
 
   @Post(':id/products')
+  @ApiOperation({ summary: 'Ajouter des produits à la liste' })
+  @ApiBody({ type: ListAchatsProductsDto })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Produits ajoutés',
+    schema: {
+      example: {
+        success: true,
+        message: 'Products added',
+        data: ['cmprod123', 'cmprod456'],
+      },
+    },
+  })
   async addProducts(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Body() dto: ListAchatsProductsDto,
     @Res() res: Response,
   ) {
-    const data = await this.listAchatsService.addProducts(req.user.sub, id, dto);
+    const data = await this.listAchatsService.addProducts(
+      req.user.sub,
+      id,
+      dto,
+    );
     return sendResponse(res, StatusCodes.OK, true, data, 'Products added');
   }
 
   @Patch(':id/products')
+  @ApiOperation({ summary: 'Remplacer les produits de la liste' })
+  @ApiBody({ type: ListAchatsProductsDto })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Produits remplacés',
+    schema: {
+      example: {
+        success: true,
+        message: 'Products replaced',
+        data: ['cmprod123'],
+      },
+    },
+  })
   async replaceProducts(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -78,6 +198,19 @@ export class ListAchatsController {
   }
 
   @Delete(':id/products')
+  @ApiOperation({ summary: 'Retirer des produits de la liste' })
+  @ApiBody({ type: ListAchatsProductsDto })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Produits retirés',
+    schema: {
+      example: {
+        success: true,
+        message: 'Products removed',
+        data: ['cmprod123'],
+      },
+    },
+  })
   async removeProducts(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -93,6 +226,22 @@ export class ListAchatsController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Récupérer une liste par ID' })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Liste trouvée',
+    schema: {
+      example: {
+        success: true,
+        message: 'Operation successful',
+        data: {
+          idList: 'cmlist123',
+          idClient: 'cmclient123',
+          produits: [],
+        },
+      },
+    },
+  })
   async findOne(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -103,6 +252,23 @@ export class ListAchatsController {
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Mettre à jour une liste' })
+  @ApiBody({ type: UpdateListAchatsDto })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Liste mise à jour',
+    schema: {
+      example: {
+        success: true,
+        message: 'List updated',
+        data: {
+          idList: 'cmlist123',
+          idClient: 'cmclient123',
+          produits: [],
+        },
+      },
+    },
+  })
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -114,6 +280,18 @@ export class ListAchatsController {
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Supprimer une liste' })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Liste supprimee',
+    schema: {
+      example: {
+        success: true,
+        message: 'List deleted',
+        data: null,
+      },
+    },
+  })
   async remove(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,

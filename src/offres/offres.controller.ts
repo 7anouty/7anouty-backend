@@ -11,6 +11,13 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { OffresService } from './offres.service';
 import { CreateOffreDto } from './dto/create-offre.dto';
 import { UpdateOffreDto } from './dto/update-offre.dto';
@@ -21,18 +28,58 @@ import { RoleUtilisateur } from '@prisma/client';
 import { OffreProductsDto } from './dto/offre-products.dto';
 import { sendResponse } from '../utils/response';
 
+@ApiTags('Offres')
+@ApiBearerAuth()
 @Controller('offres')
 @UseGuards(JwtAuthGuard)
 export class OffresController {
   constructor(private readonly offresService: OffresService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List offers' })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      example: {
+        success: true,
+        message: 'Operation successful',
+        data: [
+          {
+            idOffre: 'cmoffre123',
+            dateDebut: '2026-04-01T00:00:00.000Z',
+            dateFin: '2026-04-15T00:00:00.000Z',
+            tauxReduction: 10,
+            prixPromo: null,
+            typeOffre: 'PROMOTION',
+          },
+        ],
+      },
+    },
+  })
   async findAll(@Res() res: Response) {
     const data = await this.offresService.findAll();
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Get offer by id' })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      example: {
+        success: true,
+        message: 'Operation successful',
+        data: {
+          idOffre: 'cmoffre123',
+          dateDebut: '2026-04-01T00:00:00.000Z',
+          dateFin: '2026-04-15T00:00:00.000Z',
+          tauxReduction: 10,
+          prixPromo: null,
+          typeOffre: 'PROMOTION',
+        },
+      },
+    },
+  })
   async findOne(@Param('id') id: string, @Res() res: Response) {
     const data = await this.offresService.findOne(id);
     return sendResponse(res, HttpStatus.OK, true, data);
@@ -41,6 +88,25 @@ export class OffresController {
   @Post()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Create offer (GERANT)' })
+  @ApiBody({ type: CreateOffreDto })
+  @ApiResponse({
+    status: 201,
+    schema: {
+      example: {
+        success: true,
+        message: 'Offre created',
+        data: {
+          idOffre: 'cmoffre123',
+          dateDebut: '2026-04-01T00:00:00.000Z',
+          dateFin: '2026-04-15T00:00:00.000Z',
+          tauxReduction: 10,
+          prixPromo: null,
+          typeOffre: 'PROMOTION',
+        },
+      },
+    },
+  })
   async create(@Body() dto: CreateOffreDto, @Res() res: Response) {
     const data = await this.offresService.create(dto);
     return sendResponse(res, HttpStatus.CREATED, true, data, 'Offre created');
@@ -49,6 +115,8 @@ export class OffresController {
   @Patch(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Update offer (GERANT)' })
+  @ApiBody({ type: UpdateOffreDto })
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateOffreDto,
@@ -61,12 +129,14 @@ export class OffresController {
   @Delete(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Delete offer (GERANT)' })
   async remove(@Param('id') id: string, @Res() res: Response) {
     const data = await this.offresService.remove(id);
     return sendResponse(res, HttpStatus.OK, true, data, 'Offre deleted');
   }
 
   @Get(':id/products')
+  @ApiOperation({ summary: 'List products of offer' })
   async listProducts(@Param('id') id: string, @Res() res: Response) {
     const data = await this.offresService.listProducts(id);
     return sendResponse(res, HttpStatus.OK, true, data);
@@ -75,6 +145,8 @@ export class OffresController {
   @Post(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Add products to offer (GERANT)' })
+  @ApiBody({ type: OffreProductsDto })
   async addProducts(
     @Param('id') id: string,
     @Body() dto: OffreProductsDto,
@@ -87,6 +159,8 @@ export class OffresController {
   @Patch(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Replace products of offer (GERANT)' })
+  @ApiBody({ type: OffreProductsDto })
   async replaceProducts(
     @Param('id') id: string,
     @Body() dto: OffreProductsDto,
@@ -99,6 +173,8 @@ export class OffresController {
   @Delete(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({ summary: 'Remove products from offer (GERANT)' })
+  @ApiBody({ type: OffreProductsDto })
   async removeProducts(
     @Param('id') id: string,
     @Body() dto: OffreProductsDto,
