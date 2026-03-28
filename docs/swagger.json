@@ -1,6 +1,6 @@
 {
   "openapi": "3.0.0",
-  "servers": [{ "url": "https://hanouty-api-docs-ahsv.onrender.com" }],
+  "servers": [{ "url": "https://hanouty-api-docs-ahsv.onrender.com/docs" }],
   "paths": {
     "/": {
       "get": {
