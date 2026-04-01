@@ -2,6 +2,7 @@ import {
   CategorieProduit,
   Composants,
   Emplacement,
+  EvenementProduit,
   PreferenceAlimentaire,
 } from '@prisma/client';
 import { ProductResponseDto } from '../dto/product-response.dto';
@@ -17,6 +18,7 @@ export function toProductResponse(p: {
   poids: number;
   rayon: Emplacement;
   categorie: CategorieProduit;
+  evenement: EvenementProduit | null;
   labelsAlimentaires: PreferenceAlimentaire[];
   ingredients: Composants[];
   vectorEmbeddingsP: number[];
@@ -33,6 +35,7 @@ export function toProductResponse(p: {
     poids: p.poids,
     rayon: p.rayon,
     categorie: p.categorie,
+    evenement: p.evenement,
     labelsAlimentaires: p.labelsAlimentaires,
     ingredients: p.ingredients,
     vectorEmbeddingsP: p.vectorEmbeddingsP,

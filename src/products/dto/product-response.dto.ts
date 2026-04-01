@@ -1,10 +1,9 @@
-import {
-  ApiProperty,
-} from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import {
   CategorieProduit,
   Composants,
   Emplacement,
+  EvenementProduit,
   PreferenceAlimentaire,
 } from '@prisma/client';
 
@@ -21,7 +20,10 @@ export class ProductResponseDto {
   @ApiProperty({ example: 500 })
   prixP!: number;
 
-  @ApiProperty({ example: 'https://res.cloudinary.com/.../image.png', nullable: true })
+  @ApiProperty({
+    example: 'https://res.cloudinary.com/.../image.png',
+    nullable: true,
+  })
   imageP!: string | null;
 
   @ApiProperty({ example: true })
@@ -39,7 +41,14 @@ export class ProductResponseDto {
   @ApiProperty({ enum: CategorieProduit, example: 'VIANDE' })
   categorie!: CategorieProduit;
 
-  @ApiProperty({ isArray: true, enum: PreferenceAlimentaire, example: ['SANS_GLUTEN'] })
+  @ApiProperty({ enum: EvenementProduit, example: 'RAMADAN', nullable: true })
+  evenement!: EvenementProduit | null;
+
+  @ApiProperty({
+    isArray: true,
+    enum: PreferenceAlimentaire,
+    example: ['SANS_GLUTEN'],
+  })
   labelsAlimentaires!: PreferenceAlimentaire[];
 
   @ApiProperty({ isArray: true, enum: Composants, example: ['EAU'] })

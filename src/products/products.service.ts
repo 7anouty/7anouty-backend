@@ -45,6 +45,7 @@ export class ProductsService {
           poids: dto.poids,
           rayon: dto.rayon,
           categorie: dto.categorie,
+          evenement: dto.evenement,
           labelsAlimentaires: dto.labelsAlimentaires ?? [],
           ingredients: dto.ingredients ?? [],
           vectorEmbeddingsP: dto.vectorEmbeddingsP ?? [],
@@ -74,6 +75,7 @@ export class ProductsService {
 
     const where: Prisma.ProduitWhereInput = {
       ...(filters.categorie ? { categorie: filters.categorie } : {}),
+      ...(filters.evenement ? { evenement: filters.evenement } : {}),
       ...(filters.rayon ? { rayon: filters.rayon } : {}),
       ...(filters.instock !== undefined ? { instock: filters.instock } : {}),
       ...(filters.labelAlimentaire
@@ -116,6 +118,7 @@ export class ProductsService {
       poids: dto.poids,
       rayon: dto.rayon,
       categorie: dto.categorie,
+      evenement: dto.evenement,
       labelsAlimentaires: dto.labelsAlimentaires
         ? { set: dto.labelsAlimentaires }
         : undefined,

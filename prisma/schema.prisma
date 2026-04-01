@@ -79,6 +79,16 @@ enum TypeOffre {
   REDUCTION @map("Reduction")
 }
 
+enum EvenementProduit {
+  NORMAL
+  RAMADAN
+  VENDREDI
+  EID_AL_FITR
+  EID_AL_ADHA
+  MOULOUD
+}
+
+
 model Utilisateur {
   idUtilisateur            String          @id @default(cuid())
   nom                      String
@@ -155,6 +165,7 @@ model Produit {
   poids             Float
   rayon             Emplacement
   categorie         CategorieProduit
+  evenement         EvenementProduit @default(NORMAL)
   ingredients       Composants[]
   vectorEmbeddingsP Float[]
   noteGenerale      Float

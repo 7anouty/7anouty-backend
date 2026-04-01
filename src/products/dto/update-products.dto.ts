@@ -2,6 +2,7 @@ import {
   CategorieProduit,
   Composants,
   Emplacement,
+  EvenementProduit,
   PreferenceAlimentaire,
 } from '@prisma/client';
 import { ApiPropertyOptional } from '@nestjs/swagger';
@@ -69,6 +70,11 @@ export class UpdateProductDto {
   @IsOptional()
   @IsEnum(CategorieProduit)
   categorie?: CategorieProduit;
+
+  @ApiPropertyOptional({ enum: EvenementProduit, example: 'EID_AL_FITR' })
+  @IsOptional()
+  @IsEnum(EvenementProduit)
+  evenement?: EvenementProduit;
 
   @ApiPropertyOptional({
     isArray: true,
