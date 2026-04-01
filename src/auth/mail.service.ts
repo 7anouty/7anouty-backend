@@ -32,7 +32,12 @@ export class MailService {
   }
 
   async sendVerificationEmail(email: string, token: string) {
-    const verifyUrl = `${process.env.FRONTEND_URL ?? 'http://localhost:3001'}/verify-email?token=${token}`;
+    const baseUrl =
+      process.env.APP_URL ??
+      'http://localhost:3000';
+
+    const verifyUrl = `${baseUrl}/verify-email.html?token=${encodeURIComponent(token)}`;
+
     const subject = 'Verify your email';
     const text = `Click this link to verify your email: ${verifyUrl}`;
 

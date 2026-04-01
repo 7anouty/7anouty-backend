@@ -5,15 +5,20 @@ import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { writeFileSync } from 'fs';
 import { join } from 'path';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  app.useStaticAssets(join(__dirname, '..', 'public'));
+
   const config = new DocumentBuilder()
     .setTitle('7anouty API')
     .setDescription('API docs for backend')
     .setVersion('1.0.0')
-    .addBearerAuth() 
-    .build(); 
+    .addBearerAuth()
+    .build();
+
   const document = SwaggerModule.createDocument(app, config);
   writeFileSync(join(process.cwd(), 'swagger.json'), JSON.stringify(document, null, 2));
   SwaggerModule.setup('docs', app, document);
