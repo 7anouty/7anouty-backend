@@ -616,6 +616,23 @@
             }
           },
           {
+            "name": "evenement",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "RAMADAN",
+              "type": "string",
+              "enum": [
+                "NORMAL",
+                "RAMADAN",
+                "VENDREDI",
+                "EID_AL_FITR",
+                "EID_AL_ADHA",
+                "MOULOUD"
+              ]
+            }
+          },
+          {
             "name": "rayon",
             "required": false,
             "in": "query",
@@ -701,6 +718,7 @@
                         "poids": 1,
                         "rayon": "C6",
                         "categorie": "VIANDE",
+                        "evenement": "RAMADAN",
                         "labelsAlimentaires": [
                           "SANS_GLUTEN"
                         ],
@@ -764,6 +782,10 @@
                   "categorie": {
                     "type": "string",
                     "example": "VIANDE"
+                  },
+                  "evenement": {
+                    "type": "string",
+                    "example": "RAMADAN"
                   },
                   "instock": {
                     "type": "boolean",
@@ -835,6 +857,7 @@
                       "poids": 1,
                       "rayon": "C6",
                       "categorie": "VIANDE",
+                      "evenement": "RAMADAN",
                       "labelsAlimentaires": [
                         "SANS_GLUTEN"
                       ],
@@ -898,6 +921,7 @@
                       "poids": 1,
                       "rayon": "C6",
                       "categorie": "VIANDE",
+                      "evenement": "RAMADAN",
                       "labelsAlimentaires": [
                         "SANS_GLUTEN"
                       ],
@@ -969,6 +993,7 @@
                       "poids": 1,
                       "rayon": "C6",
                       "categorie": "VIANDE",
+                      "evenement": "RAMADAN",
                       "labelsAlimentaires": [
                         "SANS_GLUTEN"
                       ],
@@ -1059,6 +1084,23 @@
                 "VIANDE",
                 "SURGELE",
                 "SNACK"
+              ]
+            }
+          },
+          {
+            "name": "evenement",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "RAMADAN",
+              "type": "string",
+              "enum": [
+                "NORMAL",
+                "RAMADAN",
+                "VENDREDI",
+                "EID_AL_FITR",
+                "EID_AL_ADHA",
+                "MOULOUD"
               ]
             }
           },
@@ -1163,6 +1205,23 @@
                 "VIANDE",
                 "SURGELE",
                 "SNACK"
+              ]
+            }
+          },
+          {
+            "name": "evenement",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "RAMADAN",
+              "type": "string",
+              "enum": [
+                "NORMAL",
+                "RAMADAN",
+                "VENDREDI",
+                "EID_AL_FITR",
+                "EID_AL_ADHA",
+                "MOULOUD"
               ]
             }
           },
@@ -4021,6 +4080,18 @@
               "SNACK"
             ],
             "example": "VIANDE"
+          },
+          "evenement": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "RAMADAN",
+              "VENDREDI",
+              "EID_AL_FITR",
+              "EID_AL_ADHA",
+              "MOULOUD"
+            ],
+            "example": "EID_AL_FITR"
           },
           "labelsAlimentaires": {
             "type": "array",
