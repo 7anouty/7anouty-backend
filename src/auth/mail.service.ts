@@ -1,5 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 
 @Injectable()
 export class MailService {
@@ -32,14 +34,21 @@ export class MailService {
   }
 
   async sendVerificationEmail(email: string, token: string) {
-    const baseUrl =
-      process.env.APP_URL ??
-      'http://localhost:3000';
-
+    const baseUrl = process.env.APP_URL ?? 'http://localhost:3000';
     const verifyUrl = `${baseUrl}/verify-email.html?token=${encodeURIComponent(token)}`;
 
     const subject = 'Verify your email';
     const text = `Click this link to verify your email: ${verifyUrl}`;
+
+    const templatePath = join(
+      process.cwd(),
+      'src',
+      'auth',
+      'template',
+      'verify-email.html',
+    );
+    const rawHtml = readFileSync(templatePath, 'utf8');
+    const html = rawHtml.replaceAll('{{VERIFY_URL}}', verifyUrl);
 
     if (!this.transporter) {
       this.logger.log(`[MAIL MOCK] to=${email} verifyUrl=${verifyUrl}`);
@@ -51,7 +60,7 @@ export class MailService {
       to: email,
       subject,
       text,
-      html: `<p>Click to verify your email:</p><p><a href="${verifyUrl}">${verifyUrl}</a></p>`,
+      html,
     });
   }
 

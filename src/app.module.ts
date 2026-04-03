@@ -13,6 +13,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { ListAchatsModule } from './list-achats/list-achats.module';
 import { CaddieModule } from './caddie/caddie.module';
 import { RecommandationsModule } from './recommandations/recommandations.module';
+import { FideliteModule } from './fidelite/fidelite.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { RecommandationsModule } from './recommandations/recommandations.module'
     ListAchatsModule,
     CaddieModule,
     RecommandationsModule,
+    FideliteModule,
   ],
   controllers: [AppController],
   providers: [

@@ -79,6 +79,18 @@ enum TypeOffre {
   REDUCTION @map("Reduction")
 }
 
+enum PointsTransactionType {
+  EARN
+  SPEND
+  ADJUST
+}
+
+enum CouponStatus {
+  ACTIVE
+  USED
+  EXPIRED
+}
+
 enum EvenementProduit {
   NORMAL
   RAMADAN
@@ -87,7 +99,6 @@ enum EvenementProduit {
   EID_AL_ADHA
   MOULOUD
 }
-
 
 model Utilisateur {
   idUtilisateur            String          @id @default(cuid())
@@ -118,14 +129,17 @@ model Client {
   preferencesAlimentaires PreferenceAlimentaire[] @default([])
   allergies               Composants[]
   vectorEmbeddingsC       Float[]
+  points                  Int                     @default(0)
 
-  utilisateur      Utilisateur        @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
-  paniers          Panier[]
-  recommandations  Recommandation[]
-  notifications    Notification[]
-  clientCaddies    ClientCaddie[]
-  clientListAchats ClientListAchats[]
-  clientProduits   ClientProduit[]    @relation("Client_ClientProduits")
+  utilisateur       Utilisateur         @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
+  paniers           Panier[]
+  recommandations   Recommandation[]
+  notifications     Notification[]
+  clientCaddies     ClientCaddie[]
+  clientListAchats  ClientListAchats[]
+  clientProduits    ClientProduit[]     @relation("Client_ClientProduits")
+  pointTransactions PointsTransaction[]
+  coupons           ClientCoupon[]
 
   @@map("CLIENT")
 }
@@ -206,11 +220,11 @@ model Caddie {
 }
 
 model Panier {
-  idPanier     String       @id @default(cuid())
+  idPanier     String   @id @default(cuid())
   idClient     String
-  idCaddie     String?      @unique
+  idCaddie     String?  @unique
   poidsTotale  Float
-  dateCreation DateTime     @default(now()) @db.Date
+  dateCreation DateTime @default(now()) @db.Date
 
   client         Client          @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
   caddie         Caddie?         @relation(fields: [idCaddie], references: [idCaddie], onDelete: SetNull)
@@ -334,6 +348,54 @@ model NotificationOffre {
   @@id([idNotif, idOffre])
   @@unique([idNotif])
   @@map("NOTIFICATION_OFFRE")
+}
+
+model FideliteReward {
+  idReward        String  @id @default(cuid())
+  titre           String
+  description     String?
+  pointsCost      Int
+  discountPercent Int
+  isActive      Boolean   @default(true)
+  validFrom     DateTime? @db.Date
+  validTo       DateTime? @db.Date
+  expiresInDays Int?      @default(30)
+  createdAt     DateTime  @default(now())
+
+  coupons ClientCoupon[]
+
+  @@map("FIDELITE_REWARD")
+}
+
+model ClientCoupon {
+  idCoupon  String       @id @default(cuid())
+  code      String       @unique
+  idClient  String
+  idReward  String
+  status    CouponStatus @default(ACTIVE)
+  issuedAt  DateTime     @default(now())
+  expiresAt DateTime?
+  usedAt    DateTime?
+
+  client Client         @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  reward FideliteReward @relation(fields: [idReward], references: [idReward], onDelete: Cascade)
+
+  @@map("CLIENT_COUPON")
+}
+
+model PointsTransaction {
+  idTxn        String                @id @default(cuid())
+  idClient     String
+  type         PointsTransactionType
+  points       Int
+  balanceAfter Int
+  source       String?
+  refId        String?
+  createdAt    DateTime              @default(now())
+
+  client Client @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+
+  @@map("POINTS_TRANSACTION")
 }
 
 model ListAchats {

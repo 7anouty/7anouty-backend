@@ -1,0 +1,64 @@
+-- CreateEnum
+CREATE TYPE "PointsTransactionType" AS ENUM ('EARN', 'SPEND', 'ADJUST');
+
+-- CreateEnum
+CREATE TYPE "CouponStatus" AS ENUM ('ACTIVE', 'USED', 'EXPIRED');
+
+-- AlterTable
+ALTER TABLE "CLIENT" ADD COLUMN     "points" INTEGER NOT NULL DEFAULT 0;
+
+-- CreateTable
+CREATE TABLE "FIDELITE_REWARD" (
+    "idReward" TEXT NOT NULL,
+    "titre" TEXT NOT NULL,
+    "description" TEXT,
+    "pointsCost" INTEGER NOT NULL,
+    "discountPercent" INTEGER NOT NULL,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "validFrom" DATE,
+    "validTo" DATE,
+    "expiresInDays" INTEGER DEFAULT 30,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "FIDELITE_REWARD_pkey" PRIMARY KEY ("idReward")
+);
+
+-- CreateTable
+CREATE TABLE "CLIENT_COUPON" (
+    "idCoupon" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
+    "idClient" TEXT NOT NULL,
+    "idReward" TEXT NOT NULL,
+    "status" "CouponStatus" NOT NULL DEFAULT 'ACTIVE',
+    "issuedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "expiresAt" TIMESTAMP(3),
+    "usedAt" TIMESTAMP(3),
+
+    CONSTRAINT "CLIENT_COUPON_pkey" PRIMARY KEY ("idCoupon")
+);
+
+-- CreateTable
+CREATE TABLE "POINTS_TRANSACTION" (
+    "idTxn" TEXT NOT NULL,
+    "idClient" TEXT NOT NULL,
+    "type" "PointsTransactionType" NOT NULL,
+    "points" INTEGER NOT NULL,
+    "balanceAfter" INTEGER NOT NULL,
+    "source" TEXT,
+    "refId" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "POINTS_TRANSACTION_pkey" PRIMARY KEY ("idTxn")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "CLIENT_COUPON_code_key" ON "CLIENT_COUPON"("code");
+
+-- AddForeignKey
+ALTER TABLE "CLIENT_COUPON" ADD CONSTRAINT "CLIENT_COUPON_idClient_fkey" FOREIGN KEY ("idClient") REFERENCES "CLIENT"("idClient") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CLIENT_COUPON" ADD CONSTRAINT "CLIENT_COUPON_idReward_fkey" FOREIGN KEY ("idReward") REFERENCES "FIDELITE_REWARD"("idReward") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "POINTS_TRANSACTION" ADD CONSTRAINT "POINTS_TRANSACTION_idClient_fkey" FOREIGN KEY ("idClient") REFERENCES "CLIENT"("idClient") ON DELETE CASCADE ON UPDATE CASCADE;

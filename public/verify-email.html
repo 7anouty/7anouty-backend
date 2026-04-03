@@ -1,57 +1,86 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Verify Email</title>
-  <style>
-    body { font-family: Arial, sans-serif; background:#0b1f1d; color:#eaf7f4; display:flex; height:100vh; align-items:center; justify-content:center; }
-    .card { background:#0f2d2a; padding:32px; border-radius:12px; max-width:480px; width:100%; box-shadow:0 10px 30px rgba(0,0,0,.3); }
-    .status { margin-top:12px; font-size:16px; }
-    .success { color:#7CFFB2; }
-    .error { color:#FF8A8A; }
-    .small { font-size:14px; color:#a6d7ce; }
-    a { color:#9debdc; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h2>Email verification</h2>
-    <p class="small">We’re verifying your email. Please wait...</p>
-    <div id="status" class="status"></div>
-  </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Verify Email</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #0b1f1d;
+        color: #eaf7f4;
+        display: flex;
+        height: 100vh;
+        align-items: center;
+        justify-content: center;
+      }
+      .card {
+        background: #0f2d2a;
+        padding: 32px;
+        border-radius: 12px;
+        max-width: 480px;
+        width: 100%;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      }
+      .status {
+        margin-top: 12px;
+        font-size: 16px;
+      }
+      .success {
+        color: #7cffb2;
+      }
+      .error {
+        color: #ff8a8a;
+      }
+      .small {
+        font-size: 14px;
+        color: #a6d7ce;
+      }
+      a {
+        color: #9debdc;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h2>Email verification</h2>
+      <p class="small">We’re verifying your email. Please wait...</p>
+      <div id="status" class="status"></div>
+    </div>
 
-  <script>
-    const API_BASE = "https://hanouty-api-docs-ahsv.onrender.com";
-    const statusEl = document.getElementById("status");
+    <script>
+      const API_BASE = window.location.origin;
+      const statusEl = document.getElementById('status');
 
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get("token");
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('token');
 
-    if (!token) {
-      statusEl.className = "status error";
-      statusEl.textContent = "Missing verification token.";
-    } else {
-      fetch(`${API_BASE}/auth/verify-email`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token })
-      })
-      .then(async (res) => {
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) {
-          statusEl.className = "status success";
-          statusEl.textContent = "✅ Email verified successfully. You can now log in.";
-        } else {
-          statusEl.className = "status error";
-          statusEl.textContent = data?.message || "Verification failed or token expired.";
-        }
-      })
-      .catch(() => {
-        statusEl.className = "status error";
-        statusEl.textContent = "Network error. Please try again.";
-      });
-    }
-  </script>
-</body>
+      if (!token) {
+        statusEl.className = 'status error';
+        statusEl.textContent = 'Missing verification token.';
+      } else {
+        fetch(`${API_BASE}/auth/verify-email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token }),
+        })
+          .then(async (res) => {
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+              statusEl.className = 'status success';
+              statusEl.textContent =
+                '✅ Email verified successfully. You can now log in.';
+            } else {
+              statusEl.className = 'status error';
+              statusEl.textContent =
+                data?.message || 'Verification failed or token expired.';
+            }
+          })
+          .catch(() => {
+            statusEl.className = 'status error';
+            statusEl.textContent = 'Network error. Please try again.';
+          });
+      }
+    </script>
+  </body>
 </html>
