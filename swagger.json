@@ -3746,6 +3746,234 @@
           "Recommandations"
         ]
       }
+    },
+    "/fidelite/me": {
+      "get": {
+        "operationId": "FideliteController_getMySummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My points + rewards summary",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/rewards": {
+      "get": {
+        "operationId": "FideliteController_listRewards",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List rewards for client",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/rewards/{id}/redeem": {
+      "post": {
+        "operationId": "FideliteController_redeem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Redeem reward -> coupon",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/coupons": {
+      "get": {
+        "operationId": "FideliteController_listCoupons",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List my coupons",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/history": {
+      "get": {
+        "operationId": "FideliteController_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List my points history",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/admin/rewards": {
+      "get": {
+        "operationId": "FideliteController_listAdmin",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Fidelite"
+        ]
+      },
+      "post": {
+        "operationId": "FideliteController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRewardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/admin/rewards/{id}": {
+      "patch": {
+        "operationId": "FideliteController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRewardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Fidelite"
+        ]
+      },
+      "delete": {
+        "operationId": "FideliteController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Fidelite"
+        ]
+      }
     }
   },
   "info": {
@@ -4518,6 +4746,87 @@
         "required": [
           "productIds"
         ]
+      },
+      "CreateRewardDto": {
+        "type": "object",
+        "properties": {
+          "titre": {
+            "type": "string",
+            "example": "Bronze 10% de reduction"
+          },
+          "description": {
+            "type": "string",
+            "example": "Valable sur le panier total."
+          },
+          "pointsCost": {
+            "type": "number",
+            "example": 2000
+          },
+          "discountPercent": {
+            "type": "number",
+            "example": 10,
+            "description": "Discount percentage"
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-04-01"
+          },
+          "validTo": {
+            "type": "string",
+            "example": "2026-04-30"
+          },
+          "expiresInDays": {
+            "type": "number",
+            "example": 30
+          }
+        },
+        "required": [
+          "titre",
+          "pointsCost",
+          "discountPercent"
+        ]
+      },
+      "UpdateRewardDto": {
+        "type": "object",
+        "properties": {
+          "titre": {
+            "type": "string",
+            "example": "Bronze 10% de reduction"
+          },
+          "description": {
+            "type": "string",
+            "example": "Valable sur le panier total."
+          },
+          "pointsCost": {
+            "type": "number",
+            "example": 2000
+          },
+          "discountPercent": {
+            "type": "number",
+            "example": 10,
+            "description": "Discount percentage"
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-04-01"
+          },
+          "validTo": {
+            "type": "string",
+            "example": "2026-04-30"
+          },
+          "expiresInDays": {
+            "type": "number",
+            "example": 30
+          }
+        }
       }
     }
   }

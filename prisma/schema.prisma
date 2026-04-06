@@ -115,9 +115,10 @@ model Utilisateur {
   emailVerificationToken   String?         @unique
   emailVerificationExpires DateTime?
 
-  client  Client?  @relation("UtilisateurClient")
-  gerant  Gerant?  @relation("UtilisateurGerant")
-  employe Employe? @relation("UtilisateurEmploye")
+  client       Client?       @relation("UtilisateurClient")
+  gerant       Gerant?       @relation("UtilisateurGerant")
+  employe      Employe?      @relation("UtilisateurEmploye")
+  chatSessions ChatSession[]
 
   @@map("UTILISATEUR")
 }
@@ -351,16 +352,16 @@ model NotificationOffre {
 }
 
 model FideliteReward {
-  idReward        String  @id @default(cuid())
+  idReward        String    @id @default(cuid())
   titre           String
   description     String?
   pointsCost      Int
   discountPercent Int
-  isActive      Boolean   @default(true)
-  validFrom     DateTime? @db.Date
-  validTo       DateTime? @db.Date
-  expiresInDays Int?      @default(30)
-  createdAt     DateTime  @default(now())
+  isActive        Boolean   @default(true)
+  validFrom       DateTime? @db.Date
+  validTo         DateTime? @db.Date
+  expiresInDays   Int?      @default(30)
+  createdAt       DateTime  @default(now())
 
   coupons ClientCoupon[]
 
@@ -428,4 +429,30 @@ model ClientCaddie {
 
   @@id([idClient, idCaddie])
   @@map("CLIENT_CADDIE")
+}
+
+model ChatSession {
+  idSession     String   @id @default(cuid())
+  idUtilisateur String
+  title         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  utilisateur Utilisateur   @relation(fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
+  messages    ChatMessage[]
+
+  @@map("CHAT_SESSION")
+}
+
+model ChatMessage {
+  idMessage String   @id @default(cuid())
+  idSession String
+  role      String // "user" or "assistant"
+  content   String
+  createdAt DateTime @default(now())
+
+  session ChatSession @relation(fields: [idSession], references: [idSession], onDelete: Cascade)
+
+  @@index([idSession, createdAt])
+  @@map("CHAT_MESSAGE")
 }
