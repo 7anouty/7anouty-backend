@@ -18,7 +18,7 @@ export class ChatService {
     const session = await this.prisma.chatSession.findFirst({
       where: { idSession: sessionId, idUtilisateur: userId },
     });
-    if (!session) throw new NotFoundException('Session not found');
+    if (!session) throw new NotFoundException('Session not found');``
     return session;
   }
 

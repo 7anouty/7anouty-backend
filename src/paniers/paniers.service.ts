@@ -30,6 +30,7 @@ export class PaniersService {
         idCaddie: dto.idCaddie,
         poidsTotale: dto.poidsTotale ?? 0,
       },
+      include: { _count: { select: { produitPaniers: true } } },
     });
     return toPanierResponse(panier);
   }
@@ -40,6 +41,7 @@ export class PaniersService {
     const paniers = await this.prisma.panier.findMany({
       where: { idClient },
       orderBy: { dateCreation: 'desc' },
+      include: { _count: { select: { produitPaniers: true } } },
     });
     return paniers.map(toPanierResponse);
   }
@@ -49,6 +51,7 @@ export class PaniersService {
 
     const panier = await this.prisma.panier.findFirst({
       where: { idPanier, idClient },
+      include: { _count: { select: { produitPaniers: true } } },
     });
 
     if (!panier) throw new NotFoundException('Panier not found');
@@ -72,8 +75,9 @@ export class PaniersService {
         poidsTotale: dto.poidsTotale,
         idCaddie: dto.idCaddie,
       },
+      include: { _count: { select: { produitPaniers: true } } },
     });
-    return toPanierResponse(panier);
+    return toPanierResponse(paniers);
   }
 
   async remove(userId: string, idPanier: string) {
@@ -252,6 +256,7 @@ export class PaniersService {
     const panier = await this.prisma.panier.update({
       where: { idPanier },
       data: { poidsTotale: total },
+      include: { _count: { select: { produitPaniers: true } } },
     });
 
     return toPanierResponse(panier);

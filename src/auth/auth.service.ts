@@ -66,7 +66,13 @@ export class AuthService {
           },
         },
       },
-      include: { client: true, gerant: true, employe: true },
+      include: {
+        client: {
+          include: { _count: { select: { produitsPreferences: true } } },
+        },
+        gerant: true,
+        employe: true,
+      },
     });
 
     await this.mailService.sendVerificationEmail(user.email, verificationToken);
@@ -83,7 +89,9 @@ export class AuthService {
         OR: [{ email: dto.username }, { username: dto.username }],
       },
       include: {
-        client: true,
+        client: {
+          include: { _count: { select: { produitsPreferences: true } } },
+        },
         gerant: true,
         employe: true,
       },
