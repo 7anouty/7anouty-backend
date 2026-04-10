@@ -16,6 +16,9 @@ export function toUserResponse(user: {
     preferencesAlimentaires: any[];
     allergies: any[];
     vectorEmbeddingsC: number[];
+    _count?: {
+      produitsPreferences?: number;
+    };
   } | null;
   gerant?: {
     idGerant: string;
@@ -37,7 +40,16 @@ export function toUserResponse(user: {
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
     emailVerified: user.emailVerified,
-    client: user.client ?? null,
+    client: user.client
+      ? {
+          ...user.client,
+          hasPreferencesAlimentaires:
+            (user.client.preferencesAlimentaires ?? []).length > 0,
+          hasAllergies: (user.client.allergies ?? []).length > 0,
+          hasProduitsPreferences:
+            (user.client._count?.produitsPreferences ?? 0) > 0,
+        }
+      : null,
     gerant: user.gerant ?? null,
     employe: user.employe ?? null,
   };

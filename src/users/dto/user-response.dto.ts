@@ -1,10 +1,18 @@
-import { Composants, Poste, PreferenceAlimentaire, RoleUtilisateur } from '@prisma/client';
+import {
+  Composants,
+  Poste,
+  PreferenceAlimentaire,
+  RoleUtilisateur,
+} from '@prisma/client';
 
 export class UserClientResponseDto {
   idClient!: string;
   preferencesAlimentaires!: PreferenceAlimentaire[];
   allergies!: Composants[];
   vectorEmbeddingsC!: number[];
+  hasPreferencesAlimentaires!: boolean;
+  hasAllergies!: boolean;
+  hasProduitsPreferences!: boolean;
 }
 
 export class UserGerantResponseDto {

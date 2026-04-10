@@ -1,7 +1,14 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { prisma } from '../prisma.client';
 import { SendChatDto } from './dto/send-chat.dto';
-import { toChatMessageResponse, toChatSessionResponse } from './mappers/chat.mapper';
+import {
+  toChatMessageResponse,
+  toChatSessionResponse,
+} from './mappers/chat.mapper';
 
 @Injectable()
 export class ChatService {
@@ -19,6 +26,7 @@ export class ChatService {
       where: { idSession: sessionId, idUtilisateur: userId },
     });
     if (!session) throw new NotFoundException('Session not found');
+    ``;
     return session;
   }
 
@@ -47,7 +55,10 @@ export class ChatService {
       take: 30,
     });
 
-    const systemPrompt = (process.env.CHATBOT_SYSTEM_PROMPT ?? '').replace(/\\n/g, '\n');
+    const systemPrompt = (process.env.CHATBOT_SYSTEM_PROMPT ?? '').replace(
+      /\\n/g,
+      '\n',
+    );
 
     const messages = [
       { role: 'system', content: systemPrompt },
@@ -129,5 +140,74 @@ export class ChatService {
     await this.getSessionForUser(userId, sessionId);
     await this.prisma.chatSession.delete({ where: { idSession: sessionId } });
     return { message: 'Session deleted' };
+  }
+
+  private async buildContext(userId: string, message: string) {
+    const parts: string[] = [];
+
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true },
+    });
+
+    if (user?.client) {
+      const allergies = user.client.allergies ?? [];
+      const prefs = user.client.preferencesAlimentaires ?? [];
+      parts.push(`CLIENT PROFILE:
+- Allergies: ${allergies.length ? allergies.join(', ') : 'None'}
+- Preferences: ${prefs.length ? prefs.join(', ') : 'None'}`);
+    }
+
+    const keywords = message
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => w.length > 2)
+      .slice(0, 6);
+
+    if (keywords.length) {
+      const products = await this.prisma.produit.findMany({
+        where: {
+          OR: keywords.map((k) => ({
+            nomProduit: { contains: k, mode: 'insensitive' },
+          })),
+        },
+        take: 5,
+      });
+
+      if (products.length) {
+        parts.push(
+          `MATCHING PRODUCTS:\n` +
+            products
+              .map(
+                (p) =>
+                  `- ${p.nomProduit} | ${p.prixP} DA | stock=${p.quantite} | labels=${p.labelsAlimentaires.join(', ')} | ingredients=${p.ingredients.join(', ')}`,
+              )
+              .join('\n'),
+        );
+      }
+    }
+
+    const now = new Date();
+    const offers = await this.prisma.offre.findMany({
+      where: {
+        dateDebut: { lte: now },
+        dateFin: { gte: now },
+      },
+      take: 5,
+    });
+
+    if (offers.length) {
+      parts.push(
+        `ACTIVE OFFERS:\n` +
+          offers
+            .map(
+              (o) =>
+                `- ${o.typeOffre} | ${o.tauxReduction ?? ''}${o.tauxReduction ? '%' : ''}`,
+            )
+            .join('\n'),
+      );
+    }
+
+    return parts.join('\n\n');
   }
 }
