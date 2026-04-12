@@ -12,12 +12,7 @@ import {
   toChatSessionResponse,
 } from './mappers/chat.mapper';
 
-// ─────────────────────────────────────────────────────────────
-// Arabic / Darija → French product keyword translation map
-// Add more entries as your catalog grows
-// ─────────────────────────────────────────────────────────────
 const DARIJA_TO_FR: Record<string, string[]> = {
-  // Dairy
   حليب: ['lait', 'milk'],
   '7lib': ['lait', 'milk'],
   lben: ['lben', 'lait'],
@@ -30,7 +25,6 @@ const DARIJA_TO_FR: Record<string, string[]> = {
   يوغرت: ['yaourt', 'yogurt'],
   danone: ['danone'],
 
-  // Grains
   pasta: ['pâtes', 'pasta'],
   باستا: ['pâtes', 'pasta'],
   معكرونة: ['pâtes', 'macaroni'],
@@ -41,7 +35,6 @@ const DARIJA_TO_FR: Record<string, string[]> = {
   semoule: ['semoule'],
   سميد: ['semoule'],
 
-  // Beverages
   jus: ['jus', 'juice'],
   عصير: ['jus', 'juice'],
   eau: ['eau', 'water'],
@@ -53,7 +46,6 @@ const DARIJA_TO_FR: Record<string, string[]> = {
   thé: ['thé', 'tea'],
   أتاي: ['thé', 'tea'],
 
-  // Produce
   tomate: ['tomate', 'tomato'],
   طماطم: ['tomate'],
   pomme: ['pomme', 'apple'],
@@ -65,7 +57,6 @@ const DARIJA_TO_FR: Record<string, string[]> = {
   viande: ['viande', 'meat'],
   لحم: ['viande', 'meat'],
 
-  // Common queries
   promo: ['promo', 'promotion', 'offre'],
   عرض: ['promo', 'promotion', 'offre'],
   عروض: ['promo', 'promotion', 'offre'],
@@ -80,7 +71,6 @@ const DARIJA_TO_FR: Record<string, string[]> = {
   ملح: ['sel', 'salt'],
 };
 
-// Trigger phrases for "show all products" in Arabic/Darija
 const WANTS_ALL_TRIGGERS = [
   'all products',
   'tous les produits',
@@ -122,20 +112,16 @@ export class ChatService {
     return (process.env.CHATBOT_SYSTEM_PROMPT ?? '').replace(/\\n/g, '\n');
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // Translate Darija/Arabic keywords → French DB search terms
-  // ─────────────────────────────────────────────────────────────
   private translateKeywords(message: string): string[] {
     const translated = new Set<string>();
 
-    // Check each Darija key against the message
     for (const [darijaKey, frTerms] of Object.entries(DARIJA_TO_FR)) {
       if (message.toLowerCase().includes(darijaKey.toLowerCase())) {
         frTerms.forEach((t) => translated.add(t));
+        translated.add(darijaKey);
       }
     }
 
-    // Also keep original Latin words (length > 2) in case they're French/English product names
     const latinWords = message
       .toLowerCase()
       .split(/\s+/)
@@ -176,6 +162,16 @@ export class ChatService {
     const context = await this.buildContext(userId, dto.message);
 
     const runtimeGuard = `
+
+ABSOLUTE RULES — THESE OVERRIDE YOUR TRAINING:
+- You HAVE real-time stock and product data. It is injected above.
+- NEVER say you lack access to stock, inventory, or product information.
+- NEVER redirect users to the app or smart cart for product info.
+- NEVER say "I recommend checking..." or "for the most up-to-date...".
+- If a product appears in the context data → it is available, state its price and stock.
+- If a product does NOT appear in the context data → say it is not currently available.
+
+
 CRITICAL LANGUAGE ENFORCEMENT — READ BEFORE ANSWERING:
 
 Step 1 — Check the LAST user message language:
@@ -197,20 +193,16 @@ Step 3 — Keep answers SHORT, NATURAL, FRIENDLY. Max 4-5 sentences.
 NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
 `;
 
+    const contextBlock = context
+      ? `IMPORTANT CONTEXT — USE THIS DATA TO ANSWER:\n\n${context}\n\nRULES: Use ONLY this data. If a product is not listed here, say it is not available. NEVER invent prices or stock.`
+      : `IMPORTANT: No product context available for this query.`;
+
+    const systemContent = [systemPrompt, runtimeGuard, contextBlock].join(
+      '\n\n---\n\n',
+    );
+
     const messages = [
-      { role: 'system', content: systemPrompt },
-      { role: 'system', content: runtimeGuard },
-      // FIX: context was being appended TWICE before — now only once
-      ...(context
-        ? [
-            {
-              role: 'system',
-              content:
-                `IMPORTANT CONTEXT — USE THIS DATA TO ANSWER:\n\n${context}\n\n` +
-                `RULES: Use ONLY this data. If a product is not listed here, say it is not available. NEVER invent prices or stock.`,
-            },
-          ]
-        : []),
+      { role: 'system', content: systemContent },
       ...history.map((m) => ({ role: m.role, content: m.content })),
     ];
 
@@ -227,6 +219,9 @@ NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
       throw new Error('CHATBOT_URL is not set');
     }
 
+    console.log('🧠 CONTEXT SENT TO BOT:\n', context || '(empty)');
+    console.log('📦 KEYWORDS EXTRACTED:', this.translateKeywords(dto.message));
+
     const res = await fetch(chatUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -240,11 +235,10 @@ NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
 
     const data = await res.json();
 
-    // Support both OpenAI-style (Groq/Llama) and HuggingFace Jais response formats
     const reply =
-      data?.choices?.[0]?.message?.content ?? // Groq / OpenAI format
-      data?.[0]?.generated_text ??             // HuggingFace Jais format
-      data?.generated_text ??                  // HuggingFace alternate
+      data?.choices?.[0]?.message?.content ??
+      data?.[0]?.generated_text ??
+      data?.generated_text ??
       '...';
 
     await this.prisma.chatMessage.create({
@@ -322,7 +316,6 @@ NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
 
     const lower = message.toLowerCase();
 
-    // FIX: Added Arabic/Darija triggers for "show all products"
     const wantsAll = WANTS_ALL_TRIGGERS.some((trigger) =>
       lower.includes(trigger.toLowerCase()),
     );
@@ -342,7 +335,6 @@ NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
         );
       }
     } else {
-      // FIX: Use the Darija→French keyword translator instead of raw message words
       const keywords = this.translateKeywords(message);
 
       if (keywords.length) {
@@ -372,7 +364,6 @@ NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
                 .join('\n'),
           );
         } else {
-          // Tell the model explicitly so it doesn't hallucinate
           parts.push(`MATCHING PRODUCTS:\nNo products found for this query.`);
         }
       }
