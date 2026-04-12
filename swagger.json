@@ -3974,6 +3974,134 @@
           "Fidelite"
         ]
       }
+    },
+    "/chat": {
+      "post": {
+        "operationId": "ChatController_send",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendChatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send message to chatbot",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/chat/sessions": {
+      "get": {
+        "operationId": "ChatController_sessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List chat sessions",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/chat/history": {
+      "get": {
+        "operationId": "ChatController_latest",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Latest chat history",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/chat/sessions/{id}/messages": {
+      "get": {
+        "operationId": "ChatController_history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Messages of a session",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/chat/sessions/{id}": {
+      "delete": {
+        "operationId": "ChatController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete session",
+        "tags": [
+          "Chat"
+        ]
+      }
     }
   },
   "info": {
@@ -4827,6 +4955,22 @@
             "example": 30
           }
         }
+      },
+      "SendChatDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Salam, wach kayen promo?"
+          },
+          "sessionId": {
+            "type": "string",
+            "example": "cmsession123"
+          }
+        },
+        "required": [
+          "message"
+        ]
       }
     }
   }
