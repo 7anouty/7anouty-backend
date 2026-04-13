@@ -4102,6 +4102,166 @@
           "Chat"
         ]
       }
+    },
+    "/payments/checkout": {
+      "post": {
+        "operationId": "PaymentsController_createCheckout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCheckoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Checkout created",
+                    "data": {
+                      "orderId": "cm123abc",
+                      "checkoutUrl": "https://pay.chargily.dz/test/checkouts/xxx/pay",
+                      "checkoutId": "chk_xxx",
+                      "montant": 5000,
+                      "message": "Open checkoutUrl in your browser to complete payment"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create Chargily checkout — returns checkoutUrl to open in browser",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments": {
+      "get": {
+        "operationId": "PaymentsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List my orders",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/{id}": {
+      "get": {
+        "operationId": "PaymentsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get order by id",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/success": {
+      "get": {
+        "operationId": "PaymentsController_paymentSuccess",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Payment success redirect (backend-only testing)",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/failure": {
+      "get": {
+        "operationId": "PaymentsController_paymentFailure",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Payment failure redirect (backend-only testing)",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/webhook": {
+      "post": {
+        "operationId": "PaymentsWebhookController_handleWebhook",
+        "parameters": [
+          {
+            "name": "signature",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Chargily webhook — no auth, receives payment events",
+        "tags": [
+          "PaymentsWebhook"
+        ]
+      }
     }
   },
   "info": {
@@ -4970,6 +5130,22 @@
         },
         "required": [
           "message"
+        ]
+      },
+      "CreateCheckoutDto": {
+        "type": "object",
+        "properties": {
+          "idPanier": {
+            "type": "string",
+            "example": "cmpan123"
+          },
+          "description": {
+            "type": "string",
+            "example": "Commande 7anouty"
+          }
+        },
+        "required": [
+          "idPanier"
         ]
       }
     }
