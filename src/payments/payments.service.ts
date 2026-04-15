@@ -98,7 +98,7 @@ export class PaymentsService {
           },
         });
 
-    const apiUrl = this.getRequiredUrl('APP_URL');
+    const apiUrl = this.getRequiredUrl('API_URL');
 
     try {
       const checkout = await this.chargily.createCheckout({
