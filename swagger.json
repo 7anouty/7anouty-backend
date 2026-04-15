@@ -4144,7 +4144,7 @@
             "bearer": []
           }
         ],
-        "summary": "Create Chargily checkout — returns checkoutUrl to open in browser",
+        "summary": "Create Chargily checkout and return checkoutUrl",
         "tags": [
           "Payments"
         ]
@@ -4193,47 +4193,37 @@
             "bearer": []
           }
         ],
-        "summary": "Get order by id",
+        "summary": "Get one order by id",
         "tags": [
           "Payments"
         ]
       }
     },
-    "/payments/success": {
+    "/payments/return/success": {
       "get": {
-        "operationId": "PaymentsController_paymentSuccess",
+        "operationId": "PaymentsPublicController_paymentSuccess",
         "parameters": [],
         "responses": {
           "200": {
             "description": ""
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Payment success redirect (backend-only testing)",
+        "summary": "Public success return route for Chargily",
         "tags": [
           "Payments"
         ]
       }
     },
-    "/payments/failure": {
+    "/payments/return/failure": {
       "get": {
-        "operationId": "PaymentsController_paymentFailure",
+        "operationId": "PaymentsPublicController_paymentFailure",
         "parameters": [],
         "responses": {
           "200": {
             "description": ""
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Payment failure redirect (backend-only testing)",
+        "summary": "Public failure return route for Chargily",
         "tags": [
           "Payments"
         ]
@@ -4241,7 +4231,7 @@
     },
     "/payments/webhook": {
       "post": {
-        "operationId": "PaymentsWebhookController_handleWebhook",
+        "operationId": "PaymentsPublicController_handleWebhook",
         "parameters": [
           {
             "name": "signature",
@@ -4257,9 +4247,9 @@
             "description": ""
           }
         },
-        "summary": "Chargily webhook — no auth, receives payment events",
+        "summary": "Public Chargily webhook endpoint",
         "tags": [
-          "PaymentsWebhook"
+          "Payments"
         ]
       }
     }

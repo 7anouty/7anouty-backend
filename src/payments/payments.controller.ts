@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Headers,
   HttpCode,
@@ -12,13 +13,19 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import type { Request, Response } from 'express';
 import type { RawBodyRequest } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
+import type { Request, Response } from 'express';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { PaymentsService } from './payments.service';
-import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { sendResponse } from '../utils/response';
+import { CreateCheckoutDto } from './dto/create-checkout.dto';
+import { PaymentsService } from './payments.service';
 
 type AuthenticatedRequest = Request & { user: { sub: string } };
 
@@ -30,7 +37,9 @@ export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Post('checkout')
-  @ApiOperation({ summary: 'Create Chargily checkout — returns checkoutUrl to open in browser' })
+  @ApiOperation({
+    summary: 'Create Chargily checkout and return checkoutUrl',
+  })
   @ApiResponse({
     status: 201,
     schema: {
@@ -64,7 +73,7 @@ export class PaymentsController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get order by id' })
+  @ApiOperation({ summary: 'Get one order by id' })
   async findOne(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -73,37 +82,59 @@ export class PaymentsController {
     const data = await this.paymentsService.findOne(req.user.sub, id);
     return sendResponse(res, HttpStatus.OK, true, data);
   }
+}
 
-  @Get('success')
-  @ApiOperation({ summary: 'Payment success redirect (backend-only testing)' })
-  async paymentSuccess(@Req() req: Request, @Res() res: Response) {
-    const orderId = (req.query as any).order_id;
+@ApiTags('Payments')
+@Controller('payments')
+export class PaymentsPublicController {
+  constructor(
+    private readonly paymentsService: PaymentsService,
+    private readonly config: ConfigService,
+  ) {}
+
+  @Get('return/success')
+  @ApiOperation({ summary: 'Public success return route for Chargily' })
+  paymentSuccess(@Req() req: Request, @Res() res: Response) {
+    const orderId = String((req.query as any).order_id ?? '');
+    const frontendUrl = this.config.get<string>('FRONTEND_URL');
+
+    if (frontendUrl) {
+      const base = frontendUrl.replace(/\/$/, '');
+      return res.redirect(
+        `${base}/payment-result?status=success&order_id=${encodeURIComponent(orderId)}`,
+      );
+    }
+
     return res.status(HttpStatus.OK).json({
       success: true,
       message: 'Payment completed successfully',
-      orderId: orderId ?? null,
+      orderId: orderId || null,
     });
   }
 
-  @Get('failure')
-  @ApiOperation({ summary: 'Payment failure redirect (backend-only testing)' })
-  async paymentFailure(@Req() req: Request, @Res() res: Response) {
-    const orderId = (req.query as any).order_id;
+  @Get('return/failure')
+  @ApiOperation({ summary: 'Public failure return route for Chargily' })
+  paymentFailure(@Req() req: Request, @Res() res: Response) {
+    const orderId = String((req.query as any).order_id ?? '');
+    const frontendUrl = this.config.get<string>('FRONTEND_URL');
+
+    if (frontendUrl) {
+      const base = frontendUrl.replace(/\/$/, '');
+      return res.redirect(
+        `${base}/payment-result?status=failure&order_id=${encodeURIComponent(orderId)}`,
+      );
+    }
+
     return res.status(HttpStatus.OK).json({
       success: false,
       message: 'Payment failed or was cancelled',
-      orderId: orderId ?? null,
+      orderId: orderId || null,
     });
   }
-}
-
-@Controller('payments')
-export class PaymentsWebhookController {
-  constructor(private readonly paymentsService: PaymentsService) {}
 
   @Post('webhook')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Chargily webhook — no auth, receives payment events' })
+  @ApiOperation({ summary: 'Public Chargily webhook endpoint' })
   async handleWebhook(
     @Headers('signature') signature: string,
     @Req() req: RawBodyRequest<Request>,
@@ -111,12 +142,16 @@ export class PaymentsWebhookController {
     const rawBody = req.rawBody?.toString('utf8');
 
     if (!rawBody || !signature) {
-      throw new BadRequestException('Missing signature or body');
+      throw new BadRequestException('Missing signature or raw body');
     }
 
-    const isValid = this.paymentsService.verifyWebhookSignature(rawBody, signature);
+    const isValid = this.paymentsService.verifyWebhookSignature(
+      rawBody,
+      signature,
+    );
+
     if (!isValid) {
-      throw new BadRequestException('Invalid webhook signature');
+      throw new ForbiddenException('Invalid webhook signature');
     }
 
     const event = JSON.parse(rawBody);
