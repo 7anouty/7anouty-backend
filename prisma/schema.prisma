@@ -141,6 +141,7 @@ model Client {
   clientProduits    ClientProduit[]     @relation("Client_ClientProduits")
   pointTransactions PointsTransaction[]
   coupons           ClientCoupon[]
+  orders            Order[]
 
   @@map("CLIENT")
 }
@@ -231,6 +232,7 @@ model Panier {
   caddie         Caddie?         @relation(fields: [idCaddie], references: [idCaddie], onDelete: SetNull)
   produitPaniers ProduitPanier[]
   recuPaniers    RecuPanier[]
+  order          Order?
 
   @@map("PANIER")
 }
@@ -455,4 +457,30 @@ model ChatMessage {
 
   @@index([idSession, createdAt])
   @@map("CHAT_MESSAGE")
+}
+
+model Order {
+  idOrder             String      @id @default(cuid()) @map("id_order")
+  idClient            String      @map("id_client")
+  idPanier            String      @unique @map("id_panier")
+  montant             Float
+  statut              StatutOrder @default(EN_ATTENTE_PAIEMENT)
+  chargilyCheckoutId  String?     @unique @map("chargily_checkout_id")
+  chargilyCheckoutUrl String?     @map("chargily_checkout_url")
+  chargilyPaymentId   String?     @unique @map("chargily_payment_id")
+  paidAt              DateTime?   @map("paid_at")
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+
+  client Client @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  panier Panier @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
+
+  @@map("orders")
+}
+
+enum StatutOrder {
+  EN_ATTENTE_PAIEMENT
+  PAYE
+  ECHEC_PAIEMENT
+  ANNULE
 }

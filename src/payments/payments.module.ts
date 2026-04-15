@@ -1,0 +1,13 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { AuthModule } from '../auth/auth.module';
+import { PaymentsController, PaymentsPublicController } from './payments.controller';
+import { PaymentsService } from './payments.service';
+
+@Module({
+  imports: [ConfigModule, AuthModule],
+  providers: [PaymentsService],
+  controllers: [PaymentsController, PaymentsPublicController],
+  exports: [PaymentsService],
+})
+export class PaymentsModule {}
