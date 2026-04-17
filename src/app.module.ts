@@ -16,6 +16,7 @@ import { RecommandationsModule } from './recommandations/recommandations.module'
 import { FideliteModule } from './fidelite/fidelite.module';
 import { ChatModule } from './chat/chat.module';
 import { PaymentsModule } from './payments/payments.module';
+import { IotModule } from './iot/iot.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { PaymentsModule } from './payments/payments.module';
     FideliteModule,
     ChatModule,
     PaymentsModule,
+    IotModule,
   ],
   controllers: [AppController],
   providers: [
