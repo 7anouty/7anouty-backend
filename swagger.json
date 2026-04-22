@@ -626,9 +626,7 @@
                 "NORMAL",
                 "RAMADAN",
                 "VENDREDI",
-                "EID_AL_FITR",
-                "EID_AL_ADHA",
-                "MOULOUD"
+                "EID"
               ]
             }
           },
@@ -647,8 +645,7 @@
                 "C5",
                 "C6",
                 "C7",
-                "C8",
-                "C9"
+                "C8"
               ]
             }
           },
@@ -1098,9 +1095,7 @@
                 "NORMAL",
                 "RAMADAN",
                 "VENDREDI",
-                "EID_AL_FITR",
-                "EID_AL_ADHA",
-                "MOULOUD"
+                "EID"
               ]
             }
           },
@@ -1119,8 +1114,7 @@
                 "C5",
                 "C6",
                 "C7",
-                "C8",
-                "C9"
+                "C8"
               ]
             }
           },
@@ -1219,9 +1213,7 @@
                 "NORMAL",
                 "RAMADAN",
                 "VENDREDI",
-                "EID_AL_FITR",
-                "EID_AL_ADHA",
-                "MOULOUD"
+                "EID"
               ]
             }
           },
@@ -1240,8 +1232,7 @@
                 "C5",
                 "C6",
                 "C7",
-                "C8",
-                "C9"
+                "C8"
               ]
             }
           },
@@ -1719,35 +1710,6 @@
         ]
       }
     },
-    "/recus/{id}": {
-      "get": {
-        "operationId": "RecusController_findOne",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get receipt by id",
-        "tags": [
-          "Recus"
-        ]
-      }
-    },
     "/recus/export/csv": {
       "get": {
         "operationId": "RecusController_exportCsv",
@@ -1864,6 +1826,93 @@
           }
         ],
         "summary": "Send receipt by email",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
+    "/recus/{id}": {
+      "get": {
+        "operationId": "RecusController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get receipt by id",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
+    "/recus/panier/{idPanier}": {
+      "get": {
+        "operationId": "ClientRecusController_findMyRecuByPanier",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current client receipt by panier id",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
+    "/recus/panier/{idPanier}/email": {
+      "post": {
+        "operationId": "ClientRecusController_sendMyRecuByPanier",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send current client receipt to their own email",
         "tags": [
           "Recus"
         ]
@@ -4252,6 +4301,77 @@
           "Payments"
         ]
       }
+    },
+    "/iot/auth/scan-qr": {
+      "post": {
+        "operationId": "IotController_authenticateCart",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthenticateCartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Customer authenticated",
+                    "data": {
+                      "userId": "cmusr123",
+                      "clientId": "cmclt123",
+                      "panierId": "cmpan123",
+                      "customerName": "Ahmed Benali",
+                      "allergies": [
+                        "lactose",
+                        "sucre"
+                      ],
+                      "token": "jwt_token_here"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Authenticate customer via QR code scan (IoT)",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/devices/events/walkout": {
+      "post": {
+        "operationId": "WalkoutController_handleWalkout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkoutEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Trigger walkout payment from ESP32 gate",
+        "tags": [
+          "IoT Walkout"
+        ]
+      }
     }
   },
   "info": {
@@ -4308,8 +4428,18 @@
               "enum": [
                 "EAU",
                 "SUCRE",
+                "SEL",
+                "HUILE_VEGETALE",
+                "LAIT",
+                "BEURRE",
+                "OEUFS",
                 "AROME",
-                "COLORANT"
+                "COLORANT",
+                "GELATINE",
+                "FARINE",
+                "GLUTEN",
+                "NOIX",
+                "POISSON"
               ]
             }
           },
@@ -4524,6 +4654,10 @@
           "poste": {
             "type": "string",
             "example": "CAISSIER"
+          },
+          "solde": {
+            "type": "number",
+            "example": 1000
           }
         }
       },
@@ -4568,8 +4702,7 @@
               "C5",
               "C6",
               "C7",
-              "C8",
-              "C9"
+              "C8"
             ],
             "example": "C6"
           },
@@ -4593,9 +4726,7 @@
               "NORMAL",
               "RAMADAN",
               "VENDREDI",
-              "EID_AL_FITR",
-              "EID_AL_ADHA",
-              "MOULOUD"
+              "EID"
             ],
             "example": "EID_AL_FITR"
           },
@@ -4626,8 +4757,18 @@
               "enum": [
                 "EAU",
                 "SUCRE",
+                "SEL",
+                "HUILE_VEGETALE",
+                "LAIT",
+                "BEURRE",
+                "OEUFS",
                 "AROME",
-                "COLORANT"
+                "COLORANT",
+                "GELATINE",
+                "FARINE",
+                "GLUTEN",
+                "NOIX",
+                "POISSON"
               ]
             }
           },
@@ -4703,22 +4844,11 @@
       "CheckoutPanierDto": {
         "type": "object",
         "properties": {
-          "methodeDePaiement": {
-            "type": "string",
-            "enum": [
-              "CARTE_DE_CREDIT",
-              "CARTE_FIDELITE"
-            ],
-            "example": "CARTE_DE_CREDIT"
-          },
           "idTransaction": {
             "type": "string",
             "example": "TX-20260326-0001"
           }
-        },
-        "required": [
-          "methodeDePaiement"
-        ]
+        }
       },
       "SendRecuEmailDto": {
         "type": "object",
@@ -5137,6 +5267,29 @@
         "required": [
           "idPanier"
         ]
+      },
+      "AuthenticateCartDto": {
+        "type": "object",
+        "properties": {
+          "qrCode": {
+            "type": "string",
+            "example": "7ANOUTY:USER:cmusr123:1681769600:signature",
+            "description": "QR code scanned from customer phone"
+          },
+          "cartDeviceId": {
+            "type": "string",
+            "example": "CART-001",
+            "description": "Physical cart device identifier"
+          }
+        },
+        "required": [
+          "qrCode",
+          "cartDeviceId"
+        ]
+      },
+      "WalkoutEventDto": {
+        "type": "object",
+        "properties": {}
       }
     }
   }

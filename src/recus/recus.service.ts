@@ -1,16 +1,21 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { RoleUtilisateur } from '@prisma/client';
+import ExcelJS from 'exceljs';
+import { Parser } from 'json2csv';
+import PDFDocument from 'pdfkit';
+import { MailService } from '../auth/mail.service';
 import { prisma } from '../prisma.client';
 import { CreateRecuDto } from './dto/create-recu.dto';
 import { UpdateRecuDto } from './dto/update-recu.dto';
-import ExcelJS from 'exceljs';
 import {
   toCreateRecuData,
   toRecuResponse,
   toUpdateRecuData,
 } from './mappers/recu.mapper';
-import { Parser } from 'json2csv';
-import PDFDocument from 'pdfkit';
-import { MailService } from '../auth/mail.service';
 
 @Injectable()
 export class RecusService {
@@ -62,6 +67,22 @@ export class RecusService {
     return { message: 'Recu deleted successfully' };
   }
 
+  async findByPanierForClient(userId: string, idPanier: string) {
+    const { recu } = await this.getClientRecuByPanier(userId, idPanier);
+    return toRecuResponse(recu);
+  }
+
+  async sendRecuByPanierForClient(userId: string, idPanier: string) {
+    const { recu, email } = await this.getClientRecuByPanier(userId, idPanier);
+    await this.sendRecuByEmail(recu.idRecu, email);
+
+    return {
+      message: 'Recu sent by email',
+      idRecu: recu.idRecu,
+      email,
+    };
+  }
+
   async exportRecusCsv() {
     const recus = await this.prisma.recu.findMany({
       orderBy: { dateR: 'desc' },
@@ -73,7 +94,6 @@ export class RecusService {
       idTransaction: r.idTransaction,
       dateR: r.dateR,
       heureR: r.heureR,
-      methodeDePaiement: r.methodeDePaiement,
       prix_total: r.prix_total,
     }));
 
@@ -83,14 +103,13 @@ export class RecusService {
       'idTransaction',
       'dateR',
       'heureR',
-      'methodeDePaiement',
       'prix_total',
     ];
 
     const parser = new Parser({ fields });
     const csv = parser.parse(rows);
-
     const filename = `recus_${new Date().toISOString().slice(0, 10)}.csv`;
+
     return { filename, csv };
   }
 
@@ -108,7 +127,6 @@ export class RecusService {
       { header: 'idTransaction', key: 'idTransaction', width: 25 },
       { header: 'dateR', key: 'dateR', width: 15 },
       { header: 'heureR', key: 'heureR', width: 15 },
-      { header: 'methodeDePaiement', key: 'methodeDePaiement', width: 20 },
       { header: 'prix_total', key: 'prix_total', width: 12 },
     ];
 
@@ -146,6 +164,49 @@ export class RecusService {
     return { message: 'Recu sent by email' };
   }
 
+  private async getClientRecuByPanier(userId: string, idPanier: string) {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true },
+    });
+
+    if (!user || user.role !== RoleUtilisateur.CLIENT || !user.client) {
+      throw new ForbiddenException('Only clients can access receipts');
+    }
+
+    const panier = await this.prisma.panier.findFirst({
+      where: {
+        idPanier,
+        idClient: user.client.idClient,
+      },
+    });
+
+    if (!panier) {
+      throw new NotFoundException('Panier not found');
+    }
+
+    const link = await this.prisma.recuPanier.findUnique({
+      where: { idPanier },
+    });
+
+    if (!link) {
+      throw new NotFoundException('No recu for this panier');
+    }
+
+    const recu = await this.prisma.recu.findUnique({
+      where: { idRecu: link.idRecu },
+    });
+
+    if (!recu) {
+      throw new NotFoundException('Recu not found');
+    }
+
+    return {
+      recu,
+      email: user.email,
+    };
+  }
+
   private async buildRecuPdf(idRecu: string): Promise<Buffer> {
     const recu = await this.prisma.recu.findUnique({ where: { idRecu } });
     if (!recu) throw new NotFoundException('Recu not found');
@@ -163,7 +224,6 @@ export class RecusService {
     const doc = new PDFDocument({ size: 'A4', margin: 50 });
     const chunks: Buffer[] = [];
     doc.on('data', (c) => chunks.push(c));
-    doc.on('end', () => {});
 
     doc.fontSize(18).text('RECU', { align: 'center' });
     doc.moveDown();
@@ -172,7 +232,6 @@ export class RecusService {
     doc.text(`Transaction: ${recu.idTransaction}`);
     doc.text(`Date: ${recu.dateR.toISOString().slice(0, 10)}`);
     doc.text(`Heure: ${recu.heureR.toISOString().slice(11, 19)}`);
-    doc.text(`Paiement: ${recu.methodeDePaiement}`);
     doc.moveDown();
 
     doc.fontSize(12).text('Produits:');
@@ -186,7 +245,6 @@ export class RecusService {
 
     doc.moveDown();
     doc.fontSize(14).text(`TOTAL: ${recu.prix_total} DA`, { align: 'right' });
-
     doc.end();
 
     return await new Promise((resolve) => {

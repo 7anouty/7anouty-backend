@@ -33,19 +33,23 @@ enum Emplacement {
   C6
   C7
   C8
-  C9
-}
-
-enum MethodeDePaiement {
-  CARTE_DE_CREDIT @map("Carte De Credit")
-  CARTE_FIDELITE  @map("Carte Fidelite")
 }
 
 enum Composants {
-  EAU      @map("Eau")
-  SUCRE    @map("Sucre")
-  AROME    @map("Arome")
-  COLORANT @map("Colorant")
+  EAU            @map("Eau")
+  SUCRE          @map("Sucre")
+  SEL            @map("Sel")
+  HUILE_VEGETALE @map("Huile végétale")
+  LAIT           @map("Lait")
+  BEURRE         @map("Beurre")
+  OEUFS          @map("Œufs")
+  AROME          @map("Arome")
+  COLORANT       @map("Colorant")
+  GELATINE       @map("Gelatine")
+  FARINE         @map("Farine")
+  GLUTEN         @map("Gluten")
+  NOIX           @map("Noix")
+  POISSON        @map("Poisson")
 }
 
 enum PreferenceAlimentaire {
@@ -95,9 +99,7 @@ enum EvenementProduit {
   NORMAL
   RAMADAN
   VENDREDI
-  EID_AL_FITR
-  EID_AL_ADHA
-  MOULOUD
+  EID
 }
 
 model Utilisateur {
@@ -131,6 +133,7 @@ model Client {
   allergies               Composants[]
   vectorEmbeddingsC       Float[]
   points                  Int                     @default(0)
+  solde                   Float                   @default(0)
 
   utilisateur       Utilisateur         @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
   paniers           Panier[]
@@ -257,7 +260,6 @@ model Recu {
   idTransaction     String
   dateR             DateTime          @db.Date
   heureR            DateTime          @db.Time(0)
-  methodeDePaiement MethodeDePaiement
   prix_total        Float
 
   recuPaniers RecuPanier[]
