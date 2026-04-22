@@ -4358,13 +4358,40 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/WalkoutEventDto"
+              },
+              "examples": {
+                "default": {
+                  "summary": "Walkout event",
+                  "value": {
+                    "idCaddie": "cmcaddie123"
+                  }
+                }
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Walkout payment processed",
+                    "data": {
+                      "orderId": "cmorder123",
+                      "idPanier": "cmpan123",
+                      "idRecu": "cmrecu123",
+                      "total": 1250,
+                      "remainingSolde": 3750,
+                      "recuUrl": "/recus/panier/cmpan123",
+                      "recuEmailUrl": "/recus/panier/cmpan123/email"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Trigger walkout payment from ESP32 gate",
