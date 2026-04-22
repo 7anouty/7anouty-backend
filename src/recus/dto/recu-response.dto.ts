@@ -1,5 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { MethodeDePaiement } from '@prisma/client';
 
 export class RecuResponseDto {
   @ApiProperty({ example: 'cmrecu123' })
@@ -16,9 +15,6 @@ export class RecuResponseDto {
 
   @ApiProperty({ example: '2026-03-26T12:30:00.000Z' })
   heureR!: Date;
-
-  @ApiProperty({ enum: MethodeDePaiement, example: 'CARTE_DE_CREDIT' })
-  methodeDePaiement!: MethodeDePaiement;
 
   @ApiProperty({ example: 1250 })
   prix_total!: number;

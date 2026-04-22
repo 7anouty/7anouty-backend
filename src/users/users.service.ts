@@ -291,13 +291,24 @@ export class UsersService {
 
     if (
       refreshed.role === RoleUtilisateur.CLIENT &&
-      (dto.allergies !== undefined || dto.preferencesAlimentaires !== undefined)
+      (dto.allergies !== undefined ||
+        dto.preferencesAlimentaires !== undefined ||
+        dto.solde !== undefined)
     ) {
-      await this.updateClientFields(
-        targetUserId,
-        dto.allergies,
-        dto.preferencesAlimentaires,
-      );
+      await this.prisma.client.update({
+        where: { idUtilisateur: targetUserId },
+        data: {
+          allergies:
+            dto.allergies !== undefined
+              ? { set: dto.allergies ?? [] }
+              : undefined,
+          preferencesAlimentaires:
+            dto.preferencesAlimentaires !== undefined
+              ? { set: dto.preferencesAlimentaires ?? [] }
+              : undefined,
+          solde: dto.solde,
+        },
+      });
     }
 
     if (refreshed.role === RoleUtilisateur.EMPLOYE && dto.poste !== undefined) {

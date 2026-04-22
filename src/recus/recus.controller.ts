@@ -2,26 +2,29 @@ import {
   Body,
   Controller,
   Get,
+  HttpStatus,
   Param,
   Post,
+  Req,
   Res,
   UseGuards,
-  HttpStatus,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import {
   ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { RecusService } from './recus.service';
+import { RoleUtilisateur } from '@prisma/client';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { RoleUtilisateur } from '@prisma/client';
-import { SendRecuEmailDto } from './dto/send-recu-email.dto';
 import { sendResponse } from '../utils/response';
+import { SendRecuEmailDto } from './dto/send-recu-email.dto';
+import { RecusService } from './recus.service';
+
+type AuthenticatedRequest = Request & { user: { sub: string } };
 
 @ApiTags('Recus')
 @ApiBearerAuth()
@@ -35,13 +38,6 @@ export class RecusController {
   @ApiOperation({ summary: 'List all receipts' })
   async findAll(@Res() res: Response) {
     const data = await this.recusService.findAll();
-    return sendResponse(res, HttpStatus.OK, true, data);
-  }
-
-  @Get(':id')
-  @ApiOperation({ summary: 'Get receipt by id' })
-  async findOne(@Param('id') id: string, @Res() res: Response) {
-    const data = await this.recusService.findOne(id);
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
@@ -93,6 +89,50 @@ export class RecusController {
     @Res() res: Response,
   ) {
     const data = await this.recusService.sendRecuByEmail(id, dto.email);
+    return sendResponse(res, HttpStatus.OK, true, data, 'Recu emailed');
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get receipt by id' })
+  async findOne(@Param('id') id: string, @Res() res: Response) {
+    const data = await this.recusService.findOne(id);
+    return sendResponse(res, HttpStatus.OK, true, data);
+  }
+}
+
+@ApiTags('Recus')
+@ApiBearerAuth()
+@Controller('recus/panier')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(RoleUtilisateur.CLIENT)
+export class ClientRecusController {
+  constructor(private readonly recusService: RecusService) {}
+
+  @Get(':idPanier')
+  @ApiOperation({ summary: 'Get current client receipt by panier id' })
+  async findMyRecuByPanier(
+    @Req() req: AuthenticatedRequest,
+    @Param('idPanier') idPanier: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.recusService.findByPanierForClient(
+      req.user.sub,
+      idPanier,
+    );
+    return sendResponse(res, HttpStatus.OK, true, data);
+  }
+
+  @Post(':idPanier/email')
+  @ApiOperation({ summary: 'Send current client receipt to their own email' })
+  async sendMyRecuByPanier(
+    @Req() req: AuthenticatedRequest,
+    @Param('idPanier') idPanier: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.recusService.sendRecuByPanierForClient(
+      req.user.sub,
+      idPanier,
+    );
     return sendResponse(res, HttpStatus.OK, true, data, 'Recu emailed');
   }
 }

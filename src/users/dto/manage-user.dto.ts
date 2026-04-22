@@ -1,11 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Composants, Poste, PreferenceAlimentaire, RoleUtilisateur } from '@prisma/client';
+import { Type } from 'class-transformer';
 import {
   IsArray,
   IsEmail,
   IsEnum,
+  IsNumber,
   IsOptional,
   IsString,
+  Min,
   MinLength,
 } from 'class-validator';
 
@@ -61,4 +64,12 @@ export class ManageUserDto {
   @IsEnum(Poste)
   @IsOptional()
   poste?: Poste;
+
+  @ApiPropertyOptional({ example: 1000 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  solde?: number;
+
 }

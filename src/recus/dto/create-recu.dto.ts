@@ -1,4 +1,3 @@
-import { MethodeDePaiement } from '@prisma/client';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsEnum, IsNumber, IsOptional, IsString, Min } from 'class-validator';
@@ -21,10 +20,6 @@ export class CreateRecuDto {
   @IsOptional()
   @Type(() => Date)
   heureR?: Date;
-
-  @ApiProperty({ enum: MethodeDePaiement, example: 'CARTE_DE_CREDIT' })
-  @IsEnum(MethodeDePaiement)
-  methodeDePaiement!: MethodeDePaiement;
 
   @ApiProperty({ example: 1250 })
   @Type(() => Number)
