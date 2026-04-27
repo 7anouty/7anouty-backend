@@ -84,9 +84,7 @@ export class IotService {
       data: {
         idCaddie: dto.idCaddie,
         weightKg,
-        rawWeight: dto.rawWeight,
         isStable: dto.isStable ?? true,
-        source: dto.source ?? 'HX711',
       },
     });
 

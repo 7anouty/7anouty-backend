@@ -492,9 +492,7 @@ model WeightReading {
   idWeightReading String   @id @default(cuid())
   idCaddie        String
   weightKg        Float
-  rawWeight       Float?
   isStable        Boolean  @default(true)
-  source          String?  @default("HX711")
   capturedAt      DateTime @default(now())
   createdAt       DateTime @default(now())
 

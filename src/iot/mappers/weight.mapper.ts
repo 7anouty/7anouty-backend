@@ -6,7 +6,6 @@ export function toWeightResponse(reading: {
   idCaddie: string;
   weightKg: number;
   isStable: boolean;
-  source?: string | null;
   capturedAt: Date;
 }): WeightResponseDto {
   return {
@@ -15,7 +14,6 @@ export function toWeightResponse(reading: {
     weightKg: reading.weightKg,
     weightGrams: Math.round(reading.weightKg * 1000),
     isStable: reading.isStable,
-    source: reading.source ?? null,
     capturedAt: reading.capturedAt,
   };
 }
@@ -26,7 +24,6 @@ export function toWeightForProductResponse(
     idCaddie: string;
     weightKg: number;
     isStable: boolean;
-    source?: string | null;
     capturedAt: Date;
   },
   product: {

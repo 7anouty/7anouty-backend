@@ -17,9 +17,6 @@ export class WeightResponseDto {
   @ApiProperty({ example: true })
   isStable!: boolean;
 
-  @ApiPropertyOptional({ example: 'HX711' })
-  source?: string | null;
-
   @ApiProperty({ example: '2026-04-24T17:30:00.000Z' })
   capturedAt!: Date;
 }

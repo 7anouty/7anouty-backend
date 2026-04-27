@@ -25,24 +25,9 @@ export class RecordWeightDto {
   @IsIn(['kg', 'g'])
   unit?: 'kg' | 'g';
 
-  @ApiPropertyOptional({
-    example: 1.247,
-    description: 'Optional raw reading before normalization/filtering',
-  })
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  @Min(0)
-  rawWeight?: number;
-
   @ApiPropertyOptional({ example: true })
   @IsOptional()
   @Type(() => Boolean)
   @IsBoolean()
   isStable?: boolean;
-
-  @ApiPropertyOptional({ example: 'HX711' })
-  @IsOptional()
-  @IsString()
-  source?: string;
 }
