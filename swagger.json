@@ -4348,6 +4348,136 @@
         ]
       }
     },
+    "/iot/weight/readings": {
+      "post": {
+        "operationId": "IotController_recordWeight",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordWeightDto"
+              },
+              "examples": {
+                "default": {
+                  "summary": "Weight reading",
+                  "value": {
+                    "idCaddie": "cmcaddie123",
+                    "weight": 1.245,
+                    "unit": "kg",
+                    "rawWeight": 1.247,
+                    "isStable": true,
+                    "source": "HX711"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Weight reading received",
+                    "data": {
+                      "idWeightReading": "cmweight123",
+                      "idCaddie": "cmcaddie123",
+                      "weightKg": 1.245,
+                      "weightGrams": 1245,
+                      "isStable": true,
+                      "source": "HX711",
+                      "capturedAt": "2026-04-24T17:35:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Receive weight reading from ESP32 weight sensor",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/iot/weight/{idCaddie}": {
+      "get": {
+        "operationId": "IotController_getLatestWeight",
+        "parameters": [
+          {
+            "name": "idCaddie",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idProduit",
+            "required": false,
+            "in": "query",
+            "description": "Optional product id. If provided, backend validates FRUITS_LEGUMES.",
+            "schema": {
+              "example": "cmprod123",
+              "type": "string"
+            }
+          },
+          {
+            "name": "stableOnly",
+            "required": false,
+            "in": "query",
+            "description": "Return only stable readings by default",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Latest weight reading",
+                    "data": {
+                      "idWeightReading": "cmweight123",
+                      "idCaddie": "cmcaddie123",
+                      "weightKg": 1.245,
+                      "weightGrams": 1245,
+                      "isStable": true,
+                      "source": "HX711",
+                      "capturedAt": "2026-04-24T17:35:00.000Z",
+                      "idProduit": "cmprod123",
+                      "nomProduit": "Pommes Golden",
+                      "categorie": "FRUITS_LEGUMES",
+                      "prixP": 320,
+                      "estimatedSubtotal": 398.4
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get latest weight reading for current client caddie (optionally validate FRUITS_LEGUMES product)",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
     "/devices/events/walkout": {
       "post": {
         "operationId": "WalkoutController_handleWalkout",
@@ -5312,6 +5442,46 @@
         "required": [
           "qrCode",
           "cartDeviceId"
+        ]
+      },
+      "RecordWeightDto": {
+        "type": "object",
+        "properties": {
+          "idCaddie": {
+            "type": "string",
+            "example": "cmcaddie123"
+          },
+          "weight": {
+            "type": "number",
+            "example": 1.245,
+            "description": "Measured weight value from the sensor"
+          },
+          "unit": {
+            "type": "string",
+            "example": "kg",
+            "enum": [
+              "kg",
+              "g"
+            ],
+            "description": "Unit sent by the sensor. Backend normalizes to kg."
+          },
+          "rawWeight": {
+            "type": "number",
+            "example": 1.247,
+            "description": "Optional raw reading before normalization/filtering"
+          },
+          "isStable": {
+            "type": "boolean",
+            "example": true
+          },
+          "source": {
+            "type": "string",
+            "example": "HX711"
+          }
+        },
+        "required": [
+          "idCaddie",
+          "weight"
         ]
       },
       "WalkoutEventDto": {
