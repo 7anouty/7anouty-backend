@@ -30,6 +30,7 @@ export class PaniersService {
         idCaddie: dto.idCaddie,
         poidsTotale: dto.poidsTotale ?? 0,
       },
+      include: { _count: { select: { produitPaniers: true } } },
     });
     return toPanierResponse(panier);
   }
@@ -40,6 +41,7 @@ export class PaniersService {
     const paniers = await this.prisma.panier.findMany({
       where: { idClient },
       orderBy: { dateCreation: 'desc' },
+      include: { _count: { select: { produitPaniers: true } } },
     });
     return paniers.map(toPanierResponse);
   }
@@ -49,6 +51,7 @@ export class PaniersService {
 
     const panier = await this.prisma.panier.findFirst({
       where: { idPanier, idClient },
+      include: { _count: { select: { produitPaniers: true } } },
     });
 
     if (!panier) throw new NotFoundException('Panier not found');
@@ -72,8 +75,9 @@ export class PaniersService {
         poidsTotale: dto.poidsTotale,
         idCaddie: dto.idCaddie,
       },
+      include: { _count: { select: { produitPaniers: true } } },
     });
-    return toPanierResponse(panier);
+    return toPanierResponse(paniers);
   }
 
   async remove(userId: string, idPanier: string) {
@@ -252,6 +256,7 @@ export class PaniersService {
     const panier = await this.prisma.panier.update({
       where: { idPanier },
       data: { poidsTotale: total },
+      include: { _count: { select: { produitPaniers: true } } },
     });
 
     return toPanierResponse(panier);
@@ -297,7 +302,6 @@ export class PaniersService {
         idTransaction,
         dateR: now,
         heureR: now,
-        methodeDePaiement: dto.methodeDePaiement,
         prix_total: total,
       },
     });
@@ -318,24 +322,23 @@ export class PaniersService {
   }
 
   async getRecuByPanier(userId: string, idPanier: string) {
-  const idClient = await this.ensureClient(userId);
+    const idClient = await this.ensureClient(userId);
 
-  const panier = await this.prisma.panier.findFirst({
-    where: { idPanier, idClient },
-  });
-  if (!panier) throw new NotFoundException('Panier not found');
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+    if (!panier) throw new NotFoundException('Panier not found');
 
-  const link = await this.prisma.recuPanier.findUnique({
-    where: { idPanier },
-  });
-  if (!link) throw new NotFoundException('No recu for this panier');
+    const link = await this.prisma.recuPanier.findUnique({
+      where: { idPanier },
+    });
+    if (!link) throw new NotFoundException('No recu for this panier');
 
-  const recu = await this.prisma.recu.findUnique({
-    where: { idRecu: link.idRecu },
-  });
-  if (!recu) throw new NotFoundException('Recu not found');
+    const recu = await this.prisma.recu.findUnique({
+      where: { idRecu: link.idRecu },
+    });
+    if (!recu) throw new NotFoundException('Recu not found');
 
-  return toRecuResponse(recu);
-}
-
+    return toRecuResponse(recu);
+  }
 }

@@ -33,19 +33,23 @@ enum Emplacement {
   C6
   C7
   C8
-  C9
-}
-
-enum MethodeDePaiement {
-  CARTE_DE_CREDIT @map("Carte De Credit")
-  CARTE_FIDELITE  @map("Carte Fidelite")
 }
 
 enum Composants {
-  EAU      @map("Eau")
-  SUCRE    @map("Sucre")
-  AROME    @map("Arome")
-  COLORANT @map("Colorant")
+  EAU            @map("Eau")
+  SUCRE          @map("Sucre")
+  SEL            @map("Sel")
+  HUILE_VEGETALE @map("Huile végétale")
+  LAIT           @map("Lait")
+  BEURRE         @map("Beurre")
+  OEUFS          @map("Œufs")
+  AROME          @map("Arome")
+  COLORANT       @map("Colorant")
+  GELATINE       @map("Gelatine")
+  FARINE         @map("Farine")
+  GLUTEN         @map("Gluten")
+  NOIX           @map("Noix")
+  POISSON        @map("Poisson")
 }
 
 enum PreferenceAlimentaire {
@@ -95,9 +99,14 @@ enum EvenementProduit {
   NORMAL
   RAMADAN
   VENDREDI
-  EID_AL_FITR
-  EID_AL_ADHA
-  MOULOUD
+  EID
+}
+
+enum StatutOrder {
+  EN_ATTENTE_PAIEMENT
+  PAYE
+  ECHEC_PAIEMENT
+  ANNULE
 }
 
 model Utilisateur {
@@ -115,9 +124,10 @@ model Utilisateur {
   emailVerificationToken   String?         @unique
   emailVerificationExpires DateTime?
 
-  client  Client?  @relation("UtilisateurClient")
-  gerant  Gerant?  @relation("UtilisateurGerant")
-  employe Employe? @relation("UtilisateurEmploye")
+  client       Client?       @relation("UtilisateurClient")
+  gerant       Gerant?       @relation("UtilisateurGerant")
+  employe      Employe?      @relation("UtilisateurEmploye")
+  chatSessions ChatSession[]
 
   @@map("UTILISATEUR")
 }
@@ -130,6 +140,7 @@ model Client {
   allergies               Composants[]
   vectorEmbeddingsC       Float[]
   points                  Int                     @default(0)
+  solde                   Float                   @default(0)
 
   utilisateur       Utilisateur         @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
   paniers           Panier[]
@@ -140,6 +151,7 @@ model Client {
   clientProduits    ClientProduit[]     @relation("Client_ClientProduits")
   pointTransactions PointsTransaction[]
   coupons           ClientCoupon[]
+  orders            Order[]
 
   @@map("CLIENT")
 }
@@ -215,6 +227,7 @@ model Caddie {
 
   clientCaddies ClientCaddie[]
   panier        Panier?
+  weightReadings WeightReading[]
 
   @@map("CADDIE")
 }
@@ -230,6 +243,7 @@ model Panier {
   caddie         Caddie?         @relation(fields: [idCaddie], references: [idCaddie], onDelete: SetNull)
   produitPaniers ProduitPanier[]
   recuPaniers    RecuPanier[]
+  order          Order?
 
   @@map("PANIER")
 }
@@ -254,7 +268,6 @@ model Recu {
   idTransaction     String
   dateR             DateTime          @db.Date
   heureR            DateTime          @db.Time(0)
-  methodeDePaiement MethodeDePaiement
   prix_total        Float
 
   recuPaniers RecuPanier[]
@@ -351,16 +364,16 @@ model NotificationOffre {
 }
 
 model FideliteReward {
-  idReward        String  @id @default(cuid())
+  idReward        String    @id @default(cuid())
   titre           String
   description     String?
   pointsCost      Int
   discountPercent Int
-  isActive      Boolean   @default(true)
-  validFrom     DateTime? @db.Date
-  validTo       DateTime? @db.Date
-  expiresInDays Int?      @default(30)
-  createdAt     DateTime  @default(now())
+  isActive        Boolean   @default(true)
+  validFrom       DateTime? @db.Date
+  validTo         DateTime? @db.Date
+  expiresInDays   Int?      @default(30)
+  createdAt       DateTime  @default(now())
 
   coupons ClientCoupon[]
 
@@ -429,3 +442,66 @@ model ClientCaddie {
   @@id([idClient, idCaddie])
   @@map("CLIENT_CADDIE")
 }
+
+model ChatSession {
+  idSession     String   @id @default(cuid())
+  idUtilisateur String
+  title         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  utilisateur Utilisateur   @relation(fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
+  messages    ChatMessage[]
+
+  @@map("CHAT_SESSION")
+}
+
+model ChatMessage {
+  idMessage String   @id @default(cuid())
+  idSession String
+  role      String // "user" or "assistant"
+  content   String
+  createdAt DateTime @default(now())
+
+  session ChatSession @relation(fields: [idSession], references: [idSession], onDelete: Cascade)
+
+  @@index([idSession, createdAt])
+  @@map("CHAT_MESSAGE")
+}
+
+model Order {
+  idOrder             String      @id @default(cuid()) @map("id_order")
+  idClient            String      @map("id_client")
+  idPanier            String      @unique @map("id_panier")
+  montant             Float
+  statut              StatutOrder @default(EN_ATTENTE_PAIEMENT)
+  chargilyCheckoutId  String?     @unique @map("chargily_checkout_id")
+  chargilyCheckoutUrl String?     @map("chargily_checkout_url")
+  chargilyPaymentId   String?     @unique @map("chargily_payment_id")
+  paidAt              DateTime?   @map("paid_at")
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+
+  client Client @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  panier Panier @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
+
+  @@map("orders")
+}
+
+model WeightReading {
+  idWeightReading String   @id @default(cuid())
+  idCaddie        String
+  weightKg        Float
+  rawWeight       Float?
+  isStable        Boolean  @default(true)
+  source          String?  @default("HX711")
+  capturedAt      DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  caddie Caddie @relation(fields: [idCaddie], references: [idCaddie], onDelete: Cascade)
+
+  @@index([idCaddie, capturedAt])
+  @@map("WEIGHT_READING")
+}
+
+

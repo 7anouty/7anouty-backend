@@ -1,0 +1,30 @@
+-- CreateTable
+CREATE TABLE "CHAT_SESSION" (
+    "idSession" TEXT NOT NULL,
+    "idUtilisateur" TEXT NOT NULL,
+    "title" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "CHAT_SESSION_pkey" PRIMARY KEY ("idSession")
+);
+
+-- CreateTable
+CREATE TABLE "CHAT_MESSAGE" (
+    "idMessage" TEXT NOT NULL,
+    "idSession" TEXT NOT NULL,
+    "role" TEXT NOT NULL,
+    "content" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "CHAT_MESSAGE_pkey" PRIMARY KEY ("idMessage")
+);
+
+-- CreateIndex
+CREATE INDEX "CHAT_MESSAGE_idSession_createdAt_idx" ON "CHAT_MESSAGE"("idSession", "createdAt");
+
+-- AddForeignKey
+ALTER TABLE "CHAT_SESSION" ADD CONSTRAINT "CHAT_SESSION_idUtilisateur_fkey" FOREIGN KEY ("idUtilisateur") REFERENCES "UTILISATEUR"("idUtilisateur") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CHAT_MESSAGE" ADD CONSTRAINT "CHAT_MESSAGE_idSession_fkey" FOREIGN KEY ("idSession") REFERENCES "CHAT_SESSION"("idSession") ON DELETE CASCADE ON UPDATE CASCADE;

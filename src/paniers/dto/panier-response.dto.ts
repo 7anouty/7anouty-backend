@@ -3,4 +3,5 @@ export class PanierResponseDto {
   idCaddie?: string | null;
   poidsTotale!: number;
   dateCreation!: Date;
+  isPanier!: boolean;
 }

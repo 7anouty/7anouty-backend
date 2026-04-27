@@ -14,6 +14,9 @@ import { ListAchatsModule } from './list-achats/list-achats.module';
 import { CaddieModule } from './caddie/caddie.module';
 import { RecommandationsModule } from './recommandations/recommandations.module';
 import { FideliteModule } from './fidelite/fidelite.module';
+import { ChatModule } from './chat/chat.module';
+import { PaymentsModule } from './payments/payments.module';
+import { IotModule } from './iot/iot.module';
 
 @Module({
   imports: [
@@ -34,6 +37,9 @@ import { FideliteModule } from './fidelite/fidelite.module';
     CaddieModule,
     RecommandationsModule,
     FideliteModule,
+    ChatModule,
+    PaymentsModule,
+    IotModule,
   ],
   controllers: [AppController],
   providers: [

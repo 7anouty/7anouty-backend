@@ -92,8 +92,9 @@ export class UsersService {
         ],
       },
       include: {
-        client: true,
-        gerant: true,
+        client: {
+          include: { _count: { select: { produitsPreferences: true } } },
+        },
         employe: true,
       },
       orderBy: { createdAt: 'desc' },
@@ -108,7 +109,9 @@ export class UsersService {
     const users = await this.prisma.utilisateur.findMany({
       where: { role: RoleUtilisateur.CLIENT },
       include: {
-        client: true,
+        client: {
+          include: { _count: { select: { produitsPreferences: true } } },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -160,7 +163,9 @@ export class UsersService {
     const user = await this.prisma.utilisateur.create({
       data,
       include: {
-        client: true,
+        client: {
+          include: { _count: { select: { produitsPreferences: true } } },
+        },
         gerant: true,
         employe: true,
       },
@@ -173,7 +178,9 @@ export class UsersService {
     const user = await this.prisma.utilisateur.findUnique({
       where: { idUtilisateur: userId },
       include: {
-        client: true,
+        client: {
+          include: { _count: { select: { produitsPreferences: true } } },
+        },
         gerant: true,
         employe: true,
       },
@@ -190,7 +197,11 @@ export class UsersService {
   async updateProfile(userId: string, dto: UpdateProfileDto) {
     const user = await this.prisma.utilisateur.findUnique({
       where: { idUtilisateur: userId },
-      include: { client: true },
+      include: {
+        client: {
+          include: { _count: { select: { produitsPreferences: true } } },
+        },
+      },
     });
 
     if (!user) {
@@ -230,7 +241,6 @@ export class UsersService {
     }
 
     return toUserResponse(user);
-
   }
 
   async getManagedUserById(gerantUserId: string, targetUserId: string) {
@@ -281,13 +291,24 @@ export class UsersService {
 
     if (
       refreshed.role === RoleUtilisateur.CLIENT &&
-      (dto.allergies !== undefined || dto.preferencesAlimentaires !== undefined)
+      (dto.allergies !== undefined ||
+        dto.preferencesAlimentaires !== undefined ||
+        dto.solde !== undefined)
     ) {
-      await this.updateClientFields(
-        targetUserId,
-        dto.allergies,
-        dto.preferencesAlimentaires,
-      );
+      await this.prisma.client.update({
+        where: { idUtilisateur: targetUserId },
+        data: {
+          allergies:
+            dto.allergies !== undefined
+              ? { set: dto.allergies ?? [] }
+              : undefined,
+          preferencesAlimentaires:
+            dto.preferencesAlimentaires !== undefined
+              ? { set: dto.preferencesAlimentaires ?? [] }
+              : undefined,
+          solde: dto.solde,
+        },
+      });
     }
 
     if (refreshed.role === RoleUtilisateur.EMPLOYE && dto.poste !== undefined) {
@@ -298,7 +319,6 @@ export class UsersService {
     }
 
     return toUserResponse(target);
-
   }
 
   async deleteUserByGerant(gerantUserId: string, targetUserId: string) {
@@ -331,7 +351,9 @@ export class UsersService {
     const user = await this.prisma.utilisateur.findUnique({
       where: { idUtilisateur: userId },
       include: {
-        client: true,
+        client: {
+          include: { _count: { select: { produitsPreferences: true } } },
+        },
         gerant: true,
         employe: true,
       },

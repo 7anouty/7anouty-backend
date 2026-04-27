@@ -626,9 +626,7 @@
                 "NORMAL",
                 "RAMADAN",
                 "VENDREDI",
-                "EID_AL_FITR",
-                "EID_AL_ADHA",
-                "MOULOUD"
+                "EID"
               ]
             }
           },
@@ -647,8 +645,7 @@
                 "C5",
                 "C6",
                 "C7",
-                "C8",
-                "C9"
+                "C8"
               ]
             }
           },
@@ -1098,9 +1095,7 @@
                 "NORMAL",
                 "RAMADAN",
                 "VENDREDI",
-                "EID_AL_FITR",
-                "EID_AL_ADHA",
-                "MOULOUD"
+                "EID"
               ]
             }
           },
@@ -1119,8 +1114,7 @@
                 "C5",
                 "C6",
                 "C7",
-                "C8",
-                "C9"
+                "C8"
               ]
             }
           },
@@ -1219,9 +1213,7 @@
                 "NORMAL",
                 "RAMADAN",
                 "VENDREDI",
-                "EID_AL_FITR",
-                "EID_AL_ADHA",
-                "MOULOUD"
+                "EID"
               ]
             }
           },
@@ -1240,8 +1232,7 @@
                 "C5",
                 "C6",
                 "C7",
-                "C8",
-                "C9"
+                "C8"
               ]
             }
           },
@@ -1719,35 +1710,6 @@
         ]
       }
     },
-    "/recus/{id}": {
-      "get": {
-        "operationId": "RecusController_findOne",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get receipt by id",
-        "tags": [
-          "Recus"
-        ]
-      }
-    },
     "/recus/export/csv": {
       "get": {
         "operationId": "RecusController_exportCsv",
@@ -1864,6 +1826,93 @@
           }
         ],
         "summary": "Send receipt by email",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
+    "/recus/{id}": {
+      "get": {
+        "operationId": "RecusController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get receipt by id",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
+    "/recus/panier/{idPanier}": {
+      "get": {
+        "operationId": "ClientRecusController_findMyRecuByPanier",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current client receipt by panier id",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
+    "/recus/panier/{idPanier}/email": {
+      "post": {
+        "operationId": "ClientRecusController_sendMyRecuByPanier",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send current client receipt to their own email",
         "tags": [
           "Recus"
         ]
@@ -3746,6 +3795,740 @@
           "Recommandations"
         ]
       }
+    },
+    "/fidelite/me": {
+      "get": {
+        "operationId": "FideliteController_getMySummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My points + rewards summary",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/rewards": {
+      "get": {
+        "operationId": "FideliteController_listRewards",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List rewards for client",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/rewards/{id}/redeem": {
+      "post": {
+        "operationId": "FideliteController_redeem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Redeem reward -> coupon",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/coupons": {
+      "get": {
+        "operationId": "FideliteController_listCoupons",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List my coupons",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/history": {
+      "get": {
+        "operationId": "FideliteController_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List my points history",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/admin/rewards": {
+      "get": {
+        "operationId": "FideliteController_listAdmin",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Fidelite"
+        ]
+      },
+      "post": {
+        "operationId": "FideliteController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRewardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/admin/rewards/{id}": {
+      "patch": {
+        "operationId": "FideliteController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRewardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Fidelite"
+        ]
+      },
+      "delete": {
+        "operationId": "FideliteController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/chat": {
+      "post": {
+        "operationId": "ChatController_send",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendChatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send message to chatbot",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/chat/sessions": {
+      "get": {
+        "operationId": "ChatController_sessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List chat sessions",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/chat/history": {
+      "get": {
+        "operationId": "ChatController_latest",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Latest chat history",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/chat/sessions/{id}/messages": {
+      "get": {
+        "operationId": "ChatController_history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Messages of a session",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/chat/sessions/{id}": {
+      "delete": {
+        "operationId": "ChatController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete session",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/payments/checkout": {
+      "post": {
+        "operationId": "PaymentsController_createCheckout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCheckoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Checkout created",
+                    "data": {
+                      "orderId": "cm123abc",
+                      "checkoutUrl": "https://pay.chargily.dz/test/checkouts/xxx/pay",
+                      "checkoutId": "chk_xxx",
+                      "montant": 5000,
+                      "message": "Open checkoutUrl in your browser to complete payment"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create Chargily checkout and return checkoutUrl",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments": {
+      "get": {
+        "operationId": "PaymentsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List my orders",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/{id}": {
+      "get": {
+        "operationId": "PaymentsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get one order by id",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/return/success": {
+      "get": {
+        "operationId": "PaymentsPublicController_paymentSuccess",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public success return route for Chargily",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/return/failure": {
+      "get": {
+        "operationId": "PaymentsPublicController_paymentFailure",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public failure return route for Chargily",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/webhook": {
+      "post": {
+        "operationId": "PaymentsPublicController_handleWebhook",
+        "parameters": [
+          {
+            "name": "signature",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public Chargily webhook endpoint",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/iot/auth/scan-qr": {
+      "post": {
+        "operationId": "IotController_authenticateCart",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthenticateCartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Customer authenticated",
+                    "data": {
+                      "userId": "cmusr123",
+                      "clientId": "cmclt123",
+                      "panierId": "cmpan123",
+                      "customerName": "Ahmed Benali",
+                      "allergies": [
+                        "lactose",
+                        "sucre"
+                      ],
+                      "token": "jwt_token_here"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Authenticate customer via QR code scan (IoT)",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/iot/weight/readings": {
+      "post": {
+        "operationId": "IotController_recordWeight",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordWeightDto"
+              },
+              "examples": {
+                "default": {
+                  "summary": "Weight reading",
+                  "value": {
+                    "idCaddie": "cmcaddie123",
+                    "weight": 1.245,
+                    "unit": "kg",
+                    "rawWeight": 1.247,
+                    "isStable": true,
+                    "source": "HX711"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Weight reading received",
+                    "data": {
+                      "idWeightReading": "cmweight123",
+                      "idCaddie": "cmcaddie123",
+                      "weightKg": 1.245,
+                      "weightGrams": 1245,
+                      "isStable": true,
+                      "source": "HX711",
+                      "capturedAt": "2026-04-24T17:35:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Receive weight reading from ESP32 weight sensor",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/iot/weight/{idCaddie}": {
+      "get": {
+        "operationId": "IotController_getLatestWeight",
+        "parameters": [
+          {
+            "name": "idCaddie",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idProduit",
+            "required": false,
+            "in": "query",
+            "description": "Optional product id. If provided, backend validates FRUITS_LEGUMES.",
+            "schema": {
+              "example": "cmprod123",
+              "type": "string"
+            }
+          },
+          {
+            "name": "stableOnly",
+            "required": false,
+            "in": "query",
+            "description": "Return only stable readings by default",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Latest weight reading",
+                    "data": {
+                      "idWeightReading": "cmweight123",
+                      "idCaddie": "cmcaddie123",
+                      "weightKg": 1.245,
+                      "weightGrams": 1245,
+                      "isStable": true,
+                      "source": "HX711",
+                      "capturedAt": "2026-04-24T17:35:00.000Z",
+                      "idProduit": "cmprod123",
+                      "nomProduit": "Pommes Golden",
+                      "categorie": "FRUITS_LEGUMES",
+                      "prixP": 320,
+                      "estimatedSubtotal": 398.4
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get latest weight reading for current client caddie (optionally validate FRUITS_LEGUMES product)",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/devices/events/walkout": {
+      "post": {
+        "operationId": "WalkoutController_handleWalkout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkoutEventDto"
+              },
+              "examples": {
+                "default": {
+                  "summary": "Walkout event",
+                  "value": {
+                    "idCaddie": "cmcaddie123"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Walkout payment processed",
+                    "data": {
+                      "orderId": "cmorder123",
+                      "idPanier": "cmpan123",
+                      "idRecu": "cmrecu123",
+                      "total": 1250,
+                      "remainingSolde": 3750,
+                      "recuUrl": "/recus/panier/cmpan123",
+                      "recuEmailUrl": "/recus/panier/cmpan123/email"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trigger walkout payment from ESP32 gate",
+        "tags": [
+          "IoT Walkout"
+        ]
+      }
     }
   },
   "info": {
@@ -3802,8 +4585,18 @@
               "enum": [
                 "EAU",
                 "SUCRE",
+                "SEL",
+                "HUILE_VEGETALE",
+                "LAIT",
+                "BEURRE",
+                "OEUFS",
                 "AROME",
-                "COLORANT"
+                "COLORANT",
+                "GELATINE",
+                "FARINE",
+                "GLUTEN",
+                "NOIX",
+                "POISSON"
               ]
             }
           },
@@ -4018,6 +4811,10 @@
           "poste": {
             "type": "string",
             "example": "CAISSIER"
+          },
+          "solde": {
+            "type": "number",
+            "example": 1000
           }
         }
       },
@@ -4062,8 +4859,7 @@
               "C5",
               "C6",
               "C7",
-              "C8",
-              "C9"
+              "C8"
             ],
             "example": "C6"
           },
@@ -4087,9 +4883,7 @@
               "NORMAL",
               "RAMADAN",
               "VENDREDI",
-              "EID_AL_FITR",
-              "EID_AL_ADHA",
-              "MOULOUD"
+              "EID"
             ],
             "example": "EID_AL_FITR"
           },
@@ -4120,8 +4914,18 @@
               "enum": [
                 "EAU",
                 "SUCRE",
+                "SEL",
+                "HUILE_VEGETALE",
+                "LAIT",
+                "BEURRE",
+                "OEUFS",
                 "AROME",
-                "COLORANT"
+                "COLORANT",
+                "GELATINE",
+                "FARINE",
+                "GLUTEN",
+                "NOIX",
+                "POISSON"
               ]
             }
           },
@@ -4197,22 +5001,11 @@
       "CheckoutPanierDto": {
         "type": "object",
         "properties": {
-          "methodeDePaiement": {
-            "type": "string",
-            "enum": [
-              "CARTE_DE_CREDIT",
-              "CARTE_FIDELITE"
-            ],
-            "example": "CARTE_DE_CREDIT"
-          },
           "idTransaction": {
             "type": "string",
             "example": "TX-20260326-0001"
           }
-        },
-        "required": [
-          "methodeDePaiement"
-        ]
+        }
       },
       "SendRecuEmailDto": {
         "type": "object",
@@ -4518,6 +5311,182 @@
         "required": [
           "productIds"
         ]
+      },
+      "CreateRewardDto": {
+        "type": "object",
+        "properties": {
+          "titre": {
+            "type": "string",
+            "example": "Bronze 10% de reduction"
+          },
+          "description": {
+            "type": "string",
+            "example": "Valable sur le panier total."
+          },
+          "pointsCost": {
+            "type": "number",
+            "example": 2000
+          },
+          "discountPercent": {
+            "type": "number",
+            "example": 10,
+            "description": "Discount percentage"
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-04-01"
+          },
+          "validTo": {
+            "type": "string",
+            "example": "2026-04-30"
+          },
+          "expiresInDays": {
+            "type": "number",
+            "example": 30
+          }
+        },
+        "required": [
+          "titre",
+          "pointsCost",
+          "discountPercent"
+        ]
+      },
+      "UpdateRewardDto": {
+        "type": "object",
+        "properties": {
+          "titre": {
+            "type": "string",
+            "example": "Bronze 10% de reduction"
+          },
+          "description": {
+            "type": "string",
+            "example": "Valable sur le panier total."
+          },
+          "pointsCost": {
+            "type": "number",
+            "example": 2000
+          },
+          "discountPercent": {
+            "type": "number",
+            "example": 10,
+            "description": "Discount percentage"
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true
+          },
+          "validFrom": {
+            "type": "string",
+            "example": "2026-04-01"
+          },
+          "validTo": {
+            "type": "string",
+            "example": "2026-04-30"
+          },
+          "expiresInDays": {
+            "type": "number",
+            "example": 30
+          }
+        }
+      },
+      "SendChatDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Salam, wach kayen promo?"
+          },
+          "sessionId": {
+            "type": "string",
+            "example": "cmsession123"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "CreateCheckoutDto": {
+        "type": "object",
+        "properties": {
+          "idPanier": {
+            "type": "string",
+            "example": "cmpan123"
+          },
+          "description": {
+            "type": "string",
+            "example": "Commande 7anouty"
+          }
+        },
+        "required": [
+          "idPanier"
+        ]
+      },
+      "AuthenticateCartDto": {
+        "type": "object",
+        "properties": {
+          "qrCode": {
+            "type": "string",
+            "example": "7ANOUTY:USER:cmusr123:1681769600:signature",
+            "description": "QR code scanned from customer phone"
+          },
+          "cartDeviceId": {
+            "type": "string",
+            "example": "CART-001",
+            "description": "Physical cart device identifier"
+          }
+        },
+        "required": [
+          "qrCode",
+          "cartDeviceId"
+        ]
+      },
+      "RecordWeightDto": {
+        "type": "object",
+        "properties": {
+          "idCaddie": {
+            "type": "string",
+            "example": "cmcaddie123"
+          },
+          "weight": {
+            "type": "number",
+            "example": 1.245,
+            "description": "Measured weight value from the sensor"
+          },
+          "unit": {
+            "type": "string",
+            "example": "kg",
+            "enum": [
+              "kg",
+              "g"
+            ],
+            "description": "Unit sent by the sensor. Backend normalizes to kg."
+          },
+          "rawWeight": {
+            "type": "number",
+            "example": 1.247,
+            "description": "Optional raw reading before normalization/filtering"
+          },
+          "isStable": {
+            "type": "boolean",
+            "example": true
+          },
+          "source": {
+            "type": "string",
+            "example": "HX711"
+          }
+        },
+        "required": [
+          "idCaddie",
+          "weight"
+        ]
+      },
+      "WalkoutEventDto": {
+        "type": "object",
+        "properties": {}
       }
     }
   }
