@@ -5,6 +5,7 @@ import { IotController } from './iot.controller';
 import { IotService } from './iot.service';
 import { WalkoutService } from './walkout/walkout.service';
 import { WalkoutController } from './walkout/walkout.controller';
+import { WalkoutGateway } from './walkout/walkout.gateway';
 
 @Module({
   imports: [
@@ -15,6 +16,6 @@ import { WalkoutController } from './walkout/walkout.controller';
     }),
   ],
   controllers: [IotController, WalkoutController],
-  providers: [IotService, WalkoutService],
+  providers: [IotService, WalkoutService, WalkoutGateway],
 })
 export class IotModule {}
