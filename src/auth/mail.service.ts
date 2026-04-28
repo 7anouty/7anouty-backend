@@ -23,7 +23,7 @@ export class MailService {
       this.transporter = nodemailer.createTransport({
         host,
         port,
-        secure: port === 587,
+        secure: port === 465,
         auth: { user, pass },
         family: 4,
       });
