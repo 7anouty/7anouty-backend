@@ -4366,9 +4366,7 @@
                     "idCaddie": "cmcaddie123",
                     "weight": 1.245,
                     "unit": "kg",
-                    "rawWeight": 1.247,
-                    "isStable": true,
-                    "source": "HX711"
+                    "isStable": true
                   }
                 }
               }
@@ -4390,7 +4388,6 @@
                       "weightKg": 1.245,
                       "weightGrams": 1245,
                       "isStable": true,
-                      "source": "HX711",
                       "capturedAt": "2026-04-24T17:35:00.000Z"
                     }
                   }
@@ -4453,7 +4450,6 @@
                       "weightKg": 1.245,
                       "weightGrams": 1245,
                       "isStable": true,
-                      "source": "HX711",
                       "capturedAt": "2026-04-24T17:35:00.000Z",
                       "idProduit": "cmprod123",
                       "nomProduit": "Pommes Golden",
@@ -5465,18 +5461,9 @@
             ],
             "description": "Unit sent by the sensor. Backend normalizes to kg."
           },
-          "rawWeight": {
-            "type": "number",
-            "example": 1.247,
-            "description": "Optional raw reading before normalization/filtering"
-          },
           "isStable": {
             "type": "boolean",
             "example": true
-          },
-          "source": {
-            "type": "string",
-            "example": "HX711"
           }
         },
         "required": [
