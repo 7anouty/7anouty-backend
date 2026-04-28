@@ -12,7 +12,7 @@ export class WalkoutService {
   async processWalkout(idCaddie: string) {
     try {
       const result = await this.paymentsService.processWalkoutWithWallet(idCaddie);
-
+      console.log("[WS BACKEND] emitting success for:", idCaddie);
       this.walkoutGateway.emitWalkoutSuccess(idCaddie, {
         message: result.message,
         data: result.data,

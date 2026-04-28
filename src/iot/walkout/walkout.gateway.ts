@@ -23,8 +23,7 @@ type JwtPayload = {
 @WebSocketGateway({
   namespace: '/walkout',
   cors: {
-    origin: true,
-    credentials: true,
+    origin: "*",
   },
 })
 export class WalkoutGateway implements OnGatewayConnection {
@@ -35,6 +34,10 @@ export class WalkoutGateway implements OnGatewayConnection {
 
   handleConnection(client: Socket) {
     console.log('[WS] Client connected:', client.id);
+  }
+
+  handleDisconnect(client: Socket) {
+    console.log('[WS] Client disconnected:', client.id);
   }
 
   @SubscribeMessage('walkout.subscribe')
