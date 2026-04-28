@@ -25,6 +25,7 @@ import { AuthenticateCartDto } from './dto/authenticate-cart.dto';
 import { GetLatestWeightDto } from './dto/get-latest-weight.dto';
 import { RecordWeightDto } from './dto/record-weight.dto';
 import { IotService } from './iot.service';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @ApiTags('IoT')
 @Controller('iot')
@@ -58,6 +59,7 @@ export class IotController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Customer authenticated');
   }
 
+  @SkipThrottle()
   @Post('weight/readings')
   @ApiOperation({ summary: 'Receive weight reading from ESP32 weight sensor' })
   @ApiBody({
@@ -96,6 +98,7 @@ export class IotController {
     return sendResponse(res, HttpStatus.CREATED, true, data, 'Weight reading received');
   }
 
+  @SkipThrottle()
   @Get('weight/:idCaddie')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
