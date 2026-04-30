@@ -155,7 +155,7 @@ export class ChatService {
     const history = await this.prisma.chatMessage.findMany({
       where: { idSession: sessionId },
       orderBy: { createdAt: 'asc' },
-      take: 30,
+      take: 10,
     });
 
     const systemPrompt = this.loadSystemPrompt();
@@ -175,21 +175,12 @@ ABSOLUTE RULES — THESE OVERRIDE YOUR TRAINING:
 CRITICAL LANGUAGE ENFORCEMENT — READ BEFORE ANSWERING:
 
 Step 1 — Check the LAST user message language:
-  - Contains Arabic letters (ا ب ت ث...)? → Write ONLY in Algerian Darija Arabic script
-  - Contains 7, 3, 9 with Latin letters? → Write ONLY in Latin Algerian Darija
+  - Contains Arabic letters (ا ب ت ث...)?
+  - Contains 7, 3, 9 with Latin letters?
   - English words only? → Reply ONLY in English
   - French words only? → Reply ONLY in French
 
-Step 2 — Algerian dialect check (scan your answer before sending):
-  FORBIDDEN Moroccan words → replace with Algerian:
-    bghit     → n7ab / nhab
-    3afak     → 3iich / min fadlek
-    fin kayn  → win kayn
-    wach      → wash
-    mzyan     → mezyan
-    bzzaf     → barsha / bezzaf (DZ spelling)
-
-Step 3 — Keep answers SHORT, NATURAL, FRIENDLY. Max 4-5 sentences.
+Step 2 — Keep answers SHORT, NATURAL, FRIENDLY. Max 4-5 sentences.
 NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
 `;
 
@@ -210,7 +201,7 @@ NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
       model: process.env.CHATBOT_MODEL ?? 'llama-3.3-70b-versatile',
       messages,
       temperature: 0.4,
-      max_tokens: 1500,
+      max_tokens: 300,
       top_p: 0.9,
     };
 
@@ -344,7 +335,7 @@ NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
               nomProduit: { contains: k, mode: 'insensitive' },
             })),
           },
-          take: 10,
+          take: 5,
         });
 
         if (products.length) {
