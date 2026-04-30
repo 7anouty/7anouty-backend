@@ -155,33 +155,19 @@ export class ChatService {
     const history = await this.prisma.chatMessage.findMany({
       where: { idSession: sessionId },
       orderBy: { createdAt: 'asc' },
-      take: 10,
+      take: 4,
     });
 
     const systemPrompt = this.loadSystemPrompt();
     const context = await this.buildContext(userId, dto.message);
 
     const runtimeGuard = `
-
-ABSOLUTE RULES — THESE OVERRIDE YOUR TRAINING:
-- You HAVE real-time stock and product data. It is injected above.
-- NEVER say you lack access to stock, inventory, or product information.
-- NEVER redirect users to the app or smart cart for product info.
-- NEVER say "I recommend checking..." or "for the most up-to-date...".
-- If a product appears in the context data → it is available, state its price and stock.
-- If a product does NOT appear in the context data → say it is not currently available.
-
-
-CRITICAL LANGUAGE ENFORCEMENT — READ BEFORE ANSWERING:
-
-Step 1 — Check the LAST user message language:
-  - Contains Arabic letters (ا ب ت ث...)?
-  - Contains 7, 3, 9 with Latin letters?
-  - English words only? → Reply ONLY in English
-  - French words only? → Reply ONLY in French
-
-Step 2 — Keep answers SHORT, NATURAL, FRIENDLY. Max 4-5 sentences.
-NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
+Use the provided store context when available.
+If a product is listed in context, use its real price and stock.
+If it is not listed, say it is not currently available.
+Do not invent products, prices, or stock.
+Keep the answer short.
+Reply in the same language as the user.
 `;
 
     const contextBlock = context
@@ -201,7 +187,7 @@ NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
       model: process.env.CHATBOT_MODEL ?? 'llama-3.3-70b-versatile',
       messages,
       temperature: 0.4,
-      max_tokens: 300,
+      max_tokens: 120,
       top_p: 0.9,
     };
 
@@ -306,6 +292,16 @@ NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
     }
 
     const lower = message.toLowerCase();
+    const isGeneralQuestion =
+      lower.includes('7anouty') ||
+      lower.includes('what is') ||
+      lower.includes('who are you') ||
+      lower.includes('help') ||
+      lower.includes('how does it work');
+
+    if (isGeneralQuestion) {
+      return parts.join('\n\n');
+    }
 
     const wantsAll = WANTS_ALL_TRIGGERS.some((trigger) =>
       lower.includes(trigger.toLowerCase()),
@@ -314,7 +310,7 @@ NEVER start with "As-salamu alaykum" or formal Arabic (فصحى).
     if (wantsAll) {
       const total = await this.prisma.produit.count();
       const sample = await this.prisma.produit.findMany({
-        take: 10,
+        take: 4,
         orderBy: { idProduit: 'desc' },
       });
       if (sample.length) {
