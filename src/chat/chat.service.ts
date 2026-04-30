@@ -292,6 +292,15 @@ Reply in the same language as the user.
     }
 
     const lower = message.toLowerCase();
+    const asksForOffers =
+      lower.includes('offer') ||
+      lower.includes('offers') ||
+      lower.includes('promo') ||
+      lower.includes('promotion') ||
+      lower.includes('promotions') ||
+      lower.includes('offre') ||
+      lower.includes('offres');
+
     const isGeneralQuestion =
       lower.includes('7anouty') ||
       lower.includes('what is') ||
@@ -340,7 +349,7 @@ Reply in the same language as the user.
               products
                 .map(
                   (p) =>
-                    `- ${p.nomProduit} | ${p.prixP} DA | stock=${p.quantite}` +
+                    `- ${p.nomProduit} | ${p.prixP} DA | stock=${p.quantite} | rayon=${p.rayon}` +
                     (p.labelsAlimentaires?.length
                       ? ` | labels=${p.labelsAlimentaires.join(', ')}`
                       : '') +
@@ -372,6 +381,37 @@ Reply in the same language as the user.
             )
             .join('\n'),
       );
+    }
+    if (asksForOffers) {
+      const activeProductOffers = await this.prisma.produitOffre.findMany({
+        where: {
+          offre: {
+            dateDebut: { lte: now },
+            dateFin: { gte: now },
+          },
+        },
+        include: {
+          produit: true,
+          offre: true,
+        },
+        take: 5,
+      });
+
+      if (activeProductOffers.length) {
+        parts.push(
+          `ACTIVE OFFERS:\n` +
+            activeProductOffers
+              .map(
+                (po) =>
+                  `- ${po.produit.nomProduit} | ${po.offre.typeOffre} | ` +
+                  `${po.offre.tauxReduction ?? po.offre.prixPromo ?? ''}` +
+                  `${po.offre.tauxReduction ? '%' : ' DA'}`,
+              )
+              .join('\n'),
+        );
+      } else {
+        parts.push(`ACTIVE OFFERS:\nNo active offers right now.`);
+      }
     }
 
     return parts.join('\n\n');
