@@ -185,41 +185,49 @@ Never output speaker labels such as USER: or ASSISTANT:.
 
     let reply: string;
 
-    try {
-      const chatUrl = process.env.CHATBOT_URL;
-      if (!chatUrl) {
-        throw new Error('CHATBOT_URL is not set');
-      }
-
-      const res = await fetch(chatUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-
-      if (!res.ok) {
-        const err = await res.text().catch(() => '');
-        throw new Error(`Chatbot error: ${res.status} ${err}`);
-      }
-
-      const data = await res.json();
-
-      reply =
-        data?.choices?.[0]?.message?.content ??
-        data?.[0]?.generated_text ??
-        data?.generated_text ??
-        '...';
-
-      reply = this.cleanReply(reply);
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown chatbot provider error';
-
-      this.logger.warn(
-        `External chatbot failed, falling back to Prisma context: ${errorMessage}`,
-      );
-
+    if (this.shouldUseDeterministicFallback(dto.message)) {
       reply = await this.buildFallbackReply(userId, dto.message, history);
+    } else {
+      try {
+        const chatUrl = process.env.CHATBOT_URL;
+        if (!chatUrl) {
+          throw new Error('CHATBOT_URL is not set');
+        }
+
+        const res = await fetch(chatUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+
+        if (!res.ok) {
+          const err = await res.text().catch(() => '');
+          throw new Error(`Chatbot error: ${res.status} ${err}`);
+        }
+
+        const data = await res.json();
+
+        reply =
+          data?.choices?.[0]?.message?.content ??
+          data?.[0]?.generated_text ??
+          data?.generated_text ??
+          '';
+
+        reply = this.cleanReply(reply);
+
+        if (!reply) {
+          reply = await this.buildFallbackReply(userId, dto.message, history);
+        }
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown chatbot provider error';
+
+        this.logger.warn(
+          `External chatbot failed, falling back to Prisma context: ${errorMessage}`,
+        );
+
+        reply = await this.buildFallbackReply(userId, dto.message, history);
+      }
     }
 
     await this.prisma.chatMessage.create({
@@ -758,6 +766,23 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('this') ||
       lowerMessage.includes('that') ||
       lowerMessage.includes('its') ||
+      this.isPriceQuestion(lowerMessage) ||
+      this.isRayonQuestion(lowerMessage) ||
+      this.isCategoryQuestion(lowerMessage) ||
+      this.isStockQuestion(lowerMessage) ||
+      this.isWeightQuestion(lowerMessage) ||
+      this.isRatingQuestion(lowerMessage) ||
+      this.isLabelsQuestion(lowerMessage) ||
+      this.isIngredientsQuestion(lowerMessage) ||
+      this.isFreshnessQuestion(lowerMessage)
+    );
+  }
+
+  private shouldUseDeterministicFallback(message: string) {
+    const lowerMessage = message.toLowerCase();
+
+    return (
+      this.isOfferQuestion(lowerMessage) ||
       this.isPriceQuestion(lowerMessage) ||
       this.isRayonQuestion(lowerMessage) ||
       this.isCategoryQuestion(lowerMessage) ||
