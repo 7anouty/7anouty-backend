@@ -286,9 +286,15 @@ Never output speaker labels such as USER: or ASSISTANT:.
     const language = this.detectLanguage(lower);
 
     if (this.isAbout7anouty(lower)) {
-      return language === 'fr'
-        ? "7anouty est une plateforme de supermarché intelligent qui combine des caddies connectés, une application mobile, des recommandations personnalisées et un paiement fluide sans file d'attente."
-        : '7anouty is a smart supermarket platform that combines connected carts, a mobile app, personalized recommendations, and frictionless checkout.';
+      if (language === 'fr') {
+        return "7anouty est une plateforme de supermarché intelligent qui combine des caddies connectés, une application mobile, des recommandations personnalisées et un paiement fluide sans file d'attente.";
+      }
+
+      if (language === 'ar') {
+        return '7anouty هو نظام سوبرماركت ذكي يجمع بين العربات المتصلة، وتطبيق الهاتف، والتوصيات المخصصة، والدفع السلس بدون طوابير.';
+      }
+
+      return '7anouty is a smart supermarket platform that combines connected carts, a mobile app, personalized recommendations, and frictionless checkout.';
     }
 
     const products = await this.resolveRelevantProducts(message, history);
@@ -299,65 +305,221 @@ Never output speaker labels such as USER: or ASSISTANT:.
 
     if (!products.length) {
       if (this.isFollowUpQuestion(lower)) {
-        return language === 'fr'
-          ? 'De quel produit parlez-vous exactement ?'
-          : 'Which product do you mean exactly?';
+        if (language === 'fr') {
+          return 'De quel produit parlez-vous exactement ?';
+        }
+
+        if (language === 'ar') {
+          return 'ما هو المنتج الذي تقصده بالضبط؟';
+        }
+
+        return 'Which product do you mean exactly?';
       }
 
-      return language === 'fr'
-        ? "Je n'ai trouvé aucun produit correspondant dans les données du magasin."
-        : "I couldn't find a matching product in the store data.";
+      if (language === 'fr') {
+        return "Je n'ai trouvé aucun produit correspondant dans les données du magasin.";
+      }
+
+      if (language === 'ar') {
+        return 'لم أجد منتجاً مطابقاً في بيانات المتجر.';
+      }
+
+      return "I couldn't find a matching product in the store data.";
     }
 
     const product = products[0];
     const category = String(product.categorie).replace(/_/g, ' ');
 
     if (this.isPriceQuestion(lower)) {
-      return language === 'fr'
-        ? `${product.nomProduit} coûte ${product.prixP} DA.`
-        : `${product.nomProduit} costs ${product.prixP} DA.`;
+      if (language === 'fr') {
+        return `Le prix de ${product.nomProduit} est de ${product.prixP} DA.`;
+      }
+
+      if (language === 'ar') {
+        return `سعر ${product.nomProduit} هو ${product.prixP} دج.`;
+      }
+
+      return `${product.nomProduit} costs ${product.prixP} DA.`;
     }
 
     if (this.isRayonQuestion(lower)) {
-      return language === 'fr'
-        ? `${product.nomProduit} se trouve au rayon ${product.rayon}.`
-        : `${product.nomProduit} is in aisle ${product.rayon}.`;
+      if (language === 'fr') {
+        return `${product.nomProduit} se trouve au rayon ${product.rayon}.`;
+      }
+
+      if (language === 'ar') {
+        return `${product.nomProduit} يوجد في الرف أو القسم ${product.rayon}.`;
+      }
+
+      return `${product.nomProduit} is in aisle ${product.rayon}.`;
     }
 
     if (this.isCategoryQuestion(lower)) {
-      return language === 'fr'
-        ? `${product.nomProduit} est dans la catégorie ${category}.`
-        : `${product.nomProduit} is in the ${category} category.`;
+      if (language === 'fr') {
+        return `${product.nomProduit} appartient à la catégorie ${category}.`;
+      }
+
+      if (language === 'ar') {
+        return `${product.nomProduit} ينتمي إلى فئة ${category}.`;
+      }
+
+      return `${product.nomProduit} is in the ${category} category.`;
     }
 
     if (this.isStockQuestion(lower)) {
       if (product.quantite > 0) {
-        return language === 'fr'
-          ? `Oui, ${product.nomProduit} est disponible avec ${product.quantite} unité(s) en stock.`
-          : `Yes, ${product.nomProduit} is available with ${product.quantite} unit(s) in stock.`;
+        if (language === 'fr') {
+          return `Oui, ${product.nomProduit} est disponible avec ${product.quantite} unité(s) en stock.`;
+        }
+
+        if (language === 'ar') {
+          return `نعم، ${product.nomProduit} متوفر حالياً وبكمية ${product.quantite}.`;
+        }
+
+        return `Yes, ${product.nomProduit} is available with ${product.quantite} unit(s) in stock.`;
       }
 
-      return language === 'fr'
-        ? `Non, ${product.nomProduit} n'est pas disponible actuellement.`
-        : `No, ${product.nomProduit} is not currently available.`;
+      if (language === 'fr') {
+        return `${product.nomProduit} n'est pas disponible actuellement.`;
+      }
+
+      if (language === 'ar') {
+        return `${product.nomProduit} غير متوفر حالياً.`;
+      }
+
+      return `${product.nomProduit} is not currently available.`;
     }
 
     if (this.isFreshnessQuestion(lower)) {
       const mentionsFresh = /fra[iî]che|fresh/i.test(product.nomProduit);
       if (mentionsFresh) {
-        return language === 'fr'
-          ? `Oui, ${product.nomProduit} est indiqué comme produit frais.`
-          : `Yes, ${product.nomProduit} is listed as a fresh product.`;
+        if (language === 'fr') {
+          return `Oui, ${product.nomProduit} est indiqué comme produit frais.`;
+        }
+
+        if (language === 'ar') {
+          return `نعم، ${product.nomProduit} مذكور كمنتج طازج.`;
+        }
+
+        return `Yes, ${product.nomProduit} is listed as a fresh product.`;
       }
 
-      return language === 'fr'
-        ? `Je n'ai pas d'information dédiée sur la fraîcheur de ${product.nomProduit}, mais il est classé dans la catégorie ${category}.`
-        : `I don't have a dedicated freshness field for ${product.nomProduit}, but it is listed in the ${category} category.`;
+      if (language === 'fr') {
+        return `Je n'ai pas d'information précise sur la fraîcheur de ${product.nomProduit}, mais il est classé dans la catégorie ${category}.`;
+      }
+
+      if (language === 'ar') {
+        return `لا أملك معلومة دقيقة عن مدى طزاجة ${product.nomProduit}، لكنه مصنف ضمن فئة ${category}.`;
+      }
+
+      return `I don't have a dedicated freshness field for ${product.nomProduit}, but it is listed in the ${category} category.`;
     }
 
-    return language === 'fr'
-      ? `${product.nomProduit} coûte ${product.prixP} DA, se trouve au rayon ${product.rayon}, et le stock actuel est de ${product.quantite}.`
-      : `${product.nomProduit} costs ${product.prixP} DA, is in aisle ${product.rayon}, and the current stock is ${product.quantite}.`;
+    if (this.isWeightQuestion(lower)) {
+      if (product.poids > 0) {
+        if (language === 'fr') {
+          return `Le poids enregistré pour ${product.nomProduit} est de ${product.poids}.`;
+        }
+
+        if (language === 'ar') {
+          return `الوزن المسجل لمنتج ${product.nomProduit} هو ${product.poids}.`;
+        }
+
+        return `${product.nomProduit} has a weight of ${product.poids}.`;
+      }
+
+      if (language === 'fr') {
+        return `Je n'ai pas de poids enregistré pour ${product.nomProduit}.`;
+      }
+
+      if (language === 'ar') {
+        return `لا يوجد وزن مسجل حالياً للمنتج ${product.nomProduit}.`;
+      }
+
+      return `I don't have a recorded weight for ${product.nomProduit}.`;
+    }
+
+    if (this.isRatingQuestion(lower)) {
+      if (product.noteGenerale > 0) {
+        if (language === 'fr') {
+          return `La note de ${product.nomProduit} est de ${product.noteGenerale}.`;
+        }
+
+        if (language === 'ar') {
+          return `تقييم ${product.nomProduit} هو ${product.noteGenerale}.`;
+        }
+
+        return `${product.nomProduit} has a rating of ${product.noteGenerale}.`;
+      }
+
+      if (language === 'fr') {
+        return `${product.nomProduit} n'a pas encore de note enregistrée.`;
+      }
+
+      if (language === 'ar') {
+        return `لا يوجد تقييم مسجل حالياً للمنتج ${product.nomProduit}.`;
+      }
+
+      return `${product.nomProduit} does not have a recorded rating yet.`;
+    }
+
+    if (this.isLabelsQuestion(lower)) {
+      if (product.labelsAlimentaires?.length) {
+        if (language === 'fr') {
+          return `${product.nomProduit} porte les labels suivants : ${product.labelsAlimentaires.join(', ')}.`;
+        }
+
+        if (language === 'ar') {
+          return `الملصقات الغذائية الخاصة بمنتج ${product.nomProduit} هي: ${product.labelsAlimentaires.join('، ')}.`;
+        }
+
+        return `${product.nomProduit} has the following labels: ${product.labelsAlimentaires.join(', ')}.`;
+      }
+
+      if (language === 'fr') {
+        return `${product.nomProduit} n'a pas de labels alimentaires enregistrés.`;
+      }
+
+      if (language === 'ar') {
+        return `لا توجد ملصقات غذائية مسجلة حالياً للمنتج ${product.nomProduit}.`;
+      }
+
+      return `${product.nomProduit} does not have recorded food labels.`;
+    }
+
+    if (this.isIngredientsQuestion(lower)) {
+      if (product.ingredients?.length) {
+        if (language === 'fr') {
+          return `Les ingrédients de ${product.nomProduit} sont : ${product.ingredients.join(', ')}.`;
+        }
+
+        if (language === 'ar') {
+          return `مكونات ${product.nomProduit} هي: ${product.ingredients.join('، ')}.`;
+        }
+
+        return `${product.nomProduit} contains: ${product.ingredients.join(', ')}.`;
+      }
+
+      if (language === 'fr') {
+        return `Aucun ingrédient n'est enregistré pour ${product.nomProduit}.`;
+      }
+
+      if (language === 'ar') {
+        return `لا توجد مكونات مسجلة حالياً للمنتج ${product.nomProduit}.`;
+      }
+
+      return `${product.nomProduit} does not have recorded ingredients.`;
+    }
+
+    if (language === 'fr') {
+      return `${product.nomProduit} coûte ${product.prixP} DA, se trouve au rayon ${product.rayon}, et le stock actuel est de ${product.quantite}.`;
+    }
+
+    if (language === 'ar') {
+      return `${product.nomProduit} سعره ${product.prixP} دج، ويوجد في القسم ${product.rayon}، والكمية الحالية في المخزون هي ${product.quantite}.`;
+    }
+
+    return `${product.nomProduit} costs ${product.prixP} DA, is in aisle ${product.rayon}, and the current stock is ${product.quantite}.`;
   }
 
   private async resolveRelevantProducts(
@@ -401,7 +563,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
 
   private async buildOfferFallbackReply(
     products: Array<{ idProduit: string; nomProduit: string }>,
-    language: 'fr' | 'en',
+    language: 'fr' | 'en' | 'ar',
   ) {
     const now = new Date();
     const productIds = products.map((product) => product.idProduit);
@@ -422,9 +584,15 @@ Never output speaker labels such as USER: or ASSISTANT:.
     });
 
     if (!activeProductOffers.length) {
-      return language === 'fr'
-        ? "Je n'ai trouvé aucune offre active pour le moment."
-        : "I couldn't find any active offers right now.";
+      if (language === 'fr') {
+        return "Je n'ai trouvé aucune offre active pour le moment.";
+      }
+
+      if (language === 'ar') {
+        return 'لا توجد عروض نشطة حالياً.';
+      }
+
+      return "I couldn't find any active offers right now.";
     }
 
     const lines = activeProductOffers.map((productOffer) => {
@@ -436,12 +604,22 @@ Never output speaker labels such as USER: or ASSISTANT:.
       return `${productOffer.produit.nomProduit}: ${productOffer.offre.typeOffre} (${offerValue})`;
     });
 
-    return language === 'fr'
-      ? `Offres actives:\n- ${lines.join('\n- ')}`
-      : `Active offers:\n- ${lines.join('\n- ')}`;
+    if (language === 'fr') {
+      return `Offres actives:\n- ${lines.join('\n- ')}`;
+    }
+
+    if (language === 'ar') {
+      return `العروض النشطة:\n- ${lines.join('\n- ')}`;
+    }
+
+    return `Active offers:\n- ${lines.join('\n- ')}`;
   }
 
-  private detectLanguage(lowerMessage: string): 'fr' | 'en' {
+  private detectLanguage(lowerMessage: string): 'fr' | 'en' | 'ar' {
+    if (/[\u0600-\u06FF]/.test(lowerMessage)) {
+      return 'ar';
+    }
+
     const frenchHints = [
       'prix',
       'rayon',
@@ -523,6 +701,48 @@ Never output speaker labels such as USER: or ASSISTANT:.
     );
   }
 
+  private isWeightQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('weight') ||
+      lowerMessage.includes('weigh') ||
+      lowerMessage.includes('poids') ||
+      lowerMessage.includes('وزن')
+    );
+  }
+
+  private isRatingQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('rating') ||
+      lowerMessage.includes('rate') ||
+      lowerMessage.includes('note') ||
+      lowerMessage.includes('avis') ||
+      lowerMessage.includes('تقييم')
+    );
+  }
+
+  private isLabelsQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('label') ||
+      lowerMessage.includes('labels') ||
+      lowerMessage.includes('alimentaire') ||
+      lowerMessage.includes('gluten') ||
+      lowerMessage.includes('halal') ||
+      lowerMessage.includes('vegan') ||
+      lowerMessage.includes('bio')
+    );
+  }
+
+  private isIngredientsQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('ingredient') ||
+      lowerMessage.includes('ingredients') ||
+      lowerMessage.includes('composition') ||
+      lowerMessage.includes('contains') ||
+      lowerMessage.includes('contenu') ||
+      lowerMessage.includes('مكونات')
+    );
+  }
+
   private isFreshnessQuestion(lowerMessage: string) {
     return (
       lowerMessage.includes('fresh') ||
@@ -542,6 +762,10 @@ Never output speaker labels such as USER: or ASSISTANT:.
       this.isRayonQuestion(lowerMessage) ||
       this.isCategoryQuestion(lowerMessage) ||
       this.isStockQuestion(lowerMessage) ||
+      this.isWeightQuestion(lowerMessage) ||
+      this.isRatingQuestion(lowerMessage) ||
+      this.isLabelsQuestion(lowerMessage) ||
+      this.isIngredientsQuestion(lowerMessage) ||
       this.isFreshnessQuestion(lowerMessage)
     );
   }
