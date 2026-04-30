@@ -1,6 +1,7 @@
 import {
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { readFileSync } from 'fs';
@@ -12,81 +13,54 @@ import {
   toChatSessionResponse,
 } from './mappers/chat.mapper';
 
-const DARIJA_TO_FR: Record<string, string[]> = {
-  حليب: ['lait', 'milk'],
-  '7lib': ['lait', 'milk'],
-  lben: ['lben', 'lait'],
-  لبن: ['lben', 'lait'],
-  جبن: ['fromage', 'cheese'],
-  fromage: ['fromage'],
-  زبدة: ['beurre', 'butter'],
-  zebda: ['beurre', 'butter'],
-  yaourt: ['yaourt', 'yogurt'],
-  يوغرت: ['yaourt', 'yogurt'],
+const KEYWORD_SYNONYMS: Record<string, string[]> = {
+  lait: ['lait', 'milk', 'حليب'],
+  fromage: ['fromage', 'cheese', 'جبن'],
+  beurre: ['beurre', 'butter', 'زبدة'],
+  yaourt: ['yaourt', 'yogurt', 'زبادي'],
   danone: ['danone'],
-
-  pasta: ['pâtes', 'pasta'],
-  باستا: ['pâtes', 'pasta'],
-  معكرونة: ['pâtes', 'macaroni'],
-  riz: ['riz', 'rice'],
-  روز: ['riz', 'rice'],
-  couscous: ['couscous'],
-  كسكس: ['couscous'],
-  semoule: ['semoule'],
-  سميد: ['semoule'],
-
-  jus: ['jus', 'juice'],
-  عصير: ['jus', 'juice'],
-  eau: ['eau', 'water'],
-  ما: ['eau', 'water'],
+  pasta: ['pates', 'pasta', 'معكرونة'],
+  riz: ['riz', 'rice', 'أرز'],
+  couscous: ['couscous', 'كسكس'],
+  semoule: ['semoule', 'سميد'],
+  jus: ['jus', 'juice', 'عصير'],
+  eau: ['eau', 'water', 'ماء'],
   cola: ['cola', 'coca'],
-  coca: ['coca', 'cola'],
-  café: ['café', 'coffee'],
-  قهوة: ['café', 'coffee'],
-  thé: ['thé', 'tea'],
-  أتاي: ['thé', 'tea'],
-
-  tomate: ['tomate', 'tomato'],
-  طماطم: ['tomate'],
-  pomme: ['pomme', 'apple'],
-  تفاح: ['pomme', 'apple'],
-  banane: ['banane', 'banana'],
-  موز: ['banane', 'banana'],
-  poulet: ['poulet', 'chicken'],
-  دجاج: ['poulet', 'chicken'],
-  viande: ['viande', 'meat'],
-  لحم: ['viande', 'meat'],
-
-  promo: ['promo', 'promotion', 'offre'],
-  عرض: ['promo', 'promotion', 'offre'],
-  عروض: ['promo', 'promotion', 'offre'],
-  solde: ['solde', 'promo'],
-  sucre: ['sucre', 'sugar'],
-  سكر: ['sucre', 'sugar'],
-  farine: ['farine', 'flour'],
-  دقيق: ['farine', 'flour'],
-  huile: ['huile', 'oil'],
-  زيت: ['huile', 'oil'],
-  sel: ['sel', 'salt'],
-  ملح: ['sel', 'salt'],
+  cafe: ['cafe', 'coffee', 'قهوة'],
+  the: ['the', 'tea', 'شاي'],
+  tomate: ['tomate', 'tomato', 'طماطم'],
+  pomme: ['pomme', 'apple', 'تفاح'],
+  banane: ['banane', 'banana', 'موز'],
+  poulet: ['poulet', 'chicken', 'دجاج'],
+  viande: ['viande', 'meat', 'لحم'],
+  promo: ['promo', 'promotion', 'offre', 'عرض', 'عروض'],
+  sucre: ['sucre', 'sugar', 'سكر'],
+  farine: ['farine', 'flour', 'دقيق'],
+  huile: ['huile', 'oil', 'زيت'],
+  sel: ['sel', 'salt', 'ملح'],
 };
 
 const WANTS_ALL_TRIGGERS = [
   'all products',
   'tous les produits',
   'produits disponibles',
+  'all available products',
+  'available products',
   'كل المنتجات',
   'جميع المنتجات',
-  'كل شي',
   'show products',
   'liste des produits',
-  'ki3 les produits',
-  'ki3 lmountajat',
 ];
+
+type HistoryEntry = {
+  role: string;
+  content: string;
+};
 
 @Injectable()
 export class ChatService {
   private readonly prisma = prisma;
+  private readonly logger = new Logger(ChatService.name);
 
   private async ensureUser(userId: string) {
     const user = await this.prisma.utilisateur.findUnique({
@@ -114,23 +88,23 @@ export class ChatService {
 
   private translateKeywords(message: string): string[] {
     const translated = new Set<string>();
+    const lowerMessage = message.toLowerCase();
 
-    for (const [darijaKey, frTerms] of Object.entries(DARIJA_TO_FR)) {
-      if (message.toLowerCase().includes(darijaKey.toLowerCase())) {
-        frTerms.forEach((t) => translated.add(t));
-        translated.add(darijaKey);
+    for (const [baseKeyword, synonyms] of Object.entries(KEYWORD_SYNONYMS)) {
+      if (synonyms.some((term) => lowerMessage.includes(term.toLowerCase()))) {
+        synonyms.forEach((term) => translated.add(term));
+        translated.add(baseKeyword);
       }
     }
 
-    const latinWords = message
-      .toLowerCase()
+    const latinWords = lowerMessage
       .split(/\s+/)
-      .filter((w) => /^[a-z0-9]{3,}$/.test(w))
-      .slice(0, 6);
+      .filter((word) => /^[a-z0-9]{3,}$/.test(word))
+      .slice(0, 8);
 
-    latinWords.forEach((w) => translated.add(w));
+    latinWords.forEach((word) => translated.add(word));
 
-    return [...translated].slice(0, 10);
+    return [...translated].slice(0, 12);
   }
 
   async send(userId: string, dto: SendChatDto) {
@@ -161,7 +135,7 @@ export class ChatService {
     const systemPrompt = this.loadSystemPrompt();
     const recentConversation = history
       .slice(-4)
-      .map((m) => `${m.role}: ${m.content}`)
+      .map((message) => `${message.role}: ${message.content}`)
       .join('\n');
 
     const context = await this.buildContext(
@@ -171,16 +145,18 @@ export class ChatService {
 
     const runtimeGuard = `
 Use the provided store context when available.
-If a product is listed in context, use its real price and stock.
-If it is not listed, say it is not currently available.
-Do not invent products, prices, or stock.
+If a product is listed in context, use its real price, stock, rayon, and offer information.
+If information is missing from context, say only that this specific information is not available.
+Do not invent products, prices, stock, or promotions.
+If the user's question is ambiguous, ask which product they mean.
 Keep the answer short.
 Reply in the same language as the user.
+Never output speaker labels such as USER: or ASSISTANT:.
 `;
 
     const contextBlock = context
-      ? `IMPORTANT CONTEXT — USE THIS DATA TO ANSWER:\n\n${context}\n\nRULES: Use ONLY this data. If a product is not listed here, say it is not available. NEVER invent prices or stock.`
-      : `IMPORTANT: No product context available for this query.`;
+      ? `IMPORTANT CONTEXT — USE THIS DATA TO ANSWER:\n\n${context}\n\nRULES: Use ONLY this data. If a product is not listed here, say it is not available. NEVER invent prices, stock, rayon, or offers.`
+      : 'IMPORTANT: No product context available for this query.';
 
     const systemContent = [systemPrompt, runtimeGuard, contextBlock].join(
       '\n\n---\n\n',
@@ -188,43 +164,63 @@ Reply in the same language as the user.
 
     const messages = [
       { role: 'system', content: systemContent },
-      ...history.map((m) => ({ role: m.role, content: m.content })),
+      ...history.map((message) => ({
+        role: message.role,
+        content: message.content,
+      })),
     ];
 
     const body = {
-      model: process.env.CHATBOT_MODEL ?? 'llama-3.3-70b-versatile',
+      model: process.env.CHATBOT_MODEL ?? 'gemini-2.0-flash',
       messages,
-      temperature: 0.4,
+      temperature: 0.3,
       max_tokens: 120,
       top_p: 0.9,
     };
 
-    const chatUrl = process.env.CHATBOT_URL;
-    if (!chatUrl) {
-      throw new Error('CHATBOT_URL is not set');
+    this.logger.log(`Context sent to bot:\n${context || '(empty)'}`);
+    this.logger.log(
+      `Keywords extracted: ${this.translateKeywords(dto.message).join(', ') || '(none)'}`,
+    );
+
+    let reply: string;
+
+    try {
+      const chatUrl = process.env.CHATBOT_URL;
+      if (!chatUrl) {
+        throw new Error('CHATBOT_URL is not set');
+      }
+
+      const res = await fetch(chatUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const err = await res.text().catch(() => '');
+        throw new Error(`Chatbot error: ${res.status} ${err}`);
+      }
+
+      const data = await res.json();
+
+      reply =
+        data?.choices?.[0]?.message?.content ??
+        data?.[0]?.generated_text ??
+        data?.generated_text ??
+        '...';
+
+      reply = this.cleanReply(reply);
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown chatbot provider error';
+
+      this.logger.warn(
+        `External chatbot failed, falling back to Prisma context: ${errorMessage}`,
+      );
+
+      reply = await this.buildFallbackReply(userId, dto.message, history);
     }
-
-    console.log('🧠 CONTEXT SENT TO BOT:\n', context || '(empty)');
-    console.log('📦 KEYWORDS EXTRACTED:', this.translateKeywords(dto.message));
-
-    const res = await fetch(chatUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-
-    if (!res.ok) {
-      const err = await res.text().catch(() => '');
-      throw new Error(`Chatbot error: ${res.status} ${err}`);
-    }
-
-    const data = await res.json();
-
-    const reply =
-      data?.choices?.[0]?.message?.content ??
-      data?.[0]?.generated_text ??
-      data?.generated_text ??
-      '...';
 
     await this.prisma.chatMessage.create({
       data: { idSession: sessionId, role: 'assistant', content: reply },
@@ -281,6 +277,283 @@ Reply in the same language as the user.
     return { message: 'Session deleted' };
   }
 
+  private async buildFallbackReply(
+    userId: string,
+    message: string,
+    history: HistoryEntry[],
+  ) {
+    const lower = message.toLowerCase();
+    const language = this.detectLanguage(lower);
+
+    if (this.isAbout7anouty(lower)) {
+      return language === 'fr'
+        ? "7anouty est une plateforme de supermarché intelligent qui combine des caddies connectés, une application mobile, des recommandations personnalisées et un paiement fluide sans file d'attente."
+        : '7anouty is a smart supermarket platform that combines connected carts, a mobile app, personalized recommendations, and frictionless checkout.';
+    }
+
+    const products = await this.resolveRelevantProducts(message, history);
+
+    if (this.isOfferQuestion(lower)) {
+      return this.buildOfferFallbackReply(products, language);
+    }
+
+    if (!products.length) {
+      if (this.isFollowUpQuestion(lower)) {
+        return language === 'fr'
+          ? 'De quel produit parlez-vous exactement ?'
+          : 'Which product do you mean exactly?';
+      }
+
+      return language === 'fr'
+        ? "Je n'ai trouvé aucun produit correspondant dans les données du magasin."
+        : "I couldn't find a matching product in the store data.";
+    }
+
+    const product = products[0];
+    const category = String(product.categorie).replace(/_/g, ' ');
+
+    if (this.isPriceQuestion(lower)) {
+      return language === 'fr'
+        ? `${product.nomProduit} coûte ${product.prixP} DA.`
+        : `${product.nomProduit} costs ${product.prixP} DA.`;
+    }
+
+    if (this.isRayonQuestion(lower)) {
+      return language === 'fr'
+        ? `${product.nomProduit} se trouve au rayon ${product.rayon}.`
+        : `${product.nomProduit} is in aisle ${product.rayon}.`;
+    }
+
+    if (this.isCategoryQuestion(lower)) {
+      return language === 'fr'
+        ? `${product.nomProduit} est dans la catégorie ${category}.`
+        : `${product.nomProduit} is in the ${category} category.`;
+    }
+
+    if (this.isStockQuestion(lower)) {
+      if (product.quantite > 0) {
+        return language === 'fr'
+          ? `Oui, ${product.nomProduit} est disponible avec ${product.quantite} unité(s) en stock.`
+          : `Yes, ${product.nomProduit} is available with ${product.quantite} unit(s) in stock.`;
+      }
+
+      return language === 'fr'
+        ? `Non, ${product.nomProduit} n'est pas disponible actuellement.`
+        : `No, ${product.nomProduit} is not currently available.`;
+    }
+
+    if (this.isFreshnessQuestion(lower)) {
+      const mentionsFresh = /fra[iî]che|fresh/i.test(product.nomProduit);
+      if (mentionsFresh) {
+        return language === 'fr'
+          ? `Oui, ${product.nomProduit} est indiqué comme produit frais.`
+          : `Yes, ${product.nomProduit} is listed as a fresh product.`;
+      }
+
+      return language === 'fr'
+        ? `Je n'ai pas d'information dédiée sur la fraîcheur de ${product.nomProduit}, mais il est classé dans la catégorie ${category}.`
+        : `I don't have a dedicated freshness field for ${product.nomProduit}, but it is listed in the ${category} category.`;
+    }
+
+    return language === 'fr'
+      ? `${product.nomProduit} coûte ${product.prixP} DA, se trouve au rayon ${product.rayon}, et le stock actuel est de ${product.quantite}.`
+      : `${product.nomProduit} costs ${product.prixP} DA, is in aisle ${product.rayon}, and the current stock is ${product.quantite}.`;
+  }
+
+  private async resolveRelevantProducts(
+    message: string,
+    history: HistoryEntry[],
+  ) {
+    const currentMatches = await this.findProductsByText(message);
+    if (currentMatches.length) {
+      return currentMatches;
+    }
+
+    if (!this.isFollowUpQuestion(message.toLowerCase())) {
+      return [];
+    }
+
+    const recentText = history
+      .slice(-4)
+      .reverse()
+      .map((entry) => entry.content)
+      .join('\n');
+
+    return this.findProductsByText(recentText);
+  }
+
+  private async findProductsByText(text: string) {
+    const keywords = this.translateKeywords(text);
+    if (!keywords.length) {
+      return [];
+    }
+
+    return this.prisma.produit.findMany({
+      where: {
+        OR: keywords.map((keyword) => ({
+          nomProduit: { contains: keyword, mode: 'insensitive' },
+        })),
+      },
+      orderBy: [{ quantite: 'desc' }, { nomProduit: 'asc' }],
+      take: 5,
+    });
+  }
+
+  private async buildOfferFallbackReply(
+    products: Array<{ idProduit: string; nomProduit: string }>,
+    language: 'fr' | 'en',
+  ) {
+    const now = new Date();
+    const productIds = products.map((product) => product.idProduit);
+
+    const activeProductOffers = await this.prisma.produitOffre.findMany({
+      where: {
+        ...(productIds.length ? { idProduit: { in: productIds } } : {}),
+        offre: {
+          dateDebut: { lte: now },
+          dateFin: { gte: now },
+        },
+      },
+      include: {
+        produit: true,
+        offre: true,
+      },
+      take: 5,
+    });
+
+    if (!activeProductOffers.length) {
+      return language === 'fr'
+        ? "Je n'ai trouvé aucune offre active pour le moment."
+        : "I couldn't find any active offers right now.";
+    }
+
+    const lines = activeProductOffers.map((productOffer) => {
+      const offerValue =
+        productOffer.offre.tauxReduction !== null
+          ? `${productOffer.offre.tauxReduction}%`
+          : `${productOffer.offre.prixPromo ?? 0} DA`;
+
+      return `${productOffer.produit.nomProduit}: ${productOffer.offre.typeOffre} (${offerValue})`;
+    });
+
+    return language === 'fr'
+      ? `Offres actives:\n- ${lines.join('\n- ')}`
+      : `Active offers:\n- ${lines.join('\n- ')}`;
+  }
+
+  private detectLanguage(lowerMessage: string): 'fr' | 'en' {
+    const frenchHints = [
+      'prix',
+      'rayon',
+      'categorie',
+      'catégorie',
+      'combien',
+      'offre',
+      'promotion',
+      'disponible',
+      'coute',
+      'coûte',
+      'frais',
+      'fraiche',
+      'fraîche',
+    ];
+
+    return frenchHints.some((hint) => lowerMessage.includes(hint)) ? 'fr' : 'en';
+  }
+
+  private isAbout7anouty(lowerMessage: string) {
+    return (
+      lowerMessage.includes('7anouty') ||
+      lowerMessage.includes('what is') ||
+      lowerMessage.includes("what's 7anouty") ||
+      lowerMessage.includes('who are you') ||
+      lowerMessage.includes('how does it work')
+    );
+  }
+
+  private isOfferQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('offer') ||
+      lowerMessage.includes('offers') ||
+      lowerMessage.includes('promo') ||
+      lowerMessage.includes('promotion') ||
+      lowerMessage.includes('promotions') ||
+      lowerMessage.includes('offre') ||
+      lowerMessage.includes('offres')
+    );
+  }
+
+  private isPriceQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('price') ||
+      lowerMessage.includes('cost') ||
+      lowerMessage.includes('how much') ||
+      lowerMessage.includes('prix') ||
+      lowerMessage.includes('coûte') ||
+      lowerMessage.includes('coute') ||
+      lowerMessage.includes('combien')
+    );
+  }
+
+  private isRayonQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('rayon') ||
+      lowerMessage.includes('aisle') ||
+      lowerMessage.includes('where can i find') ||
+      lowerMessage.includes('where is') ||
+      lowerMessage.includes('located')
+    );
+  }
+
+  private isCategoryQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('category') ||
+      lowerMessage.includes('categorie') ||
+      lowerMessage.includes('catégorie')
+    );
+  }
+
+  private isStockQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('available') ||
+      lowerMessage.includes('availability') ||
+      lowerMessage.includes('in stock') ||
+      lowerMessage.includes('stock') ||
+      lowerMessage.includes('disponible')
+    );
+  }
+
+  private isFreshnessQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('fresh') ||
+      lowerMessage.includes('frais') ||
+      lowerMessage.includes('fraiche') ||
+      lowerMessage.includes('fraîche')
+    );
+  }
+
+  private isFollowUpQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('it') ||
+      lowerMessage.includes('this') ||
+      lowerMessage.includes('that') ||
+      lowerMessage.includes('its') ||
+      this.isPriceQuestion(lowerMessage) ||
+      this.isRayonQuestion(lowerMessage) ||
+      this.isCategoryQuestion(lowerMessage) ||
+      this.isStockQuestion(lowerMessage) ||
+      this.isFreshnessQuestion(lowerMessage)
+    );
+  }
+
+  private cleanReply(reply: string) {
+    return reply
+      .split('\nUSER:')[0]
+      .split('\nUtilisateur:')[0]
+      .split('\nASSISTANT:')[0]
+      .trim();
+  }
+
   private async buildContext(userId: string, message: string) {
     const parts: string[] = [];
 
@@ -309,12 +582,7 @@ Reply in the same language as the user.
       lower.includes('offre') ||
       lower.includes('offres');
 
-    const isGeneralQuestion =
-      lower.includes('7anouty') ||
-      lower.includes('what is') ||
-      lower.includes('who are you') ||
-      lower.includes('help') ||
-      lower.includes('how does it work');
+    const isGeneralQuestion = this.isAbout7anouty(lower);
 
     if (isGeneralQuestion) {
       return parts.join('\n\n');
@@ -344,8 +612,8 @@ Reply in the same language as the user.
       if (keywords.length) {
         const products = await this.prisma.produit.findMany({
           where: {
-            OR: keywords.map((k) => ({
-              nomProduit: { contains: k, mode: 'insensitive' },
+            OR: keywords.map((keyword) => ({
+              nomProduit: { contains: keyword, mode: 'insensitive' },
             })),
           },
           take: 5,
@@ -356,40 +624,19 @@ Reply in the same language as the user.
             `MATCHING PRODUCTS:\n` +
               products
                 .map(
-                  (p) =>
-                    `- ${p.nomProduit} | ${p.prixP} DA | stock=${p.quantite} | rayon=${p.rayon}` +
-                    (p.labelsAlimentaires?.length
-                      ? ` | labels=${p.labelsAlimentaires.join(', ')}`
-                      : '') +
-                    (p.ingredients?.length
-                      ? ` | ingredients=${p.ingredients.join(', ')}`
-                      : ''),
+                  (product) =>
+                    `- ${product.nomProduit} | ${product.prixP} DA | stock=${product.quantite} | rayon=${product.rayon}`,
                 )
                 .join('\n'),
           );
         } else {
-          parts.push(`MATCHING PRODUCTS:\nNo products found for this query.`);
+          parts.push('MATCHING PRODUCTS:\nNo products found for this query.');
         }
       }
     }
 
     const now = new Date();
-    const offers = await this.prisma.offre.findMany({
-      where: { dateDebut: { lte: now }, dateFin: { gte: now } },
-      take: 5,
-    });
 
-    if (offers.length) {
-      parts.push(
-        `ACTIVE OFFERS:\n` +
-          offers
-            .map(
-              (o) =>
-                `- ${o.typeOffre} | ${o.tauxReduction ?? ''}${o.tauxReduction ? '%' : ''}`,
-            )
-            .join('\n'),
-      );
-    }
     if (asksForOffers) {
       const activeProductOffers = await this.prisma.produitOffre.findMany({
         where: {
@@ -410,15 +657,15 @@ Reply in the same language as the user.
           `ACTIVE OFFERS:\n` +
             activeProductOffers
               .map(
-                (po) =>
-                  `- ${po.produit.nomProduit} | ${po.offre.typeOffre} | ` +
-                  `${po.offre.tauxReduction ?? po.offre.prixPromo ?? ''}` +
-                  `${po.offre.tauxReduction ? '%' : ' DA'}`,
+                (productOffer) =>
+                  `- ${productOffer.produit.nomProduit} | ${productOffer.offre.typeOffre} | ` +
+                  `${productOffer.offre.tauxReduction ?? productOffer.offre.prixPromo ?? ''}` +
+                  `${productOffer.offre.tauxReduction ? '%' : ' DA'}`,
               )
               .join('\n'),
         );
       } else {
-        parts.push(`ACTIVE OFFERS:\nNo active offers right now.`);
+        parts.push('ACTIVE OFFERS:\nNo active offers right now.');
       }
     }
 
