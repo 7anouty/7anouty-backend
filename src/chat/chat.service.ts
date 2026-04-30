@@ -159,7 +159,15 @@ export class ChatService {
     });
 
     const systemPrompt = this.loadSystemPrompt();
-    const context = await this.buildContext(userId, dto.message);
+    const recentConversation = history
+      .slice(-4)
+      .map((m) => `${m.role}: ${m.content}`)
+      .join('\n');
+
+    const context = await this.buildContext(
+      userId,
+      `${recentConversation}\nuser: ${dto.message}`,
+    );
 
     const runtimeGuard = `
 Use the provided store context when available.
