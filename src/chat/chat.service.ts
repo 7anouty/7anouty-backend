@@ -519,6 +519,99 @@ Never output speaker labels such as USER: or ASSISTANT:.
       return `${product.nomProduit} does not have recorded ingredients.`;
     }
 
+    if (this.isAllergyQuestion(lower)) {
+      const user = await this.prisma.utilisateur.findUnique({
+        where: { idUtilisateur: userId },
+        include: { client: true },
+      });
+
+      const userAllergies = user?.client?.allergies ?? [];
+      const productIngredients = product.ingredients ?? [];
+      const matchingAllergies = userAllergies.filter((allergy) =>
+        productIngredients.includes(allergy),
+      );
+
+      if (matchingAllergies.length) {
+        if (language === 'fr') {
+          return `${product.nomProduit} contient des éléments qui correspondent à vos allergies : ${matchingAllergies.join(', ')}.`;
+        }
+
+        if (language === 'ar') {
+          return `${product.nomProduit} يحتوي على عناصر تتوافق مع حساسياتك: ${matchingAllergies.join('، ')}.`;
+        }
+
+        return `${product.nomProduit} contains items that match your recorded allergies: ${matchingAllergies.join(', ')}.`;
+      }
+
+      if (productIngredients.length || product.labelsAlimentaires?.length) {
+        if (language === 'fr') {
+          return `${product.nomProduit} n'a pas d'allergène déclaré correspondant à votre profil. Ingrédients enregistrés : ${productIngredients.join(', ') || 'aucun'}. Labels : ${product.labelsAlimentaires?.join(', ') || 'aucun'}.`;
+        }
+
+        if (language === 'ar') {
+          return `${product.nomProduit} لا يحتوي على حساسية مطابقة لملفك حسب البيانات المسجلة. المكونات: ${productIngredients.join('، ') || 'لا توجد'}. الملصقات: ${product.labelsAlimentaires?.join('، ') || 'لا توجد'}.`;
+        }
+
+        return `${product.nomProduit} does not show a recorded allergen match with your profile. Recorded ingredients: ${productIngredients.join(', ') || 'none'}. Labels: ${product.labelsAlimentaires?.join(', ') || 'none'}.`;
+      }
+
+      if (language === 'fr') {
+        return `Je n'ai pas assez de données allergènes enregistrées pour confirmer cela sur ${product.nomProduit}.`;
+      }
+
+      if (language === 'ar') {
+        return `لا أملك بيانات كافية عن الحساسية لتأكيد ذلك بالنسبة إلى ${product.nomProduit}.`;
+      }
+
+      return `I do not have enough recorded allergen data to confirm that for ${product.nomProduit}.`;
+    }
+
+    if (this.isHealthQuestion(lower)) {
+      const details: string[] = [];
+
+      if (product.labelsAlimentaires?.length) {
+        details.push(
+          language === 'fr'
+            ? `labels: ${product.labelsAlimentaires.join(', ')}`
+            : language === 'ar'
+              ? `الملصقات: ${product.labelsAlimentaires.join('، ')}`
+              : `labels: ${product.labelsAlimentaires.join(', ')}`,
+        );
+      }
+
+      if (product.ingredients?.length) {
+        details.push(
+          language === 'fr'
+            ? `ingrédients: ${product.ingredients.join(', ')}`
+            : language === 'ar'
+              ? `المكونات: ${product.ingredients.join('، ')}`
+              : `ingredients: ${product.ingredients.join(', ')}`,
+        );
+      }
+
+      if (details.length) {
+        if (language === 'fr') {
+          return `Je ne peux pas donner un avis médical, mais pour ${product.nomProduit}, j'ai ces informations : ${details.join(' | ')}.`;
+        }
+
+        if (language === 'ar') {
+          return `لا أستطيع تقديم نصيحة طبية، لكن بالنسبة إلى ${product.nomProduit} لدي هذه المعلومات: ${details.join(' | ')}.`;
+        }
+
+        return `I cannot give medical advice, but for ${product.nomProduit} I have these details: ${details.join(' | ')}.`;
+      }
+
+      if (language === 'fr') {
+        return `Je n'ai pas assez d'informations nutritionnelles ou de composition pour juger si ${product.nomProduit} est sain.`;
+      }
+
+      if (language === 'ar') {
+        return `لا أملك معلومات غذائية أو معلومات تركيب كافية لأحكم إن كان ${product.nomProduit} صحياً أم لا.`;
+      }
+
+      return `I do not have enough nutrition or composition data to judge whether ${product.nomProduit} is healthy.`;
+    }
+
     if (language === 'fr') {
       return `${product.nomProduit} coûte ${product.prixP} DA, se trouve au rayon ${product.rayon}, et le stock actuel est de ${product.quantite}.`;
     }
@@ -751,6 +844,33 @@ Never output speaker labels such as USER: or ASSISTANT:.
     );
   }
 
+  private isAllergyQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('allergy') ||
+      lowerMessage.includes('allergies') ||
+      lowerMessage.includes('allergen') ||
+      lowerMessage.includes('allergens') ||
+      lowerMessage.includes('allergene') ||
+      lowerMessage.includes('allergènes') ||
+      lowerMessage.includes('allergie') ||
+      lowerMessage.includes('حساسية') ||
+      lowerMessage.includes('allergic')
+    );
+  }
+
+  private isHealthQuestion(lowerMessage: string) {
+    return (
+      lowerMessage.includes('healthy') ||
+      lowerMessage.includes('health') ||
+      lowerMessage.includes('good for health') ||
+      lowerMessage.includes('bon pour la santé') ||
+      lowerMessage.includes('sain') ||
+      lowerMessage.includes('santé') ||
+      lowerMessage.includes('صحي') ||
+      lowerMessage.includes('الصحة')
+    );
+  }
+
   private isFreshnessQuestion(lowerMessage: string) {
     return (
       lowerMessage.includes('fresh') ||
@@ -774,6 +894,8 @@ Never output speaker labels such as USER: or ASSISTANT:.
       this.isRatingQuestion(lowerMessage) ||
       this.isLabelsQuestion(lowerMessage) ||
       this.isIngredientsQuestion(lowerMessage) ||
+      this.isAllergyQuestion(lowerMessage) ||
+      this.isHealthQuestion(lowerMessage) ||
       this.isFreshnessQuestion(lowerMessage)
     );
   }
@@ -791,6 +913,8 @@ Never output speaker labels such as USER: or ASSISTANT:.
       this.isRatingQuestion(lowerMessage) ||
       this.isLabelsQuestion(lowerMessage) ||
       this.isIngredientsQuestion(lowerMessage) ||
+      this.isAllergyQuestion(lowerMessage) ||
+      this.isHealthQuestion(lowerMessage) ||
       this.isFreshnessQuestion(lowerMessage)
     );
   }
