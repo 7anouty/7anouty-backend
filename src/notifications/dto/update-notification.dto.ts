@@ -1,4 +1,3 @@
-import { TypeNotif } from '@prisma/client';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
@@ -13,11 +12,6 @@ export class UpdateNotificationDto {
   @IsOptional()
   @IsString()
   contenu?: string;
-
-  @ApiPropertyOptional({ enum: TypeNotif, example: 'SUCCES' })
-  @IsOptional()
-  @IsEnum(TypeNotif)
-  type?: TypeNotif;
 
   @ApiPropertyOptional({ example: '2026-03-26T00:00:00.000Z' })
   @IsOptional()

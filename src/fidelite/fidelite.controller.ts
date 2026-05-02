@@ -45,29 +45,6 @@ export class FideliteController {
     const data = await this.fideliteService.listRewardsForClient(req.user.sub);
     return sendResponse(res, HttpStatus.OK, true, data);
   }
-
-  @Post('rewards/:id/redeem')
-  @ApiOperation({ summary: 'Redeem reward -> coupon' })
-  async redeem(
-    @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Res() res: Response,
-  ) {
-    const data = await this.fideliteService.redeemReward(req.user.sub, id);
-    return sendResponse(res, HttpStatus.OK, true, data, 'Reward redeemed');
-  }
-
-  @Get('coupons')
-  @ApiOperation({ summary: 'List my coupons' })
-  async listCoupons(
-    @Req() req: AuthenticatedRequest,
-    @Query('status') status: CouponStatus,
-    @Res() res: Response,
-  ) {
-    const data = await this.fideliteService.listCoupons(req.user.sub, status);
-    return sendResponse(res, HttpStatus.OK, true, data);
-  }
-
   @Get('history')
   @ApiOperation({ summary: 'List my points history' })
   async history(@Req() req: AuthenticatedRequest, @Res() res: Response) {

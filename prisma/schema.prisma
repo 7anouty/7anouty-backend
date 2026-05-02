@@ -72,27 +72,10 @@ enum CategorieProduit {
   SNACK
 }
 
-enum TypeNotif {
-  SUCCES         @map("Succes")
-  FAIL           @map("Fail")
-  RECOMMENDATION @map("Recommendation")
-}
-
-enum TypeOffre {
-  PROMOTION @map("Promotion")
-  REDUCTION @map("Reduction")
-}
-
 enum PointsTransactionType {
   EARN
   SPEND
   ADJUST
-}
-
-enum CouponStatus {
-  ACTIVE
-  USED
-  EXPIRED
 }
 
 enum EvenementProduit {
@@ -150,7 +133,6 @@ model Client {
   clientListAchats  ClientListAchats[]
   clientProduits    ClientProduit[]     @relation("Client_ClientProduits")
   pointTransactions PointsTransaction[]
-  coupons           ClientCoupon[]
   orders            Order[]
 
   @@map("CLIENT")
@@ -225,8 +207,8 @@ model Caddie {
   idCaddie     String   @id @default(cuid())
   dateCreation DateTime @default(now())
 
-  clientCaddies ClientCaddie[]
-  panier        Panier?
+  clientCaddies  ClientCaddie[]
+  panier         Panier?
   weightReadings WeightReading[]
 
   @@map("CADDIE")
@@ -263,12 +245,14 @@ model ProduitPanier {
 }
 
 model Recu {
-  idRecu            String            @id @default(cuid())
-  numRecu           String            @unique
-  idTransaction     String
-  dateR             DateTime          @db.Date
-  heureR            DateTime          @db.Time(0)
-  prix_total        Float
+  idRecu          String   @id @default(cuid())
+  numRecu         String   @unique
+  idTransaction   String
+  dateR           DateTime @db.Date
+  heureR          DateTime @db.Time(0)
+  prix_total      Float
+  discountApplied Float?
+  originalTotal   Float?
 
   recuPaniers RecuPanier[]
 
@@ -287,12 +271,13 @@ model RecuPanier {
 }
 
 model Offre {
-  idOffre       String    @id @default(cuid())
-  dateDebut     DateTime  @db.Date
-  dateFin       DateTime  @db.Date
+  idOffre       String   @id @default(cuid())
+  titre         String   @default("")
+  dateDebut     DateTime @db.Date
+  dateFin       DateTime @db.Date
   tauxReduction Float?
   prixPromo     Float?
-  typeOffre     TypeOffre
+  offreImg      String?
 
   produitOffres      ProduitOffre[]
   notificationOffres NotificationOffre[]
@@ -337,13 +322,12 @@ model RecommandationProduit {
 }
 
 model Notification {
-  idNotif   String    @id @default(cuid())
+  idNotif   String   @id @default(cuid())
   idClient  String
   titre     String
   contenu   String
-  type      TypeNotif
-  dateNotif DateTime  @db.Date
-  estLue    Boolean   @default(false)
+  dateNotif DateTime @db.Date
+  estLue    Boolean  @default(false)
 
   client             Client              @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
   notificationOffres NotificationOffre[]
@@ -375,25 +359,7 @@ model FideliteReward {
   expiresInDays   Int?      @default(30)
   createdAt       DateTime  @default(now())
 
-  coupons ClientCoupon[]
-
   @@map("FIDELITE_REWARD")
-}
-
-model ClientCoupon {
-  idCoupon  String       @id @default(cuid())
-  code      String       @unique
-  idClient  String
-  idReward  String
-  status    CouponStatus @default(ACTIVE)
-  issuedAt  DateTime     @default(now())
-  expiresAt DateTime?
-  usedAt    DateTime?
-
-  client Client         @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
-  reward FideliteReward @relation(fields: [idReward], references: [idReward], onDelete: Cascade)
-
-  @@map("CLIENT_COUPON")
 }
 
 model PointsTransaction {
@@ -501,5 +467,3 @@ model WeightReading {
   @@index([idCaddie, capturedAt])
   @@map("WEIGHT_READING")
 }
-
-

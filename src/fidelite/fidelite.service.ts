@@ -12,7 +12,6 @@ import {
 import { CreateRewardDto } from './dto/create-reward.dto';
 import { UpdateRewardDto } from './dto/update-reward.dto';
 import { toRewardResponse } from './mappers/reward.mapper';
-import { toCouponResponse } from './mappers/coupon.mapper';
 
 @Injectable()
 export class FideliteService {
@@ -29,21 +28,20 @@ export class FideliteService {
     return user.client.idClient;
   }
 
-  private pointsRate(): number {
-    const rate = Number(process.env.POINTS_PER_DA ?? '0.1'); // 0.1 => 1 pt / 10 DA
-    return Number.isFinite(rate) ? rate : 0.1;
+  private getDiscountFromPoints(points: number): number {
+    if (points >= 50000) return 0.3;
+    if (points >= 40000) return 0.2;
+    if (points >= 20000) return 0.1;
+    if (points >= 10000) return 0.05;
+    return 0;
   }
 
-  private async generateUniqueCode(): Promise<string> {
-    const part = () => Math.random().toString(36).slice(2, 6).toUpperCase();
-    for (let i = 0; i < 5; i += 1) {
-      const code = `${part()}-${part()}-${part()}`;
-      const exists = await this.prisma.clientCoupon.findUnique({
-        where: { code },
-      });
-      if (!exists) return code;
-    }
-    throw new Error('Failed to generate coupon code');
+  private normalizePointsToTier(points: number): number {
+    if (points >= 50000) return 50000;
+    if (points >= 40000) return 40000;
+    if (points >= 20000) return 20000;
+    if (points >= 10000) return 10000;
+    return 0;
   }
 
   async getMySummary(userId: string) {
@@ -91,86 +89,12 @@ export class FideliteService {
     }));
   }
 
-  async listCoupons(userId: string, status?: CouponStatus) {
-    const idClient = await this.ensureClient(userId);
-    const coupons = await this.prisma.clientCoupon.findMany({
-      where: { idClient, ...(status ? { status } : {}) },
-      include: { reward: true },
-      orderBy: { issuedAt: 'desc' },
-    });
-
-    return coupons.map(toCouponResponse);
-  }
-
   async listHistory(userId: string) {
     const idClient = await this.ensureClient(userId);
     return this.prisma.pointsTransaction.findMany({
       where: { idClient },
       orderBy: { createdAt: 'desc' },
     });
-  }
-
-  async redeemReward(userId: string, idReward: string) {
-    const idClient = await this.ensureClient(userId);
-
-    const reward = await this.prisma.fideliteReward.findUnique({
-      where: { idReward },
-    });
-    if (!reward || !reward.isActive)
-      throw new NotFoundException('Reward not found');
-
-    const client = await this.prisma.client.findUnique({
-      where: { idClient },
-      select: { points: true },
-    });
-    if (!client) throw new NotFoundException('Client not found');
-
-    if (client.points < reward.pointsCost) {
-      throw new ForbiddenException('Not enough points');
-    }
-
-    const now = new Date();
-    const expiresAt = reward.validTo
-      ? reward.validTo
-      : reward.expiresInDays
-        ? new Date(now.getTime() + reward.expiresInDays * 24 * 60 * 60 * 1000)
-        : null;
-
-    const code = await this.generateUniqueCode();
-
-    const result = await this.prisma.$transaction(async (tx) => {
-      const updated = await tx.client.update({
-        where: { idClient },
-        data: { points: { decrement: reward.pointsCost } },
-        select: { points: true },
-      });
-
-      const coupon = await tx.clientCoupon.create({
-        data: {
-          code,
-          idClient,
-          idReward,
-          status: CouponStatus.ACTIVE,
-          expiresAt,
-        },
-        include: { reward: true },
-      });
-
-      await tx.pointsTransaction.create({
-        data: {
-          idClient,
-          type: PointsTransactionType.SPEND,
-          points: reward.pointsCost,
-          balanceAfter: updated.points,
-          source: 'reward_redeem',
-          refId: coupon.idCoupon,
-        },
-      });
-
-      return coupon;
-    });
-
-    return toCouponResponse(result);
   }
 
   async awardPointsForCheckout(
@@ -241,5 +165,24 @@ export class FideliteService {
       orderBy: { pointsCost: 'asc' },
     });
     return rewards.map(toRewardResponse);
+  }
+
+  async getDiscountPreview(userId: string) {
+    const idClient = await this.ensureClient(userId);
+
+    const client = await this.prisma.client.findUnique({
+      where: { idClient },
+      select: { points: true },
+    });
+
+    if (!client) throw new NotFoundException('Client not found');
+
+    const discount = this.getDiscountFromPoints(client.points);
+
+    return {
+      points: client.points,
+      discountPercent: discount * 100,
+      tier: this.normalizePointsToTier(client.points),
+    };
   }
 }

@@ -252,7 +252,7 @@ export class PaniersService {
     });
 
     const total = items.reduce((sum, i) => sum + i.qte * i.prixUnitaire, 0);
-
+    
     const panier = await this.prisma.panier.update({
       where: { idPanier },
       data: { poidsTotale: total },
