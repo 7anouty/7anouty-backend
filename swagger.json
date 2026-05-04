@@ -4443,6 +4443,30 @@
         ]
       }
     },
+    "/iot/cv/result": {
+      "post": {
+        "operationId": "IotController_handleCvResult",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CvResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
     "/devices/events/walkout": {
       "post": {
         "operationId": "WalkoutController_handleWalkout",
@@ -5506,6 +5530,25 @@
           "detectedProductId",
           "actualBarcode",
           "idPanier",
+          "confidence"
+        ]
+      },
+      "CvResultDto": {
+        "type": "object",
+        "properties": {
+          "idPanier": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "idPanier",
+          "productId",
           "confidence"
         ]
       },

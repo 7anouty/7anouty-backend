@@ -2,8 +2,8 @@ import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import FormData from 'form-data';
 import { toCvDetectionResponse } from './mappers/cv-detection.mapper';
-
 
 @Injectable()
 export class AiClientService {
@@ -25,25 +25,35 @@ export class AiClientService {
   async detectProduct(imageBuffer: Buffer, cartId?: string) {
     try {
       const formData = new FormData();
-    //   const blob = new Blob([imageBuffer], { type: 'image/jpeg' });
-      formData.append('image', 'product.jpg');
+      formData.append('image', imageBuffer, {
+        filename: 'product.jpg',
+        contentType: 'image/jpeg',
+      });
 
       if (cartId) {
         formData.append('cart_id', cartId);
       }
 
-      this.logger.log(`Sending image to AI service: ${this.aiServiceUrl}/detect`);
-
-      const response = await firstValueFrom(
-        this.httpService.post(`${this.aiServiceUrl}/detect`, formData, {
-          timeout: this.timeout,
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        }),
+      this.logger.log(
+        `Sending image to AI service: ${this.aiServiceUrl}/detect`,
       );
 
-      this.logger.log(`AI service response: ${JSON.stringify(response.data)}`);
+      const response = await firstValueFrom(
+        this.httpService.post(
+          `${this.aiServiceUrl}/detect`,
+          formData,
+          {
+            timeout: this.timeout,
+            headers: {
+              ...formData.getHeaders(),
+            },
+          },
+        ),
+      );
+
+      this.logger.log(
+        `AI service response: ${JSON.stringify(response.data)}`,
+      );
 
       return toCvDetectionResponse(response.data);
     } catch (error: any) {
@@ -59,7 +69,9 @@ export class AiClientService {
       }
 
       if (error.code === 'ECONNREFUSED') {
-        throw new BadRequestException('AI service unavailable - please use barcode scanner');
+        throw new BadRequestException(
+          'AI service unavailable - please use barcode scanner',
+        );
       }
 
       throw new BadRequestException('Failed to detect product from image');
@@ -77,7 +89,7 @@ export class AiClientService {
       return response.data;
     } catch (error) {
       this.logger.error('AI service health check failed:', error);
-      return { status: 'unhealthy', error: error };
+      return { status: 'unhealthy' };
     }
   }
 }
