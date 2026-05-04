@@ -11,6 +11,7 @@ export class CvResultDto {
   @IsString()
   productId!: string;
 
+  
   @ApiProperty()
   @Type(() => Number)
   @IsNumber()

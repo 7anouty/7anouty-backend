@@ -283,7 +283,6 @@ export class IotController {
     const data = await this.iotService.getCartStatus(req.user.sub, idPanier);
     return sendResponse(res, HttpStatus.OK, true, data);
   }
-
   @Post('cv/scan')
   async scanProduct(@Body() dto: ScanProductDto) {
     return this.iotService.handleScan(dto);
