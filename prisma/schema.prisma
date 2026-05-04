@@ -171,6 +171,9 @@ model Produit {
   instock           Boolean          @default(true)
   quantite          Int              @default(0)
   poids             Float
+  proteins          Float            @default(0)
+  glucides          Float            @default(0)
+  lipides           Float            @default(0)
   rayon             Emplacement
   categorie         CategorieProduit
   evenement         EvenementProduit @default(NORMAL)
@@ -215,11 +218,14 @@ model Caddie {
 }
 
 model Panier {
-  idPanier     String   @id @default(cuid())
-  idClient     String
-  idCaddie     String?  @unique
-  poidsTotale  Float
-  dateCreation DateTime @default(now()) @db.Date
+  idPanier               String   @id @default(cuid())
+  idClient               String
+  idCaddie               String?  @unique
+  poidsTotale            Float
+  pointsUsedForDiscount  Int?     @default(0)
+  discountAppliedPercent Float?   @default(0)
+  finalPrice             Float?
+  dateCreation           DateTime @default(now()) @db.Date
 
   client         Client          @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
   caddie         Caddie?         @relation(fields: [idCaddie], references: [idCaddie], onDelete: SetNull)
@@ -245,14 +251,16 @@ model ProduitPanier {
 }
 
 model Recu {
-  idRecu          String   @id @default(cuid())
-  numRecu         String   @unique
-  idTransaction   String
-  dateR           DateTime @db.Date
-  heureR          DateTime @db.Time(0)
-  prix_total      Float
-  discountApplied Float?
-  originalTotal   Float?
+  idRecu                String   @id @default(cuid())
+  numRecu               String   @unique
+  idTransaction         String
+  dateR                 DateTime @db.Date
+  heureR                DateTime @db.Time(0)
+  prix_total            Float
+  discountApplied       Float?
+  originalTotal         Float?
+  pointsUsedForDiscount Int?     @default(0)
+  pointsEarned          Int?     @default(0)
 
   recuPaniers RecuPanier[]
 
@@ -276,6 +284,7 @@ model Offre {
   dateDebut     DateTime @db.Date
   dateFin       DateTime @db.Date
   tauxReduction Float?
+  ancienPrix    Float?
   prixPromo     Float?
   offreImg      String?
 

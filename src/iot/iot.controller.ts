@@ -26,11 +26,16 @@ import { GetLatestWeightDto } from './dto/get-latest-weight.dto';
 import { RecordWeightDto } from './dto/record-weight.dto';
 import { IotService } from './iot.service';
 import { SkipThrottle } from '@nestjs/throttler';
+import { ReportCvErrorDto } from './dto/report-cv-error.dto';
+import { AddProductCvDto } from './dto/add-product-cv.dto';
+
 
 @ApiTags('IoT')
 @Controller('iot')
 export class IotController {
-  constructor(private readonly iotService: IotService) {}
+  constructor(
+    private readonly iotService: IotService
+  ) {}
 
   @Post('auth/scan-qr')
   @ApiOperation({ summary: 'Authenticate customer via QR code scan (IoT)' })
@@ -141,4 +146,124 @@ export class IotController {
     );
     return sendResponse(res, HttpStatus.OK, true, data, 'Latest weight reading');
   }
+
+    @Post('cart/add-product-cv')
+  @ApiOperation({ summary: 'Add product to cart via CV detection (IoT)' })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      example: {
+        success: true,
+        message: 'Product added',
+        data: {
+          product: {
+            idProduit: 'cmprod123',
+            nomProduit: 'Lait Candia 1L',
+            prixP: 150,
+            imageP: 'https://...',
+            barcode: '3033710074617',
+          },
+          allergenAlert: {
+            hasAllergen: true,
+            allergens: ['lactose'],
+            message: '⚠️ ATTENTION: Ce produit contient LACTOSE',
+          },
+          cartTotal: 1500,
+          itemCount: 5,
+          weightAlert: {
+            expectedWeight: 1200,
+            actualWeight: 1250,
+            difference: 50,
+            isValid: true,
+          },
+          cvConfidence: 0.92,
+          detectionMethod: 'CAMERA',
+        },
+      },
+    },
+  })
+  async addProductCv(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: AddProductCvDto,
+    @Res() res: Response,
+  ) {
+    const data = await this.iotService.addProductCv(req.user.sub, dto);
+    return sendResponse(res, HttpStatus.OK, true, data, 'Product added');
+  }
+
+  @Post('cart/report-cv-error')
+  @ApiOperation({ summary: 'Report CV detection error for model improvement (IoT)' })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      example: {
+        success: true,
+        message: 'Error report received',
+        data: {
+          reportId: 'err_abc123',
+          status: 'QUEUED_FOR_RETRAINING',
+          detectedProduct: 'cmprod123',
+          actualProduct: {
+            idProduit: 'cmprod456',
+            nomProduit: 'Yaourt Danone',
+            barcode: '3033710099999',
+          },
+        },
+      },
+    },
+  })
+  async reportCvError(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: ReportCvErrorDto,
+    @Res() res: Response,
+  ) {
+    const data = await this.iotService.reportCvError(req.user.sub, dto);
+    return sendResponse(
+      res,
+      HttpStatus.OK,
+      true,
+      data,
+      'Error report received - model will be retrained',
+    );
+  }
+
+  @Get('cart/:idPanier/status')
+  @ApiOperation({ summary: 'Get current cart status for IoT display' })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      example: {
+        success: true,
+        message: 'Operation successful',
+        data: {
+          idPanier: 'cmpan123',
+          items: [
+            {
+              idProduit: 'cmprod123',
+              nomProduit: 'Lait Candia 1L',
+              qte: 2,
+              prixUnitaire: 150,
+              subtotal: 300,
+              imageP: 'https://...',
+            },
+          ],
+          itemCount: 5,
+          subtotal: 1500,
+          discounts: 0,
+          total: 1500,
+          expectedWeight: 1200,
+        },
+      },
+    },
+  })
+  async getCartStatus(
+    @Req() req: AuthenticatedRequest,
+    @Param('idPanier') idPanier: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.iotService.getCartStatus(req.user.sub, idPanier);
+    return sendResponse(res, HttpStatus.OK, true, data);
+  }
+
+
 }

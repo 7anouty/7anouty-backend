@@ -16,6 +16,8 @@ export function toUserResponse(user: {
     preferencesAlimentaires: any[];
     allergies: any[];
     vectorEmbeddingsC: number[];
+    solde:number;
+    points:number;
     _count?: {
       produitsPreferences?: number;
     };

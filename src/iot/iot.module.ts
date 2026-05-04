@@ -6,7 +6,6 @@ import { IotService } from './iot.service';
 import { WalkoutService } from './walkout/walkout.service';
 import { WalkoutController } from './walkout/walkout.controller';
 import { WalkoutGateway } from './walkout/walkout.gateway';
-
 @Module({
   imports: [
     PaymentsModule,

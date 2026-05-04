@@ -702,7 +702,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
           ? `${productOffer.offre.tauxReduction}%`
           : `${productOffer.offre.prixPromo ?? 0} DA`;
 
-      return `${productOffer.produit.nomProduit}: ${productOffer.offre.typeOffre} (${offerValue})`;
+      return `${productOffer.produit.nomProduit}: (${offerValue})`;
     });
 
     if (language === 'fr') {
@@ -1031,7 +1031,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
             activeProductOffers
               .map(
                 (productOffer) =>
-                  `- ${productOffer.produit.nomProduit} | ${productOffer.offre.typeOffre} | ` +
+                  `- ${productOffer.produit.nomProduit} | ` +
                   `${productOffer.offre.tauxReduction ?? productOffer.offre.prixPromo ?? ''}` +
                   `${productOffer.offre.tauxReduction ? '%' : ' DA'}`,
               )

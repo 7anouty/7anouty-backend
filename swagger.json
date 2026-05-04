@@ -1622,45 +1622,6 @@
         ]
       }
     },
-    "/paniers/{id}/checkout": {
-      "post": {
-        "operationId": "PaniersController_checkout",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CheckoutPanierDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Checkout panier -> generate recu",
-        "tags": [
-          "Paniers"
-        ]
-      }
-    },
     "/paniers/{id}/recu": {
       "get": {
         "operationId": "PaniersController_getRecuByPanier",
@@ -2278,20 +2239,6 @@
             }
           },
           {
-            "name": "type",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": "RECOMMENDATION",
-              "type": "string",
-              "enum": [
-                "SUCCES",
-                "FAIL",
-                "RECOMMENDATION"
-              ]
-            }
-          },
-          {
             "name": "page",
             "required": false,
             "in": "query",
@@ -2307,6 +2254,14 @@
             "schema": {
               "example": 10,
               "type": "number"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "RECOMMENDATION"
             }
           }
         ],
@@ -3802,93 +3757,22 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "My points + rewards summary",
-        "tags": [
-          "Fidelite"
-        ]
-      }
-    },
-    "/fidelite/rewards": {
-      "get": {
-        "operationId": "FideliteController_listRewards",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "List rewards for client",
-        "tags": [
-          "Fidelite"
-        ]
-      }
-    },
-    "/fidelite/rewards/{id}/redeem": {
-      "post": {
-        "operationId": "FideliteController_redeem",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltySummaryDto"
+                }
+              }
             }
           }
-        ],
-        "responses": {
-          "201": {
-            "description": ""
-          }
         },
         "security": [
           {
             "bearer": []
           }
         ],
-        "summary": "Redeem reward -> coupon",
-        "tags": [
-          "Fidelite"
-        ]
-      }
-    },
-    "/fidelite/coupons": {
-      "get": {
-        "operationId": "FideliteController_listCoupons",
-        "parameters": [
-          {
-            "name": "status",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "List my coupons",
+        "summary": "My points + discount tiers",
         "tags": [
           "Fidelite"
         ]
@@ -3908,117 +3792,44 @@
             "bearer": []
           }
         ],
-        "summary": "List my points history",
+        "summary": "List my points transaction history",
         "tags": [
           "Fidelite"
         ]
       }
     },
-    "/fidelite/admin/rewards": {
-      "get": {
-        "operationId": "FideliteController_listAdmin",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Fidelite"
-        ]
-      },
+    "/fidelite/apply-discount": {
       "post": {
-        "operationId": "FideliteController_create",
+        "operationId": "FideliteController_applyDiscount",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateRewardDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Fidelite"
-        ]
-      }
-    },
-    "/fidelite/admin/rewards/{id}": {
-      "patch": {
-        "operationId": "FideliteController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateRewardDto"
+                "$ref": "#/components/schemas/ApplyDiscountDto"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Fidelite"
-        ]
-      },
-      "delete": {
-        "operationId": "FideliteController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountResultDto"
+                }
+              }
             }
           }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
         },
         "security": [
           {
             "bearer": []
           }
         ],
+        "summary": "Apply points discount to cart",
         "tags": [
           "Fidelite"
         ]
@@ -4474,6 +4285,164 @@
         ]
       }
     },
+    "/iot/cart/add-product-cv": {
+      "post": {
+        "operationId": "IotController_addProductCv",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddProductCvDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Product added",
+                    "data": {
+                      "product": {
+                        "idProduit": "cmprod123",
+                        "nomProduit": "Lait Candia 1L",
+                        "prixP": 150,
+                        "imageP": "https://...",
+                        "barcode": "3033710074617"
+                      },
+                      "allergenAlert": {
+                        "hasAllergen": true,
+                        "allergens": [
+                          "lactose"
+                        ],
+                        "message": "⚠️ ATTENTION: Ce produit contient LACTOSE"
+                      },
+                      "cartTotal": 1500,
+                      "itemCount": 5,
+                      "weightAlert": {
+                        "expectedWeight": 1200,
+                        "actualWeight": 1250,
+                        "difference": 50,
+                        "isValid": true
+                      },
+                      "cvConfidence": 0.92,
+                      "detectionMethod": "CAMERA"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add product to cart via CV detection (IoT)",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/iot/cart/report-cv-error": {
+      "post": {
+        "operationId": "IotController_reportCvError",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCvErrorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Error report received",
+                    "data": {
+                      "reportId": "err_abc123",
+                      "status": "QUEUED_FOR_RETRAINING",
+                      "detectedProduct": "cmprod123",
+                      "actualProduct": {
+                        "idProduit": "cmprod456",
+                        "nomProduit": "Yaourt Danone",
+                        "barcode": "3033710099999"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report CV detection error for model improvement (IoT)",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/iot/cart/{idPanier}/status": {
+      "get": {
+        "operationId": "IotController_getCartStatus",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": {
+                      "idPanier": "cmpan123",
+                      "items": [
+                        {
+                          "idProduit": "cmprod123",
+                          "nomProduit": "Lait Candia 1L",
+                          "qte": 2,
+                          "prixUnitaire": 150,
+                          "subtotal": 300,
+                          "imageP": "https://..."
+                        }
+                      ],
+                      "itemCount": 5,
+                      "subtotal": 1500,
+                      "discounts": 0,
+                      "total": 1500,
+                      "expectedWeight": 1200
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get current cart status for IoT display",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
     "/devices/events/walkout": {
       "post": {
         "operationId": "WalkoutController_handleWalkout",
@@ -4811,6 +4780,10 @@
           "solde": {
             "type": "number",
             "example": 1000
+          },
+          "points": {
+            "type": "number",
+            "example": 200
           }
         }
       },
@@ -4994,15 +4967,6 @@
           }
         }
       },
-      "CheckoutPanierDto": {
-        "type": "object",
-        "properties": {
-          "idTransaction": {
-            "type": "string",
-            "example": "TX-20260326-0001"
-          }
-        }
-      },
       "SendRecuEmailDto": {
         "type": "object",
         "properties": {
@@ -5033,20 +4997,11 @@
           "prixPromo": {
             "type": "number",
             "example": 450
-          },
-          "typeOffre": {
-            "type": "string",
-            "enum": [
-              "PROMOTION",
-              "REDUCTION"
-            ],
-            "example": "PROMOTION"
           }
         },
         "required": [
           "dateDebut",
-          "dateFin",
-          "typeOffre"
+          "dateFin"
         ]
       },
       "UpdateOffreDto": {
@@ -5067,14 +5022,6 @@
           "prixPromo": {
             "type": "number",
             "example": 420
-          },
-          "typeOffre": {
-            "type": "string",
-            "enum": [
-              "PROMOTION",
-              "REDUCTION"
-            ],
-            "example": "REDUCTION"
           }
         }
       },
@@ -5111,15 +5058,6 @@
             "type": "string",
             "example": "Merci d’avoir rejoint 7anouty."
           },
-          "type": {
-            "type": "string",
-            "enum": [
-              "SUCCES",
-              "FAIL",
-              "RECOMMENDATION"
-            ],
-            "example": "RECOMMENDATION"
-          },
           "dateNotif": {
             "format": "date-time",
             "type": "string",
@@ -5137,8 +5075,7 @@
         "required": [
           "idClient",
           "titre",
-          "contenu",
-          "type"
+          "contenu"
         ]
       },
       "UpdateNotificationDto": {
@@ -5151,15 +5088,6 @@
           "contenu": {
             "type": "string",
             "example": "Nouvelle promo disponible."
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "SUCCES",
-              "FAIL",
-              "RECOMMENDATION"
-            ],
-            "example": "SUCCES"
           },
           "dateNotif": {
             "format": "date-time",
@@ -5308,86 +5236,111 @@
           "productIds"
         ]
       },
-      "CreateRewardDto": {
+      "LoyaltySummaryDto": {
         "type": "object",
         "properties": {
-          "titre": {
-            "type": "string",
-            "example": "Bronze 10% de reduction"
-          },
-          "description": {
-            "type": "string",
-            "example": "Valable sur le panier total."
-          },
-          "pointsCost": {
+          "totalPoints": {
             "type": "number",
-            "example": 2000
+            "example": 10000
           },
-          "discountPercent": {
+          "currentDiscount": {
             "type": "number",
-            "example": 10,
-            "description": "Discount percentage"
+            "example": 5,
+            "description": "Current discount percentage available"
           },
-          "isActive": {
-            "type": "boolean",
-            "example": true
+          "nextTierPoints": {
+            "type": "object",
+            "example": 20000,
+            "nullable": true
           },
-          "validFrom": {
-            "type": "string",
-            "example": "2026-04-01"
+          "pointsNeeded": {
+            "type": "object",
+            "example": 10000,
+            "nullable": true
           },
-          "validTo": {
-            "type": "string",
-            "example": "2026-04-30"
-          },
-          "expiresInDays": {
-            "type": "number",
-            "example": 30
+          "discountTiers": {
+            "example": [
+              {
+                "points": 10000,
+                "discount": 5
+              },
+              {
+                "points": 20000,
+                "discount": 10
+              },
+              {
+                "points": 30000,
+                "discount": 15
+              },
+              {
+                "points": 40000,
+                "discount": 20
+              },
+              {
+                "points": 50000,
+                "discount": 25
+              },
+              {
+                "points": 60000,
+                "discount": 30
+              }
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
-          "titre",
-          "pointsCost",
-          "discountPercent"
+          "totalPoints",
+          "currentDiscount",
+          "nextTierPoints",
+          "pointsNeeded",
+          "discountTiers"
         ]
       },
-      "UpdateRewardDto": {
+      "ApplyDiscountDto": {
         "type": "object",
         "properties": {
-          "titre": {
-            "type": "string",
-            "example": "Bronze 10% de reduction"
-          },
-          "description": {
-            "type": "string",
-            "example": "Valable sur le panier total."
-          },
-          "pointsCost": {
+          "pointsToUse": {
             "type": "number",
-            "example": 2000
+            "example": 10000
+          },
+          "idPanier": {
+            "type": "string",
+            "example": "cmpan123",
+            "description": "Panier ID"
+          }
+        },
+        "required": [
+          "pointsToUse",
+          "idPanier"
+        ]
+      },
+      "DiscountResultDto": {
+        "type": "object",
+        "properties": {
+          "pointsSpent": {
+            "type": "number",
+            "example": 10000,
+            "description": "Points that were spent"
           },
           "discountPercent": {
             "type": "number",
-            "example": 10,
-            "description": "Discount percentage"
+            "example": 5,
+            "description": "Discount percentage applied"
           },
-          "isActive": {
-            "type": "boolean",
-            "example": true
-          },
-          "validFrom": {
-            "type": "string",
-            "example": "2026-04-01"
-          },
-          "validTo": {
-            "type": "string",
-            "example": "2026-04-30"
-          },
-          "expiresInDays": {
+          "remainingPoints": {
             "type": "number",
-            "example": 30
+            "example": 0,
+            "description": "Remaining points after deduction"
           }
-        }
+        },
+        "required": [
+          "pointsSpent",
+          "discountPercent",
+          "remainingPoints"
+        ]
       },
       "SendChatDto": {
         "type": "object",
@@ -5469,6 +5422,91 @@
         "required": [
           "idCaddie",
           "weight"
+        ]
+      },
+      "AddProductCvDto": {
+        "type": "object",
+        "properties": {
+          "idProduit": {
+            "type": "string",
+            "example": "cmprod12345",
+            "description": "Product ID detected by CV"
+          },
+          "idPanier": {
+            "type": "string",
+            "example": "cmpan123",
+            "description": "Panier ID"
+          },
+          "qte": {
+            "type": "number",
+            "example": 1,
+            "description": "Quantity to add"
+          },
+          "confidence": {
+            "type": "number",
+            "example": 0.92,
+            "description": "CV detection confidence (0-1)"
+          },
+          "detectionMethod": {
+            "type": "string",
+            "enum": [
+              "CAMERA",
+              "BARCODE"
+            ],
+            "example": "CAMERA"
+          },
+          "currentWeight": {
+            "type": "number",
+            "example": 1250.5,
+            "description": "Current cart weight in grams"
+          }
+        },
+        "required": [
+          "idProduit",
+          "idPanier",
+          "qte",
+          "confidence",
+          "detectionMethod"
+        ]
+      },
+      "ReportCvErrorDto": {
+        "type": "object",
+        "properties": {
+          "detectedProductId": {
+            "type": "string",
+            "example": "cmprod12345",
+            "description": "Product ID that CV detected (wrong)"
+          },
+          "actualBarcode": {
+            "type": "string",
+            "example": "3033710099999",
+            "description": "Actual barcode scanned by user"
+          },
+          "actualProductId": {
+            "type": "string",
+            "example": "cmprod67890",
+            "description": "Actual product ID"
+          },
+          "idPanier": {
+            "type": "string",
+            "example": "cmpan123",
+            "description": "Panier ID"
+          },
+          "confidence": {
+            "type": "number",
+            "example": 0.92,
+            "description": "CV confidence when it made the mistake"
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-05-02T10:30:00Z"
+          }
+        },
+        "required": [
+          "detectedProductId",
+          "actualBarcode",
+          "idPanier",
+          "confidence"
         ]
       },
       "WalkoutEventDto": {

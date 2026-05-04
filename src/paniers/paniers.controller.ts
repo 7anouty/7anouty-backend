@@ -189,22 +189,6 @@ export class PaniersController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Item removed');
   }
 
-  @Post(':id/checkout')
-  @ApiOperation({ summary: 'Checkout panier -> generate recu' })
-  async checkout(
-    @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Body() dto: CheckoutPanierDto,
-    @Res() res: Response,
-  ) {
-    const data = await this.paniersService.checkoutPanier(
-      req.user.sub,
-      id,
-      dto,
-    );
-    return sendResponse(res, HttpStatus.OK, true, data, 'Checkout successful');
-  }
-
   @Get(':id/recu')
   @ApiOperation({ summary: 'Get recu linked to panier' })
   async getRecuByPanier(

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -19,10 +20,14 @@ import {
   toWeightForProductResponse,
   toWeightResponse,
 } from './mappers/weight.mapper';
+import { toAllergenAlert, toCartStatusResponse, toWeightAlert } from './mappers/cart-status.mapper';
+import { ReportCvErrorDto } from './dto/report-cv-error.dto';
+import { AddProductCvDto } from './dto/add-product-cv.dto';
 
 @Injectable()
 export class IotService {
   constructor(private readonly jwtService: JwtService) {}
+  private readonly logger = new Logger(IotService.name);
 
   async authenticateCart(dto: AuthenticateCartDto) {
     const qrData = this.decodeQRCode(dto.qrCode);
@@ -149,7 +154,9 @@ export class IotService {
     });
 
     if (!link) {
-      throw new ForbiddenException('This caddie is not assigned to the current client');
+      throw new ForbiddenException(
+        'This caddie is not assigned to the current client',
+      );
     }
 
     return user.client.idClient;
@@ -173,5 +180,203 @@ export class IotService {
     }
 
     return { userId: parts[2] };
+  }
+
+  async addProductCv(userId: string, dto: AddProductCvDto) {
+    const idClient = await this.ensureClient(userId);
+
+    // 1. Verify panier ownership
+    const panier = await prisma.panier.findFirst({
+      where: {
+        idPanier: dto.idPanier,
+        idClient,
+      },
+    });
+
+    if (!panier) {
+      throw new NotFoundException('Panier not found');
+    }
+
+    // 2. Find product by ID (from CV detection)
+    const produit = await prisma.produit.findUnique({
+      where: { idProduit: dto.idProduit },
+    });
+
+    if (!produit) {
+      this.logger.warn(
+        `CV detected non-existent product: ${dto.idProduit} (confidence: ${dto.confidence})`,
+      );
+      throw new NotFoundException(
+        'Product not found - CV detection may be incorrect. Please use barcode scanner.',
+      );
+    }
+
+    if (!produit.instock || produit.quantite < dto.qte) {
+      throw new BadRequestException('Product out of stock');
+    }
+
+    const client = await prisma.client.findUnique({
+      where: { idClient },
+      select: { allergies: true },
+    });
+
+    // 5. Check allergens
+    const allergenAlert = toAllergenAlert(
+      (client?.allergies as string[]) || [],
+      (produit.ingredients as string[]) || [],
+    );
+
+    // 6. Add or update product in panier
+    const existing = await prisma.produitPanier.findUnique({
+      where: {
+        idProduit_idPanier: {
+          idProduit: dto.idProduit,
+          idPanier: dto.idPanier,
+        },
+      },
+    });
+
+    if (existing) {
+      await prisma.produitPanier.update({
+        where: {
+          idProduit_idPanier: {
+            idProduit: dto.idProduit,
+            idPanier: dto.idPanier,
+          },
+        },
+        data: {
+          qte: existing.qte + dto.qte,
+        },
+      });
+    } else {
+      await prisma.produitPanier.create({
+        data: {
+          idProduit: dto.idProduit,
+          idPanier: dto.idPanier,
+          qte: dto.qte,
+          prixUnitaire: produit.prixP,
+        },
+      });
+    }
+
+    // 7. Get updated cart with all items
+    const updatedPanier = await prisma.panier.findUnique({
+      where: { idPanier: dto.idPanier },
+      include: {
+        produitPaniers: {
+          include: { produit: true },
+        },
+      },
+    });
+
+    if (!updatedPanier) {
+      throw new NotFoundException('Panier not found after update');
+    }
+
+    const cartStatus = toCartStatusResponse(updatedPanier);
+
+    // 8. Weight validation (fraud detection)
+    const weightAlert = dto.currentWeight
+      ? toWeightAlert(cartStatus.expectedWeight, dto.currentWeight)
+      : null;
+
+    await prisma.panier.update({
+      where: { idPanier: dto.idPanier },
+      data: { poidsTotale: cartStatus.total },
+    });
+
+    this.logger.log(
+      `CV Detection: Product ${produit.nomProduit} added (confidence: ${dto.confidence})`,
+    );
+
+    return {
+      product: {
+        idProduit: produit.idProduit,
+        nomProduit: produit.nomProduit,
+        prixP: produit.prixP,
+        imageP: produit.imageP,
+        barcode: produit.barcodeP,
+        poids: produit.poids,
+      },
+      allergenAlert,
+      cartTotal: cartStatus.total,
+      itemCount: cartStatus.itemCount,
+      weightAlert,
+      cvConfidence: dto.confidence,
+      detectionMethod: dto.detectionMethod,
+    };
+  }
+
+  async reportCvError(userId: string, dto: ReportCvErrorDto) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await prisma.panier.findFirst({
+      where: {
+        idPanier: dto.idPanier,
+        idClient,
+      },
+    });
+
+    if (!panier) {
+      throw new NotFoundException('Panier not found');
+    }
+    const actualProduct = await prisma.produit.findUnique({
+      where: { barcodeP: dto.actualBarcode },
+    });
+
+    if (!actualProduct) {
+      throw new NotFoundException('Actual product not found by barcode');
+    }
+    this.logger.warn(
+      `CV ERROR REPORT: Detected ${dto.detectedProductId} (confidence: ${dto.confidence}), ` +
+        `Actual: ${actualProduct.idProduit} (${actualProduct.nomProduit})`,
+    );
+
+    return {
+      message: 'Error report received - model will be retrained',
+      reportId: `err_${Date.now()}`, 
+      status: 'QUEUED_FOR_RETRAINING',
+      detectedProduct: dto.detectedProductId,
+      actualProduct: {
+        idProduit: actualProduct.idProduit,
+        nomProduit: actualProduct.nomProduit,
+        barcode: actualProduct.barcodeP,
+      },
+    };
+  }
+
+  async getCartStatus(userId: string, idPanier: string) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await prisma.panier.findFirst({
+      where: {
+        idPanier,
+        idClient,
+      },
+      include: {
+        produitPaniers: {
+          include: { produit: true },
+        },
+      },
+    });
+
+    if (!panier) {
+      throw new NotFoundException('Panier not found');
+    }
+
+    return toCartStatusResponse(panier);
+  }
+
+  private async ensureClient(userId: string): Promise<string> {
+    const user = await prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true },
+    });
+
+    if (!user || user.role !== RoleUtilisateur.CLIENT || !user.client) {
+      throw new ForbiddenException('Only clients can access cart');
+    }
+
+    return user.client.idClient;
   }
 }

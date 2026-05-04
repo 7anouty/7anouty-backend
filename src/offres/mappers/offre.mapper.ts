@@ -1,4 +1,4 @@
-import { Prisma, TypeOffre } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { CreateOffreDto } from '../dto/create-offre.dto';
 import { UpdateOffreDto } from '../dto/update-offre.dto';
 import { OffreResponseDto } from '../dto/offre-response.dto';
@@ -9,7 +9,6 @@ export function toOffreResponse(o: {
   dateFin: Date;
   tauxReduction: number | null;
   prixPromo: number | null;
-  typeOffre: TypeOffre;
 }): OffreResponseDto {
   return {
     idOffre: o.idOffre,
@@ -17,7 +16,6 @@ export function toOffreResponse(o: {
     dateFin: o.dateFin,
     tauxReduction: o.tauxReduction,
     prixPromo: o.prixPromo,
-    typeOffre: o.typeOffre,
   };
 }
 
@@ -31,7 +29,6 @@ export function toCreateOffreData(
     dateFin,
     tauxReduction: dto.tauxReduction ?? null,
     prixPromo: dto.prixPromo ?? null,
-    typeOffre: dto.typeOffre,
   };
 }
 
@@ -45,6 +42,5 @@ export function toUpdateOffreData(
     dateFin: dateFin ?? undefined,
     tauxReduction: dto.tauxReduction,
     prixPromo: dto.prixPromo,
-    typeOffre: dto.typeOffre,
   };
 }
