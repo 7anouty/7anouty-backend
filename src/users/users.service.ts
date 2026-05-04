@@ -240,7 +240,20 @@ export class UsersService {
       });
     }
 
-    return toUserResponse(user);
+    const refreshed = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: {
+        client: true,
+        employe: true,
+        gerant: true,
+      },
+    });
+
+    if (!refreshed) {
+      throw new NotFoundException('User not found after update');
+    }
+
+    return toUserResponse(refreshed);
   }
 
   async getManagedUserById(gerantUserId: string, targetUserId: string) {
@@ -293,7 +306,8 @@ export class UsersService {
       refreshed.role === RoleUtilisateur.CLIENT &&
       (dto.allergies !== undefined ||
         dto.preferencesAlimentaires !== undefined ||
-        dto.solde !== undefined || dto.points !== undefined)
+        dto.solde !== undefined ||
+        dto.points !== undefined)
     ) {
       await this.prisma.client.update({
         where: { idUtilisateur: targetUserId },
@@ -307,7 +321,7 @@ export class UsersService {
               ? { set: dto.preferencesAlimentaires ?? [] }
               : undefined,
           solde: dto.solde,
-          points:dto.points
+          points: dto.points,
         },
       });
     }

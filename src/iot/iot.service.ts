@@ -37,7 +37,7 @@ export class IotService {
   constructor(
     private readonly jwtService: JwtService,
     private readonly walkoutGateway: WalkoutGateway,
-    private readonly aiClient: AiClientService
+    private readonly aiClient: AiClientService,
   ) {}
   private readonly logger = new Logger(IotService.name);
 
@@ -104,7 +104,15 @@ export class IotService {
         isStable: dto.isStable ?? true,
       },
     });
-
+    this.walkoutGateway.server
+      .to(this.getRoom(dto.idCaddie))
+      .emit('weight:update', {
+        idCaddie: dto.idCaddie,
+        weightKg,
+        weightGrams: weightKg * 1000,
+        isStable: dto.isStable ?? true,
+        capturedAt: reading.capturedAt,
+      });
     return toWeightResponse(reading);
   }
 
@@ -427,5 +435,9 @@ export class IotService {
 
       return { success: false };
     }
+  }
+
+  private getRoom(idCaddie: string) {
+    return `walkout:${idCaddie}`;
   }
 }
