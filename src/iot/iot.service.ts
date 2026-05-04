@@ -20,13 +20,25 @@ import {
   toWeightForProductResponse,
   toWeightResponse,
 } from './mappers/weight.mapper';
-import { toAllergenAlert, toCartStatusResponse, toWeightAlert } from './mappers/cart-status.mapper';
+import {
+  toAllergenAlert,
+  toCartStatusResponse,
+  toWeightAlert,
+} from './mappers/cart-status.mapper';
 import { ReportCvErrorDto } from './dto/report-cv-error.dto';
-import { AddProductCvDto } from './dto/add-product-cv.dto';
+import { AddProductCvDto, DetectionMethod } from './dto/add-product-cv.dto';
+import { CvResultDto } from './dto/cv-result.dto';
+import { WalkoutGateway } from './walkout/walkout.gateway';
+import { ScanProductDto } from './dto/scan-product.dto';
+import { AiClientService } from './ai-client.service';
 
 @Injectable()
 export class IotService {
-  constructor(private readonly jwtService: JwtService) {}
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly walkoutGateway: WalkoutGateway,
+    private readonly aiClient: AiClientService
+  ) {}
   private readonly logger = new Logger(IotService.name);
 
   async authenticateCart(dto: AuthenticateCartDto) {
@@ -334,7 +346,7 @@ export class IotService {
 
     return {
       message: 'Error report received - model will be retrained',
-      reportId: `err_${Date.now()}`, 
+      reportId: `err_${Date.now()}`,
       status: 'QUEUED_FOR_RETRAINING',
       detectedProduct: dto.detectedProductId,
       actualProduct: {
@@ -378,5 +390,42 @@ export class IotService {
     }
 
     return user.client.idClient;
+  }
+
+  async handleScan(dto: ScanProductDto) {
+    await this.aiClient.detectProduct(
+      Buffer.from(dto.image, 'base64'),
+      dto.idPanier,
+    );
+    return {
+      success: true,
+      message: 'Image sent for processing',
+    };
+  }
+
+  async handleCvResult(dto: CvResultDto) {
+    try {
+      const result = await this.addProductCv('SYSTEM', {
+        idPanier: dto.idPanier,
+        idProduit: dto.productId,
+        qte: 1,
+        confidence: dto.confidence,
+        detectionMethod: DetectionMethod.CAMERA,
+      });
+
+      this.walkoutGateway.emitProductDetected(dto.idPanier, {
+        success: true,
+        data: result,
+      });
+
+      return { success: true };
+    } catch (error) {
+      this.walkoutGateway.emitProductDetected(dto.idPanier, {
+        success: false,
+        message: error,
+      });
+
+      return { success: false };
+    }
   }
 }

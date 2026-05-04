@@ -28,14 +28,13 @@ import { IotService } from './iot.service';
 import { SkipThrottle } from '@nestjs/throttler';
 import { ReportCvErrorDto } from './dto/report-cv-error.dto';
 import { AddProductCvDto } from './dto/add-product-cv.dto';
-
+import { CvResultDto } from './dto/cv-result.dto';
+import { ScanProductDto } from './dto/scan-product.dto';
 
 @ApiTags('IoT')
 @Controller('iot')
 export class IotController {
-  constructor(
-    private readonly iotService: IotService
-  ) {}
+  constructor(private readonly iotService: IotService) {}
 
   @Post('auth/scan-qr')
   @ApiOperation({ summary: 'Authenticate customer via QR code scan (IoT)' })
@@ -61,7 +60,13 @@ export class IotController {
     @Res() res: Response,
   ) {
     const data = await this.iotService.authenticateCart(dto);
-    return sendResponse(res, HttpStatus.OK, true, data, 'Customer authenticated');
+    return sendResponse(
+      res,
+      HttpStatus.OK,
+      true,
+      data,
+      'Customer authenticated',
+    );
   }
 
   @SkipThrottle()
@@ -100,7 +105,13 @@ export class IotController {
   })
   async recordWeight(@Body() dto: RecordWeightDto, @Res() res: Response) {
     const data = await this.iotService.recordWeight(dto);
-    return sendResponse(res, HttpStatus.CREATED, true, data, 'Weight reading received');
+    return sendResponse(
+      res,
+      HttpStatus.CREATED,
+      true,
+      data,
+      'Weight reading received',
+    );
   }
 
   @SkipThrottle()
@@ -144,10 +155,16 @@ export class IotController {
       idCaddie,
       query,
     );
-    return sendResponse(res, HttpStatus.OK, true, data, 'Latest weight reading');
+    return sendResponse(
+      res,
+      HttpStatus.OK,
+      true,
+      data,
+      'Latest weight reading',
+    );
   }
 
-    @Post('cart/add-product-cv')
+  @Post('cart/add-product-cv')
   @ApiOperation({ summary: 'Add product to cart via CV detection (IoT)' })
   @ApiResponse({
     status: 200,
@@ -192,7 +209,9 @@ export class IotController {
   }
 
   @Post('cart/report-cv-error')
-  @ApiOperation({ summary: 'Report CV detection error for model improvement (IoT)' })
+  @ApiOperation({
+    summary: 'Report CV detection error for model improvement (IoT)',
+  })
   @ApiResponse({
     status: 200,
     schema: {
@@ -265,5 +284,13 @@ export class IotController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  @Post('cv/scan')
+  async scanProduct(@Body() dto: ScanProductDto) {
+    return this.iotService.handleScan(dto);
+  }
 
+  @Post('cv/result')
+  async handleCvResult(@Body() dto: CvResultDto) {
+    return this.iotService.handleCvResult(dto);
+  }
 }
