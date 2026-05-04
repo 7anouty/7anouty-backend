@@ -156,7 +156,6 @@ export class RecusService {
         {
           filename,
           content: buffer,
-          contentType: 'application/pdf',
         },
       ],
     });
