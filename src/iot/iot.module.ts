@@ -6,16 +6,20 @@ import { IotService } from './iot.service';
 import { WalkoutService } from './walkout/walkout.service';
 import { WalkoutController } from './walkout/walkout.controller';
 import { WalkoutGateway } from './walkout/walkout.gateway';
-
+import { AiClientService } from './ai-client.service';
+import { HttpModule } from '@nestjs/axios';
+import { ConfigModule } from '@nestjs/config';
 @Module({
   imports: [
     PaymentsModule,
+    ConfigModule,
+    HttpModule,
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'jwtSecretKeyyy',
       signOptions: { expiresIn: '1h' },
     }),
   ],
   controllers: [IotController, WalkoutController],
-  providers: [IotService, WalkoutService, WalkoutGateway],
+  providers: [IotService, WalkoutService, WalkoutGateway, AiClientService],
 })
 export class IotModule {}

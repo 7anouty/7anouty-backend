@@ -13,6 +13,7 @@ export class UserClientResponseDto {
   hasPreferencesAlimentaires!: boolean;
   hasAllergies!: boolean;
   hasProduitsPreferences!: boolean;
+  points!:number;
 }
 
 export class UserGerantResponseDto {

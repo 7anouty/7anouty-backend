@@ -90,6 +90,10 @@ export class WalkoutGateway implements OnGatewayConnection {
     });
   }
 
+    emitProductDetected(idCaddie: string, payload: any) {
+    this.server.to(idCaddie).emit('cv:result', payload);
+    }
+
   private extractPayload(client: Socket): JwtPayload {
     const rawToken =
       (client.handshake.auth?.token as string | undefined) ??

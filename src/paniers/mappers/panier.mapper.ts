@@ -1,18 +1,17 @@
 import { PanierResponseDto } from '../dto/panier-response.dto';
 
-export function toPanierResponse(p: {
-  idPanier: string;
-  idCaddie?: string | null;
-  poidsTotale: number;
-  dateCreation: Date;
-  _count?: { produitPaniers: number };
-}): PanierResponseDto {
-  const count = p._count?.produitPaniers ?? 0;
+export function toPanierResponse(panier: any): PanierResponseDto {
   return {
-    idPanier: p.idPanier,
-    idCaddie: p.idCaddie ?? null,
-    poidsTotale: p.poidsTotale,
-    dateCreation: p.dateCreation,
-    isPanier: count > 0,
+    idPanier: panier.idPanier,
+    idCaddie: panier.idCaddie,
+
+    poidsTotale: panier.poidsTotale,
+
+    finalPrice: panier.finalPrice ?? panier.poidsTotale,
+    discountAppliedPercent: panier.discountAppliedPercent ?? 0,
+    pointsUsedForDiscount: panier.pointsUsedForDiscount ?? 0,
+
+    dateCreation: panier.dateCreation,
+    isPanier: true,
   };
 }
