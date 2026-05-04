@@ -4443,6 +4443,30 @@
         ]
       }
     },
+    "/iot/cv/scan": {
+      "post": {
+        "operationId": "IotController_scanProduct",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
     "/iot/cv/result": {
       "post": {
         "operationId": "IotController_handleCvResult",
@@ -5531,6 +5555,23 @@
           "actualBarcode",
           "idPanier",
           "confidence"
+        ]
+      },
+      "ScanProductDto": {
+        "type": "object",
+        "properties": {
+          "idPanier": {
+            "type": "string",
+            "example": "cmpan123"
+          },
+          "image": {
+            "type": "string",
+            "example": "base64-image-string"
+          }
+        },
+        "required": [
+          "idPanier",
+          "image"
         ]
       },
       "CvResultDto": {
