@@ -1,4 +1,3 @@
-import { TypeOffre } from '@prisma/client';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
@@ -33,8 +32,4 @@ export class UpdateOffreDto {
   @Min(0)
   prixPromo?: number;
 
-  @ApiPropertyOptional({ enum: TypeOffre, example: 'REDUCTION' })
-  @IsOptional()
-  @IsEnum(TypeOffre)
-  typeOffre?: TypeOffre;
 }

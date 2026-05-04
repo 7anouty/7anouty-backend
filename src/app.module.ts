@@ -18,6 +18,7 @@ import { ChatModule } from './chat/chat.module';
 import { PaymentsModule } from './payments/payments.module';
 import { IotModule } from './iot/iot.module';
 
+
 @Module({
   imports: [
     AuthModule,
@@ -39,7 +40,7 @@ import { IotModule } from './iot/iot.module';
     FideliteModule,
     ChatModule,
     PaymentsModule,
-    IotModule,
+    IotModule
   ],
   controllers: [AppController],
   providers: [

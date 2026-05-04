@@ -1,6 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { TypeOffre } from '@prisma/client';
-
 export class OffreResponseDto {
   @ApiProperty({ example: 'cmoffre123' })
   idOffre!: string;
@@ -16,7 +14,4 @@ export class OffreResponseDto {
 
   @ApiProperty({ example: 450, nullable: true })
   prixPromo!: number | null;
-
-  @ApiProperty({ enum: TypeOffre, example: 'PROMOTION' })
-  typeOffre!: TypeOffre;
 }

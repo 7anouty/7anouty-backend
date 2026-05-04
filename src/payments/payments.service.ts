@@ -12,6 +12,7 @@ import * as crypto from 'crypto';
 import { prisma } from '../prisma.client';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { toOrderResponse } from './mappers/order.mapper';
+import { FideliteService } from '../fidelite/fidelite.service';
 
 @Injectable()
 export class PaymentsService {
@@ -19,7 +20,10 @@ export class PaymentsService {
   private readonly prisma = prisma;
   private readonly chargily?: ChargilyClient;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    private readonly fideliteService: FideliteService,
+  ) {
     const apiKey = this.config.get<string>('CHARGILY_SECRET_KEY');
 
     if (apiKey) {
@@ -64,13 +68,14 @@ export class PaymentsService {
       throw new BadRequestException('Panier already paid');
     }
 
-    const rawTotal = this.computePanierTotal(panier.produitPaniers);
-
-    if (!Number.isInteger(rawTotal)) {
+    const rawTotal = panier.finalPrice ?? panier.poidsTotale;
+    if (!panier.finalPrice && panier.discountAppliedPercent) {
       throw new BadRequestException(
-        'Chargily requires an integer DZD amount. Normalize panier totals before checkout.',
+        'Panier discount not computed properly before payment',
       );
     }
+
+    const amount = Math.floor(rawTotal);
 
     const existingOrder = await this.prisma.order.findUnique({
       where: { idPanier: dto.idPanier },
@@ -84,7 +89,7 @@ export class PaymentsService {
       ? await this.prisma.order.update({
           where: { idOrder: existingOrder.idOrder },
           data: {
-            montant: rawTotal,
+            montant: amount,
             statut: StatutOrder.EN_ATTENTE_PAIEMENT,
           },
         })
@@ -92,7 +97,7 @@ export class PaymentsService {
           data: {
             idClient,
             idPanier: dto.idPanier,
-            montant: rawTotal,
+            montant: amount,
           },
         });
 
@@ -100,7 +105,7 @@ export class PaymentsService {
 
     try {
       const checkout = await this.getChargilyClient().createCheckout({
-        amount: rawTotal,
+        amount: amount,
         currency: 'dzd',
         success_url: `${apiUrl}/payments/return/success?order_id=${order.idOrder}`,
         failure_url: `${apiUrl}/payments/return/failure?order_id=${order.idOrder}`,
@@ -126,7 +131,7 @@ export class PaymentsService {
         orderId: order.idOrder,
         checkoutUrl: checkout.checkout_url,
         checkoutId: checkout.id,
-        montant: rawTotal,
+        montant: amount,
         message: 'Open checkoutUrl in your browser to complete payment',
       };
     } catch (error: any) {
@@ -140,7 +145,7 @@ export class PaymentsService {
   }
 
   async processWalkoutWithWallet(idCaddie: string) {
-    return this.prisma.$transaction(async (tx) => {
+    const txResult = await this.prisma.$transaction(async (tx) => {
       const panier = await tx.panier.findFirst({
         where: { idCaddie },
         include: {
@@ -167,7 +172,14 @@ export class PaymentsService {
         throw new BadRequestException('Panier already paid');
       }
 
-      const total = this.computePanierTotal(panier.produitPaniers);
+      const subtotal = this.computePanierTotal(panier.produitPaniers);
+      const total = panier.finalPrice ?? subtotal;
+
+      if (!panier.finalPrice && panier.discountAppliedPercent) {
+        throw new BadRequestException(
+          'Discount was applied but final price is missing',
+        );
+      }
 
       if (panier.client.solde < total) {
         throw new BadRequestException('Insufficient wallet balance');
@@ -192,21 +204,43 @@ export class PaymentsService {
         idTransaction: this.buildTransactionRef('WALKOUT', order.idOrder),
         clearCheckoutFields: true,
       });
-
       return {
-        success: true,
-        message: 'Walkout payment processed',
-        data: {
-          orderId: finalized.order.idOrder,
-          idPanier: panier.idPanier,
-          idRecu: finalized.recuId,
-          total: finalized.order.montant,
-          remainingSolde: updatedClient.solde,
-          recuUrl: `/recus/panier/${panier.idPanier}`,
-          recuEmailUrl: `/recus/panier/${panier.idPanier}/email`,
-        },
+        panierId: panier.idPanier,
+        clientId: panier.idClient,
+        total,
+        finalized,
+        updatedClient,
+        pointsUsed: panier.pointsUsedForDiscount ?? 0,
+        discountApplied: panier.discountAppliedPercent ?? 0,
       };
     });
+
+    const pointsEarned = Math.max(0, Math.floor(txResult.total));
+
+    if (pointsEarned > 0) {
+      await this.fideliteService.awardPointsForCheckout(
+        txResult.clientId,
+        txResult.total,
+        txResult.panierId,
+      );
+    }
+
+    return {
+      success: true,
+      message: 'Walkout payment processed',
+      data: {
+        orderId: txResult.finalized.order.idOrder,
+        idPanier: txResult.panierId,
+        idRecu: txResult.finalized.recuId,
+        total: txResult.finalized.order.montant,
+        remainingSolde: txResult.updatedClient.solde,
+        recuUrl: `/recus/panier/${txResult.panierId}`,
+        recuEmailUrl: `/recus/panier/${txResult.panierId}/email`,
+        pointsEarned,
+        pointsUsed: txResult.pointsUsed,
+        discountApplied: txResult.discountApplied,
+      },
+    };
   }
 
   verifyWebhookSignature(rawBody: string, signature: string): boolean {
@@ -258,14 +292,17 @@ export class PaymentsService {
     try {
       await this.prisma.$transaction(async (tx) => {
         await this.finalizePaidOrder(tx, orderId, {
-          idTransaction: externalRef || this.buildTransactionRef('CHARGILY', orderId),
+          idTransaction:
+            externalRef || this.buildTransactionRef('CHARGILY', orderId),
           chargilyPaymentId: externalRef || null,
         });
       });
 
       this.logger.log(`Order ${orderId} fully processed as PAYE`);
     } catch (err: any) {
-      this.logger.error(`handlePaid failed for order ${orderId}: ${err.message}`);
+      this.logger.error(
+        `handlePaid failed for order ${orderId}: ${err.message}`,
+      );
     }
   }
 
@@ -360,7 +397,9 @@ export class PaymentsService {
     return user.client.idClient;
   }
 
-  private computePanierTotal(items: Array<{ qte: number; prixUnitaire: number }>) {
+  private computePanierTotal(
+    items: Array<{ qte: number; prixUnitaire: number }>,
+  ) {
     const total = items.reduce(
       (sum, item) => sum + item.qte * item.prixUnitaire,
       0,
@@ -431,6 +470,8 @@ export class PaymentsService {
     if (!order) {
       throw new NotFoundException('Order not found');
     }
+    const panier = order.panier;
+    const finalPrice = panier.finalPrice ?? panier.poidsTotale;
 
     const existingLink = await tx.recuPanier.findUnique({
       where: { idPanier: order.idPanier },
@@ -445,7 +486,8 @@ export class PaymentsService {
       data: {
         statut: StatutOrder.PAYE,
         paidAt: new Date(),
-        chargilyPaymentId: payment.chargilyPaymentId ?? order.chargilyPaymentId ?? null,
+        chargilyPaymentId:
+          payment.chargilyPaymentId ?? order.chargilyPaymentId ?? null,
         ...(payment.clearCheckoutFields
           ? {
               chargilyCheckoutId: null,
@@ -467,7 +509,7 @@ export class PaymentsService {
           idTransaction: payment.idTransaction,
           dateR: now,
           heureR: now,
-          prix_total: order.montant,
+          prix_total: finalPrice,
         },
       });
 
@@ -481,14 +523,16 @@ export class PaymentsService {
       recuId = recu.idRecu;
     }
 
-    for (const item of order.panier.produitPaniers) {
-      await tx.produit.update({
-        where: { idProduit: item.idProduit },
-        data: {
-          quantite: { decrement: item.qte },
-        },
-      });
-    }
+    await Promise.all(
+      order.panier.produitPaniers.map((item) =>
+        tx.produit.update({
+          where: { idProduit: item.idProduit },
+          data: {
+            quantite: { decrement: item.qte },
+          },
+        }),
+      ),
+    );
 
     return { order: paidOrder, recuId };
   }

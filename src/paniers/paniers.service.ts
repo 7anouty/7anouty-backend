@@ -10,17 +10,17 @@ import { CreatePanierDto } from './dto/create-panier.dto';
 import { UpdatePanierDto } from './dto/update-panier.dto';
 import { UpdateProduitPanierDto } from './dto/update-produit-panier.dto';
 import { AddProduitPanierDto } from './dto/add-produit-panier.dto';
-import { toProductResponse } from '../products/mappers/products.mapper';
 import { toRecuResponse } from '../recus/mappers/recu.mapper';
 import { CheckoutPanierDto } from './dto/checkout-panier.dto';
 import { toPanierResponse } from './mappers/panier.mapper';
 import { toProduitPanierResponse } from './mappers/produit-panier.mapper';
 import { ListProduitPanierDto } from './dto/list-produit-panier.dto';
+import { FideliteService } from '../fidelite/fidelite.service';
 
 @Injectable()
 export class PaniersService {
   private readonly prisma = prisma;
-
+  constructor(private readonly fideliteService: FideliteService) {}
   async create(userId: string, dto: CreatePanierDto) {
     const idClient = await this.ensureClient(userId);
 
@@ -30,7 +30,13 @@ export class PaniersService {
         idCaddie: dto.idCaddie,
         poidsTotale: dto.poidsTotale ?? 0,
       },
-      include: { _count: { select: { produitPaniers: true } } },
+      include: {
+        _count: {
+          select: {
+            produitPaniers: true,
+          },
+        },
+      },
     });
     return toPanierResponse(panier);
   }
@@ -41,7 +47,14 @@ export class PaniersService {
     const paniers = await this.prisma.panier.findMany({
       where: { idClient },
       orderBy: { dateCreation: 'desc' },
-      include: { _count: { select: { produitPaniers: true } } },
+      include: {
+        _count: {
+          select: {
+            produitPaniers: true,
+
+          },
+        },
+      },
     });
     return paniers.map(toPanierResponse);
   }
@@ -51,7 +64,13 @@ export class PaniersService {
 
     const panier = await this.prisma.panier.findFirst({
       where: { idPanier, idClient },
-      include: { _count: { select: { produitPaniers: true } } },
+      include: {
+        _count: {
+          select: {
+            produitPaniers: true,
+          },
+        },
+      },
     });
 
     if (!panier) throw new NotFoundException('Panier not found');
@@ -75,7 +94,13 @@ export class PaniersService {
         poidsTotale: dto.poidsTotale,
         idCaddie: dto.idCaddie,
       },
-      include: { _count: { select: { produitPaniers: true } } },
+      include: {
+        _count: {
+          select: {
+            produitPaniers: true,
+          },
+        },
+      },
     });
     return toPanierResponse(paniers);
   }
@@ -251,15 +276,33 @@ export class PaniersService {
       where: { idPanier },
     });
 
-    const total = items.reduce((sum, i) => sum + i.qte * i.prixUnitaire, 0);
+    const subtotal = items.reduce((sum, i) => sum + i.qte * i.prixUnitaire, 0);
 
-    const panier = await this.prisma.panier.update({
+    const panier = await this.prisma.panier.findUnique({
       where: { idPanier },
-      data: { poidsTotale: total },
-      include: { _count: { select: { produitPaniers: true } } },
     });
 
-    return toPanierResponse(panier);
+    const discountPercent = (panier?.discountAppliedPercent ?? 0) / 100;
+
+    const discount = subtotal * discountPercent;
+    const finalPrice = subtotal - discount;
+
+    const updated = await this.prisma.panier.update({
+      where: { idPanier },
+      data: {
+        poidsTotale: subtotal,
+        finalPrice: finalPrice,
+      },
+      include: {
+        _count: {
+          select: {
+            produitPaniers: true,
+          },
+        },
+      },
+    });
+
+    return toPanierResponse(updated);
   }
 
   async checkoutPanier(
@@ -288,7 +331,20 @@ export class PaniersService {
       throw new BadRequestException('Panier is empty');
     }
 
-    const total = items.reduce((sum, i) => sum + i.qte * i.prixUnitaire, 0);
+    const subtotal = panier.poidsTotale;
+    const finalPrice = panier.finalPrice ?? subtotal;
+
+    const discountApplied = subtotal - finalPrice;
+    const pointsDeducted = panier.pointsUsedForDiscount ?? 0;
+
+    const pointsEarned = Math.max(0, Math.floor(finalPrice));
+    if (pointsEarned > 0) {
+      await this.fideliteService.awardPointsForCheckout(
+        idClient,
+        finalPrice,
+        idPanier,
+      );
+    }
 
     const now = new Date();
     const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
@@ -302,7 +358,7 @@ export class PaniersService {
         idTransaction,
         dateR: now,
         heureR: now,
-        prix_total: total,
+        prix_total: finalPrice,
       },
     });
 
@@ -315,10 +371,17 @@ export class PaniersService {
 
     await this.prisma.panier.update({
       where: { idPanier },
-      data: { poidsTotale: total },
+      data: { poidsTotale: finalPrice },
     });
 
-    return toRecuResponse(recu);
+    return {
+      ...toRecuResponse(recu),
+      subtotal,
+      discountApplied: Math.floor(discountApplied),
+      finalPrice: Math.floor(finalPrice),
+      pointsDeducted,
+      pointsEarned,
+    };
   }
 
   async getRecuByPanier(userId: string, idPanier: string) {

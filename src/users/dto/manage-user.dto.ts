@@ -1,5 +1,10 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Composants, Poste, PreferenceAlimentaire, RoleUtilisateur } from '@prisma/client';
+import {
+  Composants,
+  Poste,
+  PreferenceAlimentaire,
+  RoleUtilisateur,
+} from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -33,7 +38,7 @@ export class ManageUserDto {
   @IsOptional()
   email?: string;
 
-   @ApiPropertyOptional({ example: 'JohnDoeee' })
+  @ApiPropertyOptional({ example: 'JohnDoeee' })
   @IsString()
   @MinLength(3)
   @IsOptional()
@@ -72,4 +77,10 @@ export class ManageUserDto {
   @Min(0)
   solde?: number;
 
+  @ApiPropertyOptional({ example: 200 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  points?: number;
 }

@@ -51,7 +51,6 @@ export class NotificationsService {
     const where: Prisma.NotificationWhereInput = {
       ...(filters.idClient ? { idClient: filters.idClient } : {}),
       ...(filters.estLue !== undefined ? { estLue: filters.estLue } : {}),
-      ...(filters.type ? { type: filters.type } : {}),
     };
 
     const [total, rows] = await this.prisma.$transaction([

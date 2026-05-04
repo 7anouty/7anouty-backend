@@ -1,0 +1,83 @@
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { HttpService } from '@nestjs/axios';
+import { firstValueFrom } from 'rxjs';
+import { toCvDetectionResponse } from './mappers/cv-detection.mapper';
+
+
+@Injectable()
+export class AiClientService {
+  private readonly logger = new Logger(AiClientService.name);
+  private readonly aiServiceUrl: string;
+  private readonly timeout: number;
+
+  constructor(
+    private configService: ConfigService,
+    private httpService: HttpService,
+  ) {
+    this.aiServiceUrl = this.configService.get<string>(
+      'AI_SERVICE_URL',
+      'http://localhost:8000',
+    );
+    this.timeout = this.configService.get<number>('AI_SERVICE_TIMEOUT', 5000);
+  }
+
+  async detectProduct(imageBuffer: Buffer, cartId?: string) {
+    try {
+      const formData = new FormData();
+    //   const blob = new Blob([imageBuffer], { type: 'image/jpeg' });
+      formData.append('image', 'product.jpg');
+
+      if (cartId) {
+        formData.append('cart_id', cartId);
+      }
+
+      this.logger.log(`Sending image to AI service: ${this.aiServiceUrl}/detect`);
+
+      const response = await firstValueFrom(
+        this.httpService.post(`${this.aiServiceUrl}/detect`, formData, {
+          timeout: this.timeout,
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        }),
+      );
+
+      this.logger.log(`AI service response: ${JSON.stringify(response.data)}`);
+
+      return toCvDetectionResponse(response.data);
+    } catch (error: any) {
+      this.logger.error('AI service error:', error.message);
+
+      if (error.response?.status === 404) {
+        return {
+          success: false,
+          error: 'NO_PRODUCT_DETECTED',
+          message: 'No product detected with sufficient confidence',
+          suggestedAction: 'USE_BARCODE_SCANNER',
+        };
+      }
+
+      if (error.code === 'ECONNREFUSED') {
+        throw new BadRequestException('AI service unavailable - please use barcode scanner');
+      }
+
+      throw new BadRequestException('Failed to detect product from image');
+    }
+  }
+
+  async checkHealth() {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get(`${this.aiServiceUrl}/health`, {
+          timeout: 2000,
+        }),
+      );
+
+      return response.data;
+    } catch (error) {
+      this.logger.error('AI service health check failed:', error);
+      return { status: 'unhealthy', error: error };
+    }
+  }
+}

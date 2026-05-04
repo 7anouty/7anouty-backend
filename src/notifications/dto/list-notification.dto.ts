@@ -1,4 +1,3 @@
-import { TypeNotif } from '@prisma/client';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
@@ -25,11 +24,6 @@ export class ListNotificationsDto {
   })
   @IsBoolean()
   estLue?: boolean;
-
-  @ApiPropertyOptional({ enum: TypeNotif, example: 'RECOMMENDATION' })
-  @IsOptional()
-  @IsEnum(TypeNotif)
-  type?: TypeNotif;
 
   @ApiPropertyOptional({ example: 1 })
   @IsOptional()
