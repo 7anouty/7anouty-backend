@@ -4,6 +4,7 @@ import {
   Emplacement,
   EvenementProduit,
   PreferenceAlimentaire,
+  Statut
 } from '@prisma/client';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
@@ -43,13 +44,8 @@ export class UpdateProductDto {
   imageP?: string;
 
   @IsOptional()
-  @Transform(({ value }) => {
-    if (value === 'true' || value === true) return true;
-    if (value === 'false' || value === false) return false;
-    return value;
-  })
-  @IsBoolean()
-  instock?: boolean;
+  @IsEnum(Statut)
+  instock?: Statut;
 
   @ApiPropertyOptional({ example: 100 })
   @IsOptional()

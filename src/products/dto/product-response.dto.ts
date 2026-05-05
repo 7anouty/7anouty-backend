@@ -30,7 +30,7 @@ export class ProductResponseDto {
 
   @ApiProperty({ example: Statut.EN_STOCK })
   @IsEnum(Statut)
-  instock?: Statut;
+  instock!: Statut;
 
   @ApiProperty({ example: 100 })
   quantite!: number;
