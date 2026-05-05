@@ -4191,9 +4191,36 @@
       "post": {
         "operationId": "PaymentsController_walletTopUp",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "amount": 2000
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Checkout created",
+                    "data": {
+                      "checkoutUrl": "https://pay.chargily.dz/test/checkouts/xxx/pay",
+                      "checkoutId": "chk_abc",
+                      "montant": 2000
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4201,6 +4228,7 @@
             "bearer": []
           }
         ],
+        "summary": "Top up user wallet using Chargily",
         "tags": [
           "Payments"
         ]
@@ -4288,16 +4316,7 @@
     "/payments/webhook": {
       "post": {
         "operationId": "PaymentsPublicController_handleWebhook",
-        "parameters": [
-          {
-            "name": "signature",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": ""
