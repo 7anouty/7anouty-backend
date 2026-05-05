@@ -35,6 +35,7 @@ import { ListProductsDto } from './dto/list-product.dto';
 import type { UploadedImageFile } from '../types/uploadFile.type';
 import { ProductManagementGuard } from './guards/product-management.guard';
 import { sendResponse } from '../utils/response';
+import { SkipThrottle } from '@nestjs/throttler';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -51,6 +52,7 @@ type AuthenticatedRequest = Request & {
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
+  @SkipThrottle()
   @Get()
   @ApiOperation({ summary: 'List products with filters' })
   @ApiQuery({ name: 'categorie', required: false, example: 'VIANDE' })
@@ -97,6 +99,7 @@ export class ProductsController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  @SkipThrottle()
   @Get(':id')
   @ApiOperation({ summary: 'Get product by ID' })
   @ApiResponse({
@@ -131,6 +134,7 @@ export class ProductsController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  @SkipThrottle()
   @Post()
   @UseGuards(ProductManagementGuard)
   @UseInterceptors(
@@ -217,6 +221,7 @@ export class ProductsController {
     return sendResponse(res, HttpStatus.CREATED, true, data, 'Product created');
   }
 
+  @SkipThrottle()
   @Patch(':id')
   @UseGuards(ProductManagementGuard)
   @ApiOperation({ summary: 'Update product by ID' })
@@ -257,6 +262,7 @@ export class ProductsController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Product updated');
   }
 
+  @SkipThrottle()
   @Delete(':id')
   @UseGuards(ProductManagementGuard)
   @ApiOperation({ summary: 'Delete product by ID' })
@@ -280,6 +286,7 @@ export class ProductsController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Product deleted');
   }
 
+  @SkipThrottle()
   @Get('export/csv')
   @UseGuards(ProductManagementGuard)
   @ApiOperation({ summary: 'Export products as CSV' })
@@ -292,6 +299,7 @@ export class ProductsController {
     res.send(csv);
   }
 
+  @SkipThrottle()
   @Get('export/excel')
   @UseGuards(ProductManagementGuard)
   @ApiOperation({ summary: 'Export products as Excel' })
