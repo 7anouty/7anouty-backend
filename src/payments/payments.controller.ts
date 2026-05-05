@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  createParamDecorator,
   ForbiddenException,
   Get,
   Headers,
@@ -13,7 +14,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import type { RawBodyRequest } from '@nestjs/common';
+import type { ExecutionContext, RawBodyRequest } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import {
@@ -28,7 +29,12 @@ import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { PaymentsService } from './payments.service';
 
 type AuthenticatedRequest = Request & { user: { sub: string } };
-
+export const GetUserId = createParamDecorator(
+  (_: unknown, ctx: ExecutionContext) => {
+    const request = ctx.switchToHttp().getRequest();
+    return request.user?.sub;
+  },
+);
 @ApiTags('Payments')
 @ApiBearerAuth()
 @Controller('payments')
@@ -70,19 +76,25 @@ export class PaymentsController {
       'Checkout created',
     );
   }
+
   @Post('wallet/topup')
   async walletTopUp(
-    @Req() req: AuthenticatedRequest,
+    @GetUserId() userId: string,
     @Body('amount') amount: number,
     @Res() res: Response,
   ) {
+    if (!userId) {
+      throw new ForbiddenException('Missing authenticated user');
+    }
+
     const data = await this.paymentsService.createWalletTopUpCheckout(
-      req.user.sub,
+      userId,
       amount,
     );
 
     return sendResponse(res, HttpStatus.CREATED, true, data);
   }
+
   @Get()
   @ApiOperation({ summary: 'List my orders' })
   async findAll(@Req() req: AuthenticatedRequest, @Res() res: Response) {
