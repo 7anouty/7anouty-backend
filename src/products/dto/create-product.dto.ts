@@ -3,7 +3,8 @@ import {
   Composants,
   Emplacement,
   PreferenceAlimentaire,
-  EvenementProduit
+  EvenementProduit,
+  Statut
 } from '@prisma/client';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
@@ -50,14 +51,10 @@ export class CreateProductDto {
   @IsString()
   imageP?: string;
 
-  @ApiPropertyOptional({ example: true })
+  @ApiPropertyOptional({ enum: Statut, example: Statut.EN_STOCK })
   @IsOptional()
-  @Transform(({ value }) => {
-    if (value === undefined || value === null || value === '') return undefined;
-    return value === true || value === 'true' || value === 1 || value === '1';
-  })
-  @IsBoolean()
-  instock?: boolean = true;
+  @IsEnum(Statut)
+  instock?: Statut;
 
   @ApiPropertyOptional({ example: 100 })
   @IsOptional()

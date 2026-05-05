@@ -35,6 +35,12 @@ enum Emplacement {
   C8
 }
 
+enum Statut {
+  EN_STOCK     @map("En stock")
+  STOCK_FAIBLE @map("Stock faible")
+  RUPTURE      @map("Rupture")
+}
+
 enum Composants {
   EAU            @map("Eau")
   SUCRE          @map("Sucre")
@@ -168,7 +174,7 @@ model Produit {
   barcodeP          String           @unique
   prixP             Float
   imageP            String?
-  instock           Boolean          @default(true)
+  instock           Statut           @default(RUPTURE)
   quantite          Int              @default(0)
   poids             Float
   proteins          Float            @default(0)

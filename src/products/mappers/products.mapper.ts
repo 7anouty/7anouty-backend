@@ -4,6 +4,7 @@ import {
   Emplacement,
   EvenementProduit,
   PreferenceAlimentaire,
+  Statut,
 } from '@prisma/client';
 import { ProductResponseDto } from '../dto/product-response.dto';
 
@@ -14,7 +15,7 @@ export function toProductResponse(p: {
   barcodeP: string;
   prixP: number;
   imageP: string | null;
-  instock: boolean;
+  instock: Statut;
   quantite: number;
   poids: number;
   proteins: number;
