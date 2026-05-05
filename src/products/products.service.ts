@@ -29,7 +29,7 @@ export class ProductsService {
     const idGerant = await this.ensureGerant(gerantUserId);
 
     const imageUrl = file
-      ? await this.cloudinaryService.uploadProductImage(file)
+      ? (await this.cloudinaryService.uploadProductImage(file)).url
       : (dto.imageP ?? null);
 
     try {
@@ -46,6 +46,9 @@ export class ProductsService {
           rayon: dto.rayon,
           categorie: dto.categorie,
           evenement: dto.evenement,
+          proteins: dto.proteins,
+          glucides: dto.glucides,
+          lipides: dto.lipides,
           labelsAlimentaires: dto.labelsAlimentaires ?? [],
           ingredients: dto.ingredients ?? [],
           vectorEmbeddingsP: dto.vectorEmbeddingsP ?? [],
@@ -112,13 +115,15 @@ export class ProductsService {
       nomProduit: dto.nomProduit,
       barcodeP: dto.barcodeP,
       prixP: dto.prixP,
-      imageP: dto.imageP ?? undefined,
       instock: dto.instock,
       quantite: dto.quantite,
       poids: dto.poids,
       rayon: dto.rayon,
       categorie: dto.categorie,
       evenement: dto.evenement,
+      proteins: dto.proteins,
+      glucides: dto.glucides,
+      lipides: dto.lipides,
       labelsAlimentaires: dto.labelsAlimentaires
         ? { set: dto.labelsAlimentaires }
         : undefined,
@@ -151,8 +156,8 @@ export class ProductsService {
   }
 
   async uploadImage(file: UploadedImageFile) {
-    const imageUrl = await this.cloudinaryService.uploadProductImage(file);
-    return { imageP: imageUrl };
+    const { url } = await this.cloudinaryService.uploadProductImage(file);
+    return { imageP: url };
   }
 
   async updateProductImage(
@@ -163,11 +168,11 @@ export class ProductsService {
     const idGerant = await this.ensureGerant(gerantUserId);
     await this.ensureManagedProduct(idProduit, idGerant);
 
-    const imageUrl = await this.cloudinaryService.uploadProductImage(file);
-
+    const { url } = await this.cloudinaryService.uploadProductImage(file);
+    console.log('UPLOAD RESULT:', url);
     return this.prisma.produit.update({
       where: { idProduit },
-      data: { imageP: imageUrl },
+      data: { imageP: url },
     });
   }
 

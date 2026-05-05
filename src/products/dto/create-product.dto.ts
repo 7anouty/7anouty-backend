@@ -75,21 +75,21 @@ export class CreateProductDto {
   @Type(() => Number)
   @IsNumber()
   @Min(0)
-  proteins?: number = 0;
+  proteins?: number ;
 
   @ApiPropertyOptional({ example: 10 })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(0)
-  glucides?: number = 0;
+  glucides?: number ;
 
   @ApiPropertyOptional({ example: 5 })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(0)
-  lipides?: number = 0;
+  lipides?: number ;
 
   @ApiProperty({ enum: Emplacement, example: 'C6' })
   @IsEnum(Emplacement)
