@@ -36,6 +36,7 @@ export class ProductResponseDto {
   quantite!: number;
 
   @ApiProperty({ example: 1 })
+  @IsOptional()
   poids!: number;
 
   @ApiProperty({ enum: Emplacement, example: 'C6' })
