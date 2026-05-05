@@ -62,7 +62,13 @@ export class PaymentsController {
     @Res() res: Response,
   ) {
     const data = await this.paymentsService.createCheckout(req.user.sub, dto);
-    return sendResponse(res, HttpStatus.CREATED, true, data, 'Checkout created');
+    return sendResponse(
+      res,
+      HttpStatus.CREATED,
+      true,
+      data,
+      'Checkout created',
+    );
   }
 
   @Get()
@@ -158,5 +164,19 @@ export class PaymentsPublicController {
     await this.paymentsService.handleWebhook(event);
 
     return { received: true };
+  }
+
+  @Post('wallet/topup')
+  async walletTopUp(
+    @Req() req: AuthenticatedRequest,
+    @Body('amount') amount: number,
+    @Res() res: Response,
+  ) {
+    const data = await this.paymentsService.createWalletTopUpCheckout(
+      req.user.sub,
+      amount,
+    );
+
+    return sendResponse(res, HttpStatus.CREATED, true, data);
   }
 }

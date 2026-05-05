@@ -281,29 +281,49 @@ export class PaymentsService {
   }
 
   private async handlePaid(data: any) {
-    const orderId = data?.metadata?.order_id;
+    const metadata = data?.metadata;
+
+    if (!metadata) {
+      this.logger.error('No metadata in webhook');
+      return;
+    }
+    if (metadata.type === 'wallet_topup') {
+      const clientId = metadata.client_id;
+      const amount = Number(metadata.amount);
+
+      if (!clientId || !amount) {
+        this.logger.error('Invalid wallet metadata');
+        return;
+      }
+
+      await this.prisma.client.update({
+        where: { idClient: clientId },
+        data: {
+          solde: { increment: amount },
+        },
+      });
+
+      this.logger.log(`Wallet topped up: client=${clientId}, amount=${amount}`);
+
+      return;
+    }
+
+    const orderId = metadata.order_id;
+
     if (!orderId) {
-      this.logger.error('Webhook checkout.paid: no order_id in metadata');
+      this.logger.error('No order_id in metadata');
       return;
     }
 
     const externalRef = String(data?.invoice_id ?? data?.id ?? '');
 
-    try {
-      await this.prisma.$transaction(async (tx) => {
-        await this.finalizePaidOrder(tx, orderId, {
-          idTransaction:
-            externalRef || this.buildTransactionRef('CHARGILY', orderId),
-          chargilyPaymentId: externalRef || null,
-        });
+    await this.prisma.$transaction(async (tx) => {
+      await this.finalizePaidOrder(tx, orderId, {
+        idTransaction:
+          externalRef || this.buildTransactionRef('CHARGILY', orderId),
+        chargilyPaymentId: externalRef || null,
       });
-
-      this.logger.log(`Order ${orderId} fully processed as PAYE`);
-    } catch (err: any) {
-      this.logger.error(
-        `handlePaid failed for order ${orderId}: ${err.message}`,
-      );
-    }
+    });
   }
 
   private async handleFailed(data: any) {
@@ -566,5 +586,36 @@ export class PaymentsService {
       throw new BadRequestException('Chargily is not configured');
     }
     return this.chargily;
+  }
+
+  async createWalletTopUpCheckout(userId: string, amount: number) {
+    if (amount <= 0) {
+      throw new BadRequestException('Invalid amount');
+    }
+
+    const idClient = await this.ensureClient(userId);
+
+    const apiUrl = this.getRequiredUrl('API_URL');
+
+    const checkout = await this.getChargilyClient().createCheckout({
+      amount,
+      currency: 'dzd',
+      success_url: `${apiUrl}/payments/return/success?type=wallet`,
+      failure_url: `${apiUrl}/payments/return/failure?type=wallet`,
+      webhook_endpoint: `${apiUrl}/payments/webhook`,
+      description: `Wallet top-up`,
+      locale: 'ar',
+      metadata: {
+        type: 'wallet_topup',
+        client_id: idClient,
+        amount,
+      },
+    });
+
+    return {
+      checkoutUrl: checkout.checkout_url,
+      checkoutId: checkout.id,
+      montant: amount,
+    };
   }
 }

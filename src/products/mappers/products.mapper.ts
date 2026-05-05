@@ -9,6 +9,7 @@ import { ProductResponseDto } from '../dto/product-response.dto';
 
 export function toProductResponse(p: {
   idProduit: string;
+  idGerant: string;
   nomProduit: string;
   barcodeP: string;
   prixP: number;
@@ -16,6 +17,9 @@ export function toProductResponse(p: {
   instock: boolean;
   quantite: number;
   poids: number;
+  proteins: number;
+  glucides: number;
+  lipides: number;
   rayon: Emplacement;
   categorie: CategorieProduit;
   evenement: EvenementProduit | null;
@@ -26,6 +30,8 @@ export function toProductResponse(p: {
 }): ProductResponseDto {
   return {
     idProduit: p.idProduit,
+    idGerant: p.idGerant,
+
     nomProduit: p.nomProduit,
     barcodeP: p.barcodeP,
     prixP: p.prixP,
@@ -33,9 +39,15 @@ export function toProductResponse(p: {
     instock: p.instock,
     quantite: p.quantite,
     poids: p.poids,
+
+    proteins: p.proteins,
+    glucides: p.glucides,
+    lipides: p.lipides,
+
     rayon: p.rayon,
     categorie: p.categorie,
     evenement: p.evenement,
+
     labelsAlimentaires: p.labelsAlimentaires,
     ingredients: p.ingredients,
     vectorEmbeddingsP: p.vectorEmbeddingsP,

@@ -59,4 +59,16 @@ export class ProductResponseDto {
 
   @ApiProperty({ example: 4.3 })
   noteGenerale!: number;
+
+  @ApiProperty({ example: 'cmmxx123...' })
+  idGerant!: string;
+
+  @ApiProperty({ example: 20 })
+  proteins!: number;
+
+  @ApiProperty({ example: 15 })
+  glucides!: number;
+
+  @ApiProperty({ example: 8 })
+  lipides!: number;
 }

@@ -27,6 +27,10 @@ const parseJsonArray = (value: unknown): unknown => {
 };
 
 export class CreateProductDto {
+  @ApiProperty({ example: 'cmmxx123abc' })
+  @IsString()
+  idGerant!: string;
+
   @ApiProperty({ example: 'Sardines Fraîches 1kg' })
   @IsString()
   nomProduit!: string;
@@ -67,6 +71,27 @@ export class CreateProductDto {
   @IsNumber()
   @Min(0)
   poids!: number;
+
+  @ApiPropertyOptional({ example: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  proteins?: number = 0;
+
+  @ApiPropertyOptional({ example: 10 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  glucides?: number = 0;
+
+  @ApiPropertyOptional({ example: 5 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  lipides?: number = 0;
 
   @ApiProperty({ enum: Emplacement, example: 'C6' })
   @IsEnum(Emplacement)

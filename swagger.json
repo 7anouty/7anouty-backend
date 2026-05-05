@@ -692,6 +692,60 @@
               "example": 5,
               "type": "number"
             }
+          },
+          {
+            "name": "minProteins",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxProteins",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 30,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minGlucides",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxGlucides",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minLipides",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 5,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxLipides",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -1161,6 +1215,60 @@
               "example": 5,
               "type": "number"
             }
+          },
+          {
+            "name": "minProteins",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxProteins",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 30,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minGlucides",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxGlucides",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minLipides",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 5,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxLipides",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -1277,6 +1385,60 @@
             "in": "query",
             "schema": {
               "example": 5,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minProteins",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxProteins",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 30,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minGlucides",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxGlucides",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minLipides",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 5,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxLipides",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 20,
               "type": "number"
             }
           }
@@ -4113,6 +4275,20 @@
         ]
       }
     },
+    "/payments/wallet/topup": {
+      "post": {
+        "operationId": "PaymentsPublicController_walletTopUp",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
     "/iot/auth/scan-qr": {
       "post": {
         "operationId": "IotController_authenticateCart",
@@ -4854,10 +5030,6 @@
             "type": "string",
             "example": "https://res.cloudinary.com/.../image.png"
           },
-          "instock": {
-            "type": "boolean",
-            "example": true
-          },
           "quantite": {
             "type": "number",
             "example": 100
@@ -4960,6 +5132,18 @@
           "noteGenerale": {
             "type": "number",
             "example": 4.3
+          },
+          "proteins": {
+            "type": "number",
+            "example": 20
+          },
+          "glucides": {
+            "type": "number",
+            "example": 10
+          },
+          "lipides": {
+            "type": "number",
+            "example": 5
           }
         }
       },
