@@ -5,7 +5,9 @@ import {
   Emplacement,
   EvenementProduit,
   PreferenceAlimentaire,
+  Statut,
 } from '@prisma/client';
+import { IsEnum } from 'class-validator';
 
 export class ProductResponseDto {
   @ApiProperty({ example: 'cmnxx123...' })
@@ -26,8 +28,9 @@ export class ProductResponseDto {
   })
   imageP!: string | null;
 
-  @ApiProperty({ example: true })
-  instock!: boolean;
+  @ApiProperty({ example: Statut.EN_STOCK })
+  @IsEnum(Statut)
+  instock?: Statut;
 
   @ApiProperty({ example: 100 })
   quantite!: number;
