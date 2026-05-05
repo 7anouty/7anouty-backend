@@ -6,16 +6,13 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { writeFileSync } from 'fs';
 import { join } from 'path';
 import { NestExpressApplication } from '@nestjs/platform-express';
-
+import * as bodyParser from 'body-parser';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
   });
   app.enableCors({
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:5173',
-    ],
+    origin: ['http://localhost:3000', 'http://localhost:5173'],
     credentials: true,
   });
   app.useStaticAssets(join(process.cwd(), 'public'));
@@ -39,6 +36,14 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+    }),
+  );
+
+  app.use(
+    bodyParser.json({
+      verify: (req: any, _res, buf) => {
+        req.rawBody = buf;
+      },
     }),
   );
 

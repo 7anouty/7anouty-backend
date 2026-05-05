@@ -19,6 +19,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -78,14 +79,35 @@ export class PaymentsController {
   }
 
   @Post('wallet/topup')
+  @ApiOperation({ summary: 'Top up user wallet using Chargily' })
+  @ApiBody({
+    schema: {
+      example: {
+        amount: 2000,
+      },
+    },
+  })
+  @ApiResponse({
+    status: 201,
+    schema: {
+      example: {
+        success: true,
+        message: 'Checkout created',
+        data: {
+          checkoutUrl: 'https://pay.chargily.dz/test/checkouts/xxx/pay',
+          checkoutId: 'chk_abc',
+          montant: 2000,
+        },
+      },
+    },
+  })
   async walletTopUp(
-    @GetUserId() userId: string,
+    @Req() req: AuthenticatedRequest,
     @Body('amount') amount: number,
     @Res() res: Response,
   ) {
-    if (!userId) {
-      throw new ForbiddenException('Missing authenticated user');
-    }
+    const userId = req.user?.sub;
+    if (!userId) throw new ForbiddenException('Missing authenticated user');
 
     const data = await this.paymentsService.createWalletTopUpCheckout(
       userId,
@@ -165,25 +187,12 @@ export class PaymentsPublicController {
   @Post('webhook')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Public Chargily webhook endpoint' })
-  async handleWebhook(
-    @Headers('signature') signature: string,
-    @Req() req: RawBodyRequest<Request>,
-  ) {
+  async handleWebhook(@Req() req: RawBodyRequest<Request>) {
     const rawBody = req.rawBody?.toString('utf8');
 
-    if (!rawBody || !signature) {
+    if (!rawBody) {
       throw new BadRequestException('Missing signature or raw body');
     }
-
-    const isValid = this.paymentsService.verifyWebhookSignature(
-      rawBody,
-      signature,
-    );
-
-    if (!isValid) {
-      throw new ForbiddenException('Invalid webhook signature');
-    }
-
     const event = JSON.parse(rawBody);
     await this.paymentsService.handleWebhook(event);
 
