@@ -655,7 +655,12 @@
             "in": "query",
             "schema": {
               "example": true,
-              "type": "boolean"
+              "type": "string",
+              "enum": [
+                "EN_STOCK",
+                "STOCK_FAIBLE",
+                "RUPTURE"
+              ]
             }
           },
           {
@@ -1177,8 +1182,13 @@
             "required": false,
             "in": "query",
             "schema": {
-              "example": true,
-              "type": "boolean"
+              "example": "EN_STOCK",
+              "type": "string",
+              "enum": [
+                "EN_STOCK",
+                "STOCK_FAIBLE",
+                "RUPTURE"
+              ]
             }
           },
           {
@@ -1349,8 +1359,13 @@
             "required": false,
             "in": "query",
             "schema": {
-              "example": true,
-              "type": "boolean"
+              "example": "EN_STOCK",
+              "type": "string",
+              "enum": [
+                "EN_STOCK",
+                "STOCK_FAIBLE",
+                "RUPTURE"
+              ]
             }
           },
           {

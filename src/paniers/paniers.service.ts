@@ -153,7 +153,7 @@ export class PaniersService {
     });
     if (!produit) throw new NotFoundException('Produit not found');
 
-    if (produit.instock === false || produit.quantite < dto.qte) {
+    if (produit.instock === "RUPTURE" || produit.quantite < dto.qte) {
       throw new ForbiddenException('Not enough stock');
     }
 
@@ -205,7 +205,7 @@ export class PaniersService {
         where: { idProduit },
       });
       if (!produit) throw new NotFoundException('Produit not found');
-      if (produit.instock === false || produit.quantite < dto.qte) {
+      if (produit.instock === "RUPTURE" || produit.quantite < dto.qte) {
         throw new ForbiddenException('Not enough stock');
       }
     }
