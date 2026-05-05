@@ -40,7 +40,7 @@ export class ProductsService {
           barcodeP: dto.barcodeP,
           prixP: dto.prixP,
           imageP: imageUrl,
-          instock: dto.instock ?? true,
+          instock: dto.instock,
           quantite: dto.quantite ?? 0,
           poids: dto.poids,
           rayon: dto.rayon,
@@ -216,7 +216,7 @@ export class ProductsService {
     barcodeP: string;
     prixP: number;
     imageP: string | null;
-    instock: boolean;
+    instock: string;
     quantite: number;
     poids: number;
     rayon: string;
