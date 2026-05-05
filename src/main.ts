@@ -8,8 +8,16 @@ import { join } from 'path';
 import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
-
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    rawBody: true,
+  });
+  app.enableCors({
+    origin: [
+      'http://localhost:3000',
+      'http://localhost:5173',
+    ],
+    credentials: true,
+  });
   app.useStaticAssets(join(process.cwd(), 'public'));
 
   const config = new DocumentBuilder()
@@ -20,7 +28,10 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  writeFileSync(join(process.cwd(), 'swagger.json'), JSON.stringify(document, null, 2));
+  writeFileSync(
+    join(process.cwd(), 'swagger.json'),
+    JSON.stringify(document, null, 2),
+  );
   SwaggerModule.setup('docs', app, document);
 
   app.useGlobalPipes(
