@@ -112,7 +112,7 @@ export class ProductsService {
       nomProduit: dto.nomProduit,
       barcodeP: dto.barcodeP,
       prixP: dto.prixP,
-      imageP: dto.imageP,
+      imageP: dto.imageP ?? undefined,
       instock: dto.instock,
       quantite: dto.quantite,
       poids: dto.poids,
