@@ -25,8 +25,8 @@ export class CloudinaryService {
   }
   
 
-  async uploadProductImage(file: UploadedImageFile): Promise<string> {
-    if (!file) {
+  async uploadProductImage(file: UploadedImageFile): Promise<{ url: string }> {
+    if (!file) {  
       throw new BadRequestException('Image file is required');
     }
 
@@ -50,6 +50,6 @@ export class CloudinaryService {
       stream.end(file.buffer);
     });
 
-    return result.secure_url;
+    return { url: result.secure_url };
   }
 }
