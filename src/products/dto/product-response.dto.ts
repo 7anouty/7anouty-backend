@@ -6,6 +6,7 @@ import {
   EvenementProduit,
   PreferenceAlimentaire,
 } from '@prisma/client';
+import { IsOptional } from 'class-validator';
 
 export class ProductResponseDto {
   @ApiProperty({ example: 'cmnxx123...' })
@@ -33,6 +34,7 @@ export class ProductResponseDto {
   quantite!: number;
 
   @ApiProperty({ example: 1 })
+  @IsOptional()
   poids!: number;
 
   @ApiProperty({ enum: Emplacement, example: 'C6' })

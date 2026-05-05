@@ -70,6 +70,7 @@ export class CreateProductDto {
   @Type(() => Number)
   @IsNumber()
   @Min(0)
+  @IsOptional()
   poids!: number;
 
   @ApiPropertyOptional({ example: 20 })
