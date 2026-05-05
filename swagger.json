@@ -4172,6 +4172,25 @@
         ]
       }
     },
+    "/payments/wallet/topup": {
+      "post": {
+        "operationId": "PaymentsController_walletTopUp",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
     "/payments": {
       "get": {
         "operationId": "PaymentsController_findAll",
@@ -4270,20 +4289,6 @@
           }
         },
         "summary": "Public Chargily webhook endpoint",
-        "tags": [
-          "Payments"
-        ]
-      }
-    },
-    "/payments/wallet/topup": {
-      "post": {
-        "operationId": "PaymentsPublicController_walletTopUp",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
         "tags": [
           "Payments"
         ]
