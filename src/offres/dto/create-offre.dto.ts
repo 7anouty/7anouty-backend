@@ -11,6 +11,13 @@ import {
 } from 'class-validator';
 
 export class CreateOffreDto {
+  @ApiProperty({
+    example: ['Promo Ramadan'],
+    description: 'Titre d offre',
+  })
+  @IsString()
+  titreOffre!: string;
+
   @ApiProperty({ example: '2026-04-01' })
   @IsDateString()
   dateDebut!: string;

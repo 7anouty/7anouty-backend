@@ -106,6 +106,7 @@ export class OffresController {
     schema: {
       type: 'object',
       properties: {
+        titreOffre: { type:'string' },
         dateDebut: { type: 'string' },
         dateFin: { type: 'string' },
         tauxReduction: { type: 'number' },

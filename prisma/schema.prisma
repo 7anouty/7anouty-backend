@@ -184,6 +184,7 @@ model RecuPanier {
 
 model Offre {
   idOffre            String              @id @default(cuid())
+  titreOffre         String              @default("")
   dateDebut          DateTime            @db.Date
   dateFin            DateTime            @db.Date
   tauxReduction      Float?

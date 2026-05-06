@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
   IsEnum,
@@ -11,6 +11,13 @@ import {
 } from 'class-validator';
 
 export class UpdateOffreDto {
+  @ApiPropertyOptional({
+    example:"ramadan"
+  })
+  @IsOptional()
+  @IsString()
+  titreOffre?: string;
+
   @ApiPropertyOptional({ example: '2026-04-05' })
   @IsOptional()
   @IsDateString()

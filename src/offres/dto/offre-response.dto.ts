@@ -3,6 +3,9 @@ export class OffreResponseDto {
   @ApiProperty({ example: 'cmoffre123' })
   idOffre!: string;
 
+  @ApiProperty({ example: 'Ramadan' })
+  titreOffre!: string;
+
   @ApiProperty({ example: '2026-04-01T00:00:00.000Z' })
   dateDebut!: Date;
 

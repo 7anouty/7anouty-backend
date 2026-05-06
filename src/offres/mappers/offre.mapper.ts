@@ -5,6 +5,7 @@ import { OffreResponseDto } from '../dto/offre-response.dto';
 
 export function toOffreResponse(o: {
   idOffre: string;
+  titreOffre: string;
   dateDebut: Date;
   dateFin: Date;
   tauxReduction: number | null;
@@ -17,6 +18,7 @@ export function toOffreResponse(o: {
 }): OffreResponseDto {
   return {
     idOffre: o.idOffre,
+    titreOffre:o.titreOffre,
     dateDebut: o.dateDebut,
     dateFin: o.dateFin,
     tauxReduction: o.tauxReduction,
@@ -33,6 +35,7 @@ export function toCreateOffreData(
   dateFin: Date,
 ): Prisma.OffreCreateInput {
   return {
+    titreOffre:dto.titreOffre,
     dateDebut,
     dateFin,
     tauxReduction: dto.tauxReduction ?? null,
@@ -57,6 +60,7 @@ export function toUpdateOffreData(
   dateFin?: Date,
 ): Prisma.OffreUpdateInput {
   return {
+    titreOffre: dto.titreOffre ?? undefined,
     dateDebut: dateDebut ?? undefined,
     dateFin: dateFin ?? undefined,
     tauxReduction: dto.tauxReduction,
