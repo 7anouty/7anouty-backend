@@ -51,10 +51,6 @@ export class CreateOffreDto {
   })
   @IsArray()
   @IsString({ each: true })
-  produits!: string[];
+  productIds!: string[];
 
-  @ApiPropertyOptional({ example: 'https://example.com/image.jpg' })
-  @IsOptional()
-  @IsString()
-  offreImg?: string;
 }

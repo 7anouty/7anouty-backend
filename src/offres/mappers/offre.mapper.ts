@@ -12,8 +12,8 @@ export function toOffreResponse(o: {
   ancienPrix: number | null;
   prixPromo: number | null;
   offreImg: string | null;
-  produitOffres?: {
-    produit: any;
+  productIds?: {
+    productIds: any;
   }[];
 }): OffreResponseDto {
   return {
@@ -25,7 +25,7 @@ export function toOffreResponse(o: {
     ancienPrix: o.ancienPrix,
     prixPromo: o.prixPromo,
     offreImg: o.offreImg,
-    produits: o.produitOffres?.map((po) => po.produit) ?? [],
+    productIds: o.productIds?.map((po) => po.productIds) ?? [],
   };
 }
 
@@ -41,10 +41,9 @@ export function toCreateOffreData(
     tauxReduction: dto.tauxReduction ?? null,
     ancienPrix: dto.ancienPrix ?? null,
     prixPromo: dto.prixPromo ?? null,
-    offreImg: dto.offreImg ?? null,
-    produitOffres: dto.produits
+    productIds: dto.productIds
       ? {
-          create: dto.produits.map((idProduit) => ({
+          create: dto.productIds.map((idProduit) => ({
             produit: {
               connect: { idProduit },
             },
@@ -66,12 +65,11 @@ export function toUpdateOffreData(
     tauxReduction: dto.tauxReduction,
     ancienPrix: dto.ancienPrix,
     prixPromo: dto.prixPromo,
-    offreImg: dto.offreImg,
 
-    produitOffres: dto.produits
+    productIds: dto.productIds
       ? {
           deleteMany: {}, 
-          create: dto.produits.map((idProduit) => ({
+          create: dto.productIds.map((idProduit) => ({
             produit: {
               connect: { idProduit },
             },

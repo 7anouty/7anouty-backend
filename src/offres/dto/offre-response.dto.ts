@@ -22,7 +22,7 @@ export class OffreResponseDto {
   prixPromo!: number | null;
 
   @ApiProperty({ example:"" })
-  produits?: string[];
+  productIds?: string[];
 
   @ApiProperty({ example: 'https://example.com/image.jpg', nullable: true })
   offreImg!: string | null;

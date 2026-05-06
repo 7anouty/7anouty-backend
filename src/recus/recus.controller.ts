@@ -70,19 +70,6 @@ export class RecusController {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(buffer);
   }
-
-  @Post(':id/email')
-  @ApiOperation({ summary: 'Send receipt by email' })
-  @ApiResponse({
-    status: 200,
-    schema: {
-      example: {
-        success: true,
-        message: 'Recu emailed',
-        data: { message: 'Recu sent by email' },
-      },
-    },
-  })
   async sendByEmail(
     @Param('id') id: string,
     @Body() dto: SendRecuEmailDto,

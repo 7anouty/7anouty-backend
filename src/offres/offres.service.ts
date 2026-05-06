@@ -38,7 +38,7 @@ export class OffresService {
 
     const imageUrl = file
       ? (await this.cloudinaryService.uploadProductImage(file)).url
-      : (dto.offreImg ?? null);
+      : null;
 
     // 1. Create offer first (temporary ancienPrix = 0)
     const offre = await this.prisma.offre.create({
@@ -52,13 +52,13 @@ export class OffresService {
     let ancienPrix = 0;
 
     // 2. If products provided → fetch & validate
-    if (dto.produits?.length) {
+    if (dto.productIds?.length) {
       const products = await this.prisma.produit.findMany({
-        where: { idProduit: { in: dto.produits } },
+        where: { idProduit: { in: dto.productIds } },
         select: { idProduit: true, prixP: true },
       });
 
-      if (products.length !== dto.produits.length) {
+      if (products.length !== dto.productIds.length) {
         throw new BadRequestException('One or more products not found');
       }
 
@@ -67,7 +67,7 @@ export class OffresService {
 
       // 4. link products
       await this.prisma.produitOffre.createMany({
-        data: dto.produits.map((idProduit) => ({
+        data: dto.productIds.map((idProduit) => ({
           idOffre: offre.idOffre,
           idProduit,
         })),
