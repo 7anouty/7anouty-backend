@@ -41,7 +41,7 @@ export function toCreateOffreData(
     tauxReduction: dto.tauxReduction ?? null,
     ancienPrix: dto.ancienPrix ?? null,
     prixPromo: dto.prixPromo ?? null,
-    productIds: dto.productIds
+    produitOffres: dto.productIds
       ? {
           create: dto.productIds.map((idProduit) => ({
             produit: {
@@ -66,7 +66,7 @@ export function toUpdateOffreData(
     ancienPrix: dto.ancienPrix,
     prixPromo: dto.prixPromo,
 
-    productIds: dto.productIds
+    produitOffres: dto.productIds
       ? {
           deleteMany: {}, 
           create: dto.productIds.map((idProduit) => ({
