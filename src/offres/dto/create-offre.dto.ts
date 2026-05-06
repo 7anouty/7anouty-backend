@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
@@ -28,6 +29,7 @@ export class CreateOffreDto {
 
   @ApiPropertyOptional({ example: 10 })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   @Min(0)
   @Max(100)
@@ -35,12 +37,14 @@ export class CreateOffreDto {
 
   @ApiPropertyOptional({ example: 450 })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   @Min(0)
   ancienPrix?: number;
 
   @ApiPropertyOptional({ example: 450 })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   @Min(0)
   prixPromo?: number;
@@ -52,5 +56,4 @@ export class CreateOffreDto {
   @IsArray()
   @IsString({ each: true })
   productIds!: string[];
-
 }

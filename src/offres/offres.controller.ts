@@ -106,13 +106,15 @@ export class OffresController {
     schema: {
       type: 'object',
       properties: {
-        titreOffre: { type:'string' },
+        titreOffre: { type: 'string' },
         dateDebut: { type: 'string' },
         dateFin: { type: 'string' },
         tauxReduction: { type: 'number' },
         prixPromo: { type: 'number' },
+
         image: { type: 'string', format: 'binary' },
-        produits: {
+
+        productIds: {
           type: 'array',
           items: { type: 'string' },
           example: ['prod1', 'prod2'],
