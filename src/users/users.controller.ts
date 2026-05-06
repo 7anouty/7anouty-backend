@@ -14,6 +14,7 @@ import {
 import type { Response } from 'express';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -30,6 +31,7 @@ import { ListEmployeesDto } from '../auth/dto/list-employe.dto';
 import { CreateEmployeeDto } from '../auth/dto/create-employe.dto';
 import { sendResponse } from '../utils/response';
 import { StatusCodes } from 'http-status-codes';
+import { ChangeCredentialsDto } from './dto/change-credentials.dto';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -165,5 +167,71 @@ export class UsersController {
   ) {
     const data = await this.usersService.deleteUserByGerant(req.user.sub, id);
     return sendResponse(res, StatusCodes.OK, true, data, 'User deleted');
+  }
+
+  @Patch('me/credentials')
+  @ApiOperation({ summary: 'Update username and/or password' })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      example: {
+        success: true,
+        message: 'Credentials updated successfully',
+        data: {
+          username: 'newUsername',
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad request (missing current password, etc.)',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Current password is incorrect',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Username already taken',
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        username: {
+          type: 'string',
+          example: 'newUsername123',
+        },
+        currentPassword: {
+          type: 'string',
+          example: 'oldPassword123',
+        },
+        newPassword: {
+          type: 'string',
+          example: 'newPassword123',
+        },
+      },
+      example: {
+        username: 'newUsername123',
+        currentPassword: 'oldPassword123',
+        newPassword: 'newPassword123',
+      },
+    },
+  })
+  async changeCredentials(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: ChangeCredentialsDto,
+    @Res() res: Response,
+  ) {
+    const data = await this.usersService.changeCredentials(req.user.sub, dto);
+
+    return sendResponse(
+      res,
+      StatusCodes.OK,
+      true,
+      data,
+      'Credentials updated successfully',
+    );
   }
 }

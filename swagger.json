@@ -592,6 +592,77 @@
         ]
       }
     },
+    "/users/me/credentials": {
+      "patch": {
+        "operationId": "UsersController_changeCredentials",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "example": "newUsername123"
+                  },
+                  "currentPassword": {
+                    "type": "string",
+                    "example": "oldPassword123"
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "example": "newPassword123"
+                  }
+                },
+                "example": {
+                  "username": "newUsername123",
+                  "currentPassword": "oldPassword123",
+                  "newPassword": "newPassword123"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Credentials updated successfully",
+                    "data": {
+                      "username": "newUsername"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (missing current password, etc.)"
+          },
+          "403": {
+            "description": "Current password is incorrect"
+          },
+          "409": {
+            "description": "Username already taken"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update username and/or password",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/products": {
       "get": {
         "operationId": "ProductsController_findAll",
