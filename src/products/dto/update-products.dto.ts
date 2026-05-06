@@ -4,9 +4,9 @@ import {
   Emplacement,
   EvenementProduit,
   PreferenceAlimentaire,
-  Statut
+  Statut,
 } from '@prisma/client';
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayUnique,
@@ -135,5 +135,11 @@ export class UpdateProductDto {
   @IsNumber()
   @Min(0)
   lipides?: number;
-  
+
+  @ApiProperty({ example: 42 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  nombreAvis!: number;
 }
