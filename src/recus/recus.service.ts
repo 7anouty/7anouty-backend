@@ -250,4 +250,54 @@ export class RecusService {
       doc.on('end', () => resolve(Buffer.concat(chunks)));
     });
   }
+
+  async getClientByRecuOrTransaction(params: {
+    idRecu?: string;
+    idTransaction?: string;
+  }) {
+    const { idRecu, idTransaction } = params;
+
+    if (!idRecu && !idTransaction) {
+      throw new ForbiddenException('Provide idRecu or idTransaction');
+    }
+
+    const recu = await this.prisma.recu.findFirst({
+      where: {
+        OR: [
+          idRecu ? { idRecu } : undefined,
+          idTransaction ? { idTransaction } : undefined,
+        ].filter(Boolean) as any,
+      },
+      include: {
+        recuPaniers: {
+          include: {
+            panier: {
+              include: {
+                client: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!recu) {
+      throw new NotFoundException('Recu not found');
+    }
+
+    const client = recu.recuPaniers?.[0]?.panier?.client;
+
+    if (!client) {
+      throw new NotFoundException('Client not found for this recu');
+    }
+
+    return {
+      idRecu: recu.idRecu,
+      idTransaction: recu.idTransaction,
+      client: {
+        idClient: client.idClient,
+        // add more if needed
+      },
+    };
+  }
 }
