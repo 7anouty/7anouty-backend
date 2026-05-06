@@ -28,6 +28,7 @@ export function toProductResponse(p: {
   ingredients: Composants[];
   vectorEmbeddingsP: number[];
   noteGenerale: number;
+  nombreAvis:number;
   _count?: { clientProduits: number };
 }): ProductResponseDto {
   return {
