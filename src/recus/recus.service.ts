@@ -337,4 +337,50 @@ export class RecusService {
       },
     };
   }
+
+  async sendRecuByIdForClient(userId: string, idRecu: string) {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true },
+    });
+
+    if (!user || user.role !== RoleUtilisateur.CLIENT || !user.client) {
+      throw new ForbiddenException('Only clients can access receipts');
+    }
+
+    const link = await this.prisma.recuPanier.findFirst({
+      where: { idRecu },
+    });
+
+    if (!link) {
+      throw new NotFoundException('No panier linked to this recu');
+    }
+
+    const panier = await this.prisma.panier.findFirst({
+      where: {
+        idPanier: link.idPanier,
+        idClient: user.client.idClient,
+      },
+    });
+
+    if (!panier) {
+      throw new ForbiddenException('This recu does not belong to this client');
+    }
+
+    const recu = await this.prisma.recu.findUnique({
+      where: { idRecu },
+    });
+
+    if (!recu) {
+      throw new NotFoundException('Recu not found');
+    }
+
+    await this.sendRecuByEmail(idRecu, user.email);
+
+    return {
+      message: 'Recu sent by email',
+      idRecu,
+      email: user.email,
+    };
+  }
 }

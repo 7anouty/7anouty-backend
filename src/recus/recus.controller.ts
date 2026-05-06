@@ -152,4 +152,21 @@ export class ClientRecusController {
     );
     return sendResponse(res, HttpStatus.OK, true, data, 'Recu emailed');
   }
+
+  @Post(':idRecu/email')
+  @ApiOperation({
+    summary: 'Send current client receipt (by recu) to their own email',
+  })
+  async sendMyRecuById(
+    @Req() req: AuthenticatedRequest,
+    @Param('idRecu') idRecu: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.recusService.sendRecuByIdForClient(
+      req.user.sub,
+      idRecu,
+    );
+
+    return sendResponse(res, HttpStatus.OK, true, data, 'Recu emailed');
+  }
 }
