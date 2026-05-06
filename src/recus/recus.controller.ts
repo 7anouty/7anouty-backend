@@ -99,22 +99,6 @@ export class RecusController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
-  @Post(':idRecu/email')
-  @ApiOperation({
-    summary: 'Send current client receipt (by recu) to their own email',
-  })
-  async sendMyRecuById(
-    @Req() req: AuthenticatedRequest,
-    @Param('idRecu') idRecu: string,
-    @Res() res: Response,
-  ) {
-    const data = await this.recusService.sendRecuByIdForClient(
-      req.user.sub,
-      idRecu,
-    );
-
-    return sendResponse(res, HttpStatus.OK, true, data, 'Recu emailed');
-  }
 
   @Get('client/lookup')
   @ApiOperation({ summary: 'Get client by recuId or transactionId' })
@@ -136,7 +120,7 @@ export class RecusController {
 
 @ApiTags('Recus')
 @ApiBearerAuth()
-@Controller('recus/panier')
+@Controller('recus')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(RoleUtilisateur.CLIENT)
 export class ClientRecusController {
@@ -155,18 +139,20 @@ export class ClientRecusController {
     );
     return sendResponse(res, HttpStatus.OK, true, data);
   }
-
-  @Post(':idPanier/email')
-  @ApiOperation({ summary: 'Send current client receipt to their own email' })
-  async sendMyRecuByPanier(
+  @Post(':idRecu/email')
+  @ApiOperation({
+    summary: 'Send current client receipt (by recu) to their own email',
+  })
+  async sendMyRecuById(
     @Req() req: AuthenticatedRequest,
-    @Param('idPanier') idPanier: string,
+    @Param('idRecu') idRecu: string,
     @Res() res: Response,
   ) {
-    const data = await this.recusService.sendRecuByPanierForClient(
+    const data = await this.recusService.sendRecuByIdForClient(
       req.user.sub,
-      idPanier,
+      idRecu,
     );
+
     return sendResponse(res, HttpStatus.OK, true, data, 'Recu emailed');
   }
 }
