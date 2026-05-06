@@ -6,6 +6,7 @@ import {
   IsOptional,
   Min,
   Max,
+  IsString,
 } from 'class-validator';
 
 export class UpdateOffreDto {
@@ -32,4 +33,8 @@ export class UpdateOffreDto {
   @Min(0)
   prixPromo?: number;
 
+  @ApiPropertyOptional({ example: 'https://example.com/image.jpg' })
+  @IsOptional()
+  @IsString()
+  offreImg?: string;
 }
