@@ -33,8 +33,41 @@ export class RecusService {
   async findAll() {
     const recus = await this.prisma.recu.findMany({
       orderBy: { dateR: 'desc' },
+      include: {
+        recuPaniers: {
+          include: {
+            panier: {
+              include: {
+                client: {
+                  include: {
+                    utilisateur: {
+                      select: {
+                        prenom: true,
+                        nom: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     });
-    return recus.map(toRecuResponse);
+
+    return recus.map((recu) => {
+      const client = recu.recuPaniers?.[0]?.panier?.client?.utilisateur;
+
+      return {
+        ...toRecuResponse(recu),
+        client: client
+          ? {
+              firstName: client.prenom,
+              lastName: client.nom,
+            }
+          : null,
+      };
+    });
   }
 
   async findOne(idRecu: string) {
