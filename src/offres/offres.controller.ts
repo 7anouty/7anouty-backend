@@ -100,30 +100,29 @@ export class OffresController {
       limits: { fileSize: 5 * 1024 * 1024 },
     }),
   )
-  @ApiOperation({ summary: 'Create offer (GERANT) with optional image' })
+  @ApiOperation({ summary: 'Create offer with products (GERANT)' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
       type: 'object',
       properties: {
-        dateDebut: { type: 'string', example: '2026-04-01' },
-        dateFin: { type: 'string', example: '2026-04-15' },
-        tauxReduction: { type: 'number', example: 10 },
-        prixPromo: { type: 'number', example: 450 },
+        dateDebut: { type: 'string' },
+        dateFin: { type: 'string' },
+        tauxReduction: { type: 'number' },
+        prixPromo: { type: 'number' },
         image: { type: 'string', format: 'binary' },
+        produits: {
+          type: 'array',
+          items: { type: 'string' },
+          example: ['prod1', 'prod2'],
+        },
       },
     },
   })
   async create(
     @Body() dto: CreateOffreDto,
     @Res() res: Response,
-    @UploadedFile(
-      new ParseFilePipeBuilder()
-        .addFileTypeValidator({ fileType: /(jpg|jpeg|png|webp)$/i })
-        .addMaxSizeValidator({ maxSize: 5 * 1024 * 1024 })
-        .build({ fileIsRequired: false }),
-    )
-    file?: Express.Multer.File,
+    @UploadedFile() file?: Express.Multer.File,
   ) {
     const data = await this.offresService.create(dto, file);
     return sendResponse(res, HttpStatus.CREATED, true, data, 'Offre created');
