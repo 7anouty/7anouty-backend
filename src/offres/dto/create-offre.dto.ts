@@ -29,6 +29,12 @@ export class CreateOffreDto {
   @IsOptional()
   @IsNumber()
   @Min(0)
+  ancienPrix?: number;
+
+  @ApiPropertyOptional({ example: 450 })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
   prixPromo?: number;
 
   @ApiPropertyOptional({ example: 'https://example.com/image.jpg' })

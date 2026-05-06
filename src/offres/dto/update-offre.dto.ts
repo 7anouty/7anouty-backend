@@ -27,6 +27,12 @@ export class UpdateOffreDto {
   @Max(100)
   tauxReduction?: number;
 
+  @ApiPropertyOptional({ example: 450 })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  ancienPrix?: number;
+
   @ApiPropertyOptional({ example: 420 })
   @IsOptional()
   @IsNumber()

@@ -12,6 +12,9 @@ export class OffreResponseDto {
   @ApiProperty({ example: 10, nullable: true })
   tauxReduction!: number | null;
 
+  @ApiProperty({ example: 450 })
+  ancienPrix!: number | null;
+
   @ApiProperty({ example: 450, nullable: true })
   prixPromo!: number | null;
 
