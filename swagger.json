@@ -1998,6 +1998,43 @@
         ]
       }
     },
+    "/recus/client/lookup": {
+      "get": {
+        "operationId": "RecusController_getClientByRecuOrTransaction",
+        "parameters": [
+          {
+            "name": "idRecu",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idTransaction",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get client by recuId or transactionId",
+        "tags": [
+          "Recus"
+        ]
+      }
+    },
     "/recus/panier/{idPanier}": {
       "get": {
         "operationId": "ClientRecusController_findMyRecuByPanier",

@@ -5,6 +5,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -13,6 +14,7 @@ import type { Request, Response } from 'express';
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -33,7 +35,6 @@ type AuthenticatedRequest = Request & { user: { sub: string } };
 @Roles(RoleUtilisateur.GERANT)
 export class RecusController {
   constructor(private readonly recusService: RecusService) {}
-
   @Get()
   @ApiOperation({ summary: 'List all receipts' })
   async findAll(@Res() res: Response) {
@@ -61,7 +62,6 @@ export class RecusController {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(buffer);
   }
-
   @Get(':id/pdf')
   @ApiOperation({ summary: 'Download receipt PDF' })
   async getPdf(@Param('id') id: string, @Res() res: Response) {
@@ -96,6 +96,23 @@ export class RecusController {
   @ApiOperation({ summary: 'Get receipt by id' })
   async findOne(@Param('id') id: string, @Res() res: Response) {
     const data = await this.recusService.findOne(id);
+    return sendResponse(res, HttpStatus.OK, true, data);
+  }
+
+  @Get('client/lookup')
+  @ApiOperation({ summary: 'Get client by recuId or transactionId' })
+  @ApiQuery({ name: 'idRecu', required: false })
+  @ApiQuery({ name: 'idTransaction', required: false })
+  async getClientByRecuOrTransaction(
+    @Query('idRecu') idRecu: string,
+    @Query('idTransaction') idTransaction: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.recusService.getClientByRecuOrTransaction({
+      idRecu,
+      idTransaction,
+    });
+
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 }
