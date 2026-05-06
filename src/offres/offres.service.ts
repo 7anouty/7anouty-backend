@@ -41,6 +41,13 @@ export class OffresService {
         ...toCreateOffreData(dto, dateDebut, dateFin),
         offreImg: imageUrl,
       },
+      include: {
+        produitOffres: {
+          include: {
+            produit: true,
+          },
+        },
+      },
     });
 
     return toOffreResponse(offre);
@@ -49,6 +56,13 @@ export class OffresService {
   async findAll() {
     const offres = await this.prisma.offre.findMany({
       orderBy: { dateDebut: 'desc' },
+      include: {
+        produitOffres: {
+          include: {
+            produit: true,
+          },
+        },
+      },
     });
     return offres.map(toOffreResponse);
   }
@@ -56,6 +70,13 @@ export class OffresService {
   async findOne(idOffre: string) {
     const offre = await this.prisma.offre.findUnique({
       where: { idOffre },
+      include: {
+        produitOffres: {
+          include: {
+            produit: true,
+          },
+        },
+      },
     });
     if (!offre) throw new NotFoundException('Offre not found');
     return toOffreResponse(offre);
@@ -83,6 +104,13 @@ export class OffresService {
         dto.dateDebut ? dateDebut : undefined,
         dto.dateFin ? dateFin : undefined,
       ),
+      include: {
+        produitOffres: {
+          include: {
+            produit: true,
+          },
+        },
+      },
     });
 
     return toOffreResponse(updated);

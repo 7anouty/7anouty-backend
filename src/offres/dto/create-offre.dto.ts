@@ -7,6 +7,7 @@ import {
   Min,
   Max,
   IsString,
+  IsArray,
 } from 'class-validator';
 
 export class CreateOffreDto {
@@ -36,6 +37,14 @@ export class CreateOffreDto {
   @IsNumber()
   @Min(0)
   prixPromo?: number;
+
+  @ApiPropertyOptional({
+    example: ['prod_1', 'prod_2'],
+    description: 'List of product IDs linked to this offer',
+  })
+  @IsArray()
+  @IsString({ each: true })
+  produits!: string[];
 
   @ApiPropertyOptional({ example: 'https://example.com/image.jpg' })
   @IsOptional()

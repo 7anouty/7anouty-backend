@@ -8,18 +8,22 @@ export function toOffreResponse(o: {
   dateDebut: Date;
   dateFin: Date;
   tauxReduction: number | null;
-  ancienPrix:number | null;
+  ancienPrix: number | null;
   prixPromo: number | null;
   offreImg: string | null;
+  produitOffres?: {
+    produit: any;
+  }[];
 }): OffreResponseDto {
   return {
     idOffre: o.idOffre,
     dateDebut: o.dateDebut,
     dateFin: o.dateFin,
     tauxReduction: o.tauxReduction,
-    ancienPrix:o.ancienPrix,
+    ancienPrix: o.ancienPrix,
     prixPromo: o.prixPromo,
     offreImg: o.offreImg,
+    produits: o.produitOffres?.map((po) => po.produit) ?? [],
   };
 }
 
@@ -32,9 +36,18 @@ export function toCreateOffreData(
     dateDebut,
     dateFin,
     tauxReduction: dto.tauxReduction ?? null,
-    ancienPrix:dto.ancienPrix ?? null,
+    ancienPrix: dto.ancienPrix ?? null,
     prixPromo: dto.prixPromo ?? null,
     offreImg: dto.offreImg ?? null,
+    produitOffres: dto.produits
+      ? {
+          create: dto.produits.map((idProduit) => ({
+            produit: {
+              connect: { idProduit },
+            },
+          })),
+        }
+      : undefined,
   };
 }
 
@@ -47,8 +60,19 @@ export function toUpdateOffreData(
     dateDebut: dateDebut ?? undefined,
     dateFin: dateFin ?? undefined,
     tauxReduction: dto.tauxReduction,
-    ancienPrix:dto.ancienPrix,
+    ancienPrix: dto.ancienPrix,
     prixPromo: dto.prixPromo,
     offreImg: dto.offreImg,
+
+    produitOffres: dto.produits
+      ? {
+          deleteMany: {}, 
+          create: dto.produits.map((idProduit) => ({
+            produit: {
+              connect: { idProduit },
+            },
+          })),
+        }
+      : undefined,
   };
 }

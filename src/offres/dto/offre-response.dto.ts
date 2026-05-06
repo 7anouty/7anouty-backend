@@ -18,6 +18,9 @@ export class OffreResponseDto {
   @ApiProperty({ example: 450, nullable: true })
   prixPromo!: number | null;
 
+  @ApiProperty({ example:"" })
+  produits?: string[];
+
   @ApiProperty({ example: 'https://example.com/image.jpg', nullable: true })
   offreImg!: string | null;
 }
