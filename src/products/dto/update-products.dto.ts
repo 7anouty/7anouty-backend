@@ -141,5 +141,5 @@ export class UpdateProductDto {
   @Type(() => Number)
   @IsNumber()
   @Min(0)
-  nombreAvis!: number;
+  nombreAvis?: number;
 }
