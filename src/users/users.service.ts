@@ -14,6 +14,7 @@ import * as bcrypt from 'bcrypt';
 import { CreateEmployeeDto } from '../auth/dto/create-employe.dto';
 import { toUserResponse } from './mappers/user.mapper';
 import { toCreateEmployeeData } from './mappers/user-create.mapper';
+import { ChangeCredentialsDto } from './dto/change-credentials.dto';
 
 @Injectable()
 export class UsersService {
@@ -418,5 +419,56 @@ export class UsersService {
           : undefined,
       },
     });
+  }
+
+  async changeCredentials(userId: string, dto: ChangeCredentialsDto) {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    // 🔐 Handle username change
+    if (dto.username && dto.username !== user.username) {
+      const existing = await this.prisma.utilisateur.findUnique({
+        where: { username: dto.username },
+      });
+
+      if (existing) {
+        throw new ConflictException('Username already taken');
+      }
+    }
+
+    // 🔐 Handle password change
+    let hashedPassword: string | undefined;
+
+    if (dto.newPassword) {
+      if (!dto.currentPassword) {
+        throw new BadRequestException('Current password is required');
+      }
+
+      const isMatch = await bcrypt.compare(dto.currentPassword, user.password);
+
+      if (!isMatch) {
+        throw new ForbiddenException('Current password is incorrect');
+      }
+
+      hashedPassword = await bcrypt.hash(dto.newPassword, 10);
+    }
+
+    const updated = await this.prisma.utilisateur.update({
+      where: { idUtilisateur: userId },
+      data: {
+        username: dto.username ?? undefined,
+        password: hashedPassword ?? undefined,
+      },
+    });
+
+    return {
+      message: 'Credentials updated successfully',
+      username: updated.username,
+    };
   }
 }
