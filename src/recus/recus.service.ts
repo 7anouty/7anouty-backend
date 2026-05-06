@@ -273,7 +273,11 @@ export class RecusService {
           include: {
             panier: {
               include: {
-                client: true,
+                client: {
+                  include: {
+                    utilisateur: true,
+                  },
+                },
               },
             },
           },
@@ -287,16 +291,16 @@ export class RecusService {
 
     const client = recu.recuPaniers?.[0]?.panier?.client;
 
-    if (!client) {
-      throw new NotFoundException('Client not found for this recu');
+    if (!client?.utilisateur) {
+      throw new NotFoundException('Client utilisateur not found for this recu');
     }
 
     return {
       idRecu: recu.idRecu,
       idTransaction: recu.idTransaction,
       client: {
-        idClient: client.idClient,
-        // add more if needed
+        firstName: client.utilisateur.prenom,
+        lastName: client.utilisateur.nom,
       },
     };
   }
