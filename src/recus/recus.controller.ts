@@ -99,6 +99,23 @@ export class RecusController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  @Post(':idRecu/email')
+  @ApiOperation({
+    summary: 'Send current client receipt (by recu) to their own email',
+  })
+  async sendMyRecuById(
+    @Req() req: AuthenticatedRequest,
+    @Param('idRecu') idRecu: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.recusService.sendRecuByIdForClient(
+      req.user.sub,
+      idRecu,
+    );
+
+    return sendResponse(res, HttpStatus.OK, true, data, 'Recu emailed');
+  }
+
   @Get('client/lookup')
   @ApiOperation({ summary: 'Get client by recuId or transactionId' })
   @ApiQuery({ name: 'idRecu', required: false })
@@ -150,23 +167,6 @@ export class ClientRecusController {
       req.user.sub,
       idPanier,
     );
-    return sendResponse(res, HttpStatus.OK, true, data, 'Recu emailed');
-  }
-
-  @Post(':idRecu/email')
-  @ApiOperation({
-    summary: 'Send current client receipt (by recu) to their own email',
-  })
-  async sendMyRecuById(
-    @Req() req: AuthenticatedRequest,
-    @Param('idRecu') idRecu: string,
-    @Res() res: Response,
-  ) {
-    const data = await this.recusService.sendRecuByIdForClient(
-      req.user.sub,
-      idRecu,
-    );
-
     return sendResponse(res, HttpStatus.OK, true, data, 'Recu emailed');
   }
 }
