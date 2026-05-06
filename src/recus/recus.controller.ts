@@ -31,8 +31,6 @@ type AuthenticatedRequest = Request & { user: { sub: string } };
 @ApiTags('Recus')
 @ApiBearerAuth()
 @Controller('recus')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(RoleUtilisateur.GERANT)
 export class RecusController {
   constructor(private readonly recusService: RecusService) {}
   @Get()
@@ -108,8 +106,6 @@ export class RecusController {
 @ApiTags('Recus')
 @ApiBearerAuth()
 @Controller('recus')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(RoleUtilisateur.CLIENT)
 export class ClientRecusController {
   constructor(private readonly recusService: RecusService) {}
 
