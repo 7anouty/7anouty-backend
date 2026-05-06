@@ -65,7 +65,7 @@ export class NotificationsService {
     ]);
 
     const items = rows.map((n) =>
-      toNotificationResponse(n, n.notificationOffres[0]?.idOffre ?? null),
+      toNotificationResponse(n, n.notificationOffres?.[0]?.idOffre ?? null),
     );
 
     return {
@@ -88,7 +88,7 @@ export class NotificationsService {
 
     return toNotificationResponse(
       notification,
-      notification.notificationOffres[0]?.idOffre ?? null,
+      notification.notificationOffres?.[0]?.idOffre ?? null,
     );
   }
 

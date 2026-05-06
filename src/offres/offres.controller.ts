@@ -9,11 +9,15 @@ import {
   UseGuards,
   Res,
   HttpStatus,
+  UploadedFile,
+  ParseFilePipeBuilder,
+  UseInterceptors,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import {
   ApiBearerAuth,
   ApiBody,
+  ApiConsumes,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -27,6 +31,8 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleUtilisateur } from '@prisma/client';
 import { OffreProductsDto } from './dto/offre-products.dto';
 import { sendResponse } from '../utils/response';
+import { memoryStorage } from 'multer';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @ApiTags('Offres')
 @ApiBearerAuth()
@@ -88,27 +94,38 @@ export class OffresController {
   @Post()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
-  @ApiOperation({ summary: 'Create offer (GERANT)' })
-  @ApiBody({ type: CreateOffreDto })
-  @ApiResponse({
-    status: 201,
+  @UseInterceptors(
+    FileInterceptor('image', {
+      storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 },
+    }),
+  )
+  @ApiOperation({ summary: 'Create offer (GERANT) with optional image' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
     schema: {
-      example: {
-        success: true,
-        message: 'Offre created',
-        data: {
-          idOffre: 'cmoffre123',
-          dateDebut: '2026-04-01T00:00:00.000Z',
-          dateFin: '2026-04-15T00:00:00.000Z',
-          tauxReduction: 10,
-          prixPromo: null,
-          typeOffre: 'PROMOTION',
-        },
+      type: 'object',
+      properties: {
+        dateDebut: { type: 'string', example: '2026-04-01' },
+        dateFin: { type: 'string', example: '2026-04-15' },
+        tauxReduction: { type: 'number', example: 10 },
+        prixPromo: { type: 'number', example: 450 },
+        image: { type: 'string', format: 'binary' },
       },
     },
   })
-  async create(@Body() dto: CreateOffreDto, @Res() res: Response) {
-    const data = await this.offresService.create(dto);
+  async create(
+    @Body() dto: CreateOffreDto,
+    @Res() res: Response,
+    @UploadedFile(
+      new ParseFilePipeBuilder()
+        .addFileTypeValidator({ fileType: /(jpg|jpeg|png|webp)$/i })
+        .addMaxSizeValidator({ maxSize: 5 * 1024 * 1024 })
+        .build({ fileIsRequired: false }),
+    )
+    file?: Express.Multer.File,
+  ) {
+    const data = await this.offresService.create(dto, file);
     return sendResponse(res, HttpStatus.CREATED, true, data, 'Offre created');
   }
 
@@ -124,6 +141,40 @@ export class OffresController {
   ) {
     const data = await this.offresService.update(id, dto);
     return sendResponse(res, HttpStatus.OK, true, data, 'Offre updated');
+  }
+
+  @Patch(':id/image')
+  @UseGuards(RolesGuard)
+  @Roles(RoleUtilisateur.GERANT)
+  @UseInterceptors(
+    FileInterceptor('image', {
+      storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 },
+    }),
+  )
+  @ApiOperation({ summary: 'Update offer image (GERANT)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        image: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  async updateImage(
+    @Param('id') id: string,
+    @Res() res: Response,
+    @UploadedFile(
+      new ParseFilePipeBuilder()
+        .addFileTypeValidator({ fileType: /(jpg|jpeg|png|webp)$/i })
+        .addMaxSizeValidator({ maxSize: 5 * 1024 * 1024 })
+        .build({ fileIsRequired: true }),
+    )
+    file: Express.Multer.File,
+  ) {
+    const data = await this.offresService.updateOffreImage(id, file);
+    return sendResponse(res, HttpStatus.OK, true, data, 'Offre image updated');
   }
 
   @Delete(':id')

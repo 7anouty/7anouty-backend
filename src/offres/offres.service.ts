@@ -6,15 +6,21 @@ import {
 import { prisma } from '../prisma.client';
 import { CreateOffreDto } from './dto/create-offre.dto';
 import { UpdateOffreDto } from './dto/update-offre.dto';
-import { toCreateOffreData, toOffreResponse, toUpdateOffreData } from './mappers/offre.mapper';
+import {
+  toCreateOffreData,
+  toOffreResponse,
+  toUpdateOffreData,
+} from './mappers/offre.mapper';
 import { toProductResponse } from '../products/mappers/products.mapper';
 import { OffreProductsDto } from './dto/offre-products.dto';
+import { CloudinaryService } from '../cloudinary/cloudinary.service';
 
 @Injectable()
 export class OffresService {
   private readonly prisma = prisma;
+  constructor(private readonly cloudinaryService: CloudinaryService) {}
 
-  async create(dto: CreateOffreDto) {
+  async create(dto: CreateOffreDto, file?: Express.Multer.File) {
     const dateDebut = new Date(dto.dateDebut);
     const dateFin = new Date(dto.dateFin);
 
@@ -26,8 +32,15 @@ export class OffresService {
       throw new BadRequestException('tauxReduction or prixPromo is required');
     }
 
+    const imageUrl = file
+      ? (await this.cloudinaryService.uploadProductImage(file)).url
+      : (dto.offreImg ?? null);
+
     const offre = await this.prisma.offre.create({
-      data: toCreateOffreData(dto, dateDebut, dateFin),
+      data: {
+        ...toCreateOffreData(dto, dateDebut, dateFin),
+        offreImg: imageUrl,
+      },
     });
 
     return toOffreResponse(offre);
@@ -160,5 +173,18 @@ export class OffresService {
     });
 
     return links.map((l) => toProductResponse(l.produit));
+  }
+
+  async updateOffreImage(idOffre: string, file: Express.Multer.File) {
+    const offre = await this.prisma.offre.findUnique({ where: { idOffre } });
+
+    if (!offre) throw new NotFoundException('Offre not found');
+
+    const { url } = await this.cloudinaryService.uploadProductImage(file);
+
+    return this.prisma.offre.update({
+      where: { idOffre },
+      data: { offreImg: url },
+    });
   }
 }

@@ -9,6 +9,7 @@ export function toOffreResponse(o: {
   dateFin: Date;
   tauxReduction: number | null;
   prixPromo: number | null;
+  offreImg: string | null;
 }): OffreResponseDto {
   return {
     idOffre: o.idOffre,
@@ -16,6 +17,7 @@ export function toOffreResponse(o: {
     dateFin: o.dateFin,
     tauxReduction: o.tauxReduction,
     prixPromo: o.prixPromo,
+    offreImg: o.offreImg,
   };
 }
 
@@ -29,6 +31,7 @@ export function toCreateOffreData(
     dateFin,
     tauxReduction: dto.tauxReduction ?? null,
     prixPromo: dto.prixPromo ?? null,
+    offreImg: dto.offreImg ?? null,
   };
 }
 
@@ -42,5 +45,6 @@ export function toUpdateOffreData(
     dateFin: dateFin ?? undefined,
     tauxReduction: dto.tauxReduction,
     prixPromo: dto.prixPromo,
+    offreImg: dto.offreImg,
   };
 }
