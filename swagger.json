@@ -745,9 +745,8 @@
                 "BIO",
                 "VEGAN",
                 "VEGETARIEN",
-                "SANS_GLUTEN",
-                "SANS_SUCRE",
-                "SANS_LACTOSE"
+                "SANS_AROME",
+                "SANS_COLORANT"
               ]
             }
           },
@@ -1273,9 +1272,8 @@
                 "BIO",
                 "VEGAN",
                 "VEGETARIEN",
-                "SANS_GLUTEN",
-                "SANS_SUCRE",
-                "SANS_LACTOSE"
+                "SANS_AROME",
+                "SANS_COLORANT"
               ]
             }
           },
@@ -1450,9 +1448,8 @@
                 "BIO",
                 "VEGAN",
                 "VEGETARIEN",
-                "SANS_GLUTEN",
-                "SANS_SUCRE",
-                "SANS_LACTOSE"
+                "SANS_AROME",
+                "SANS_COLORANT"
               ]
             }
           },
@@ -4921,13 +4918,13 @@
               "enum": [
                 "EAU",
                 "SUCRE",
+                "AROME",
+                "COLORANT",
                 "SEL",
                 "HUILE_VEGETALE",
                 "LAIT",
                 "BEURRE",
                 "OEUFS",
-                "AROME",
-                "COLORANT",
                 "GELATINE",
                 "FARINE",
                 "GLUTEN",
@@ -4948,9 +4945,8 @@
                 "BIO",
                 "VEGAN",
                 "VEGETARIEN",
-                "SANS_GLUTEN",
-                "SANS_SUCRE",
-                "SANS_LACTOSE"
+                "SANS_AROME",
+                "SANS_COLORANT"
               ]
             }
           }
@@ -5234,9 +5230,8 @@
                 "BIO",
                 "VEGAN",
                 "VEGETARIEN",
-                "SANS_GLUTEN",
-                "SANS_SUCRE",
-                "SANS_LACTOSE"
+                "SANS_AROME",
+                "SANS_COLORANT"
               ]
             }
           },
@@ -5250,13 +5245,13 @@
               "enum": [
                 "EAU",
                 "SUCRE",
+                "AROME",
+                "COLORANT",
                 "SEL",
                 "HUILE_VEGETALE",
                 "LAIT",
                 "BEURRE",
                 "OEUFS",
-                "AROME",
-                "COLORANT",
                 "GELATINE",
                 "FARINE",
                 "GLUTEN",

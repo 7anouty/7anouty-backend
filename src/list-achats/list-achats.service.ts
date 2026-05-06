@@ -46,7 +46,9 @@ export class ListAchatsService {
     const list = await this.prisma.listAchats.findFirst({
       where: {
         idList,
-        clientListAchats: { some: { idClient } },
+        clientListAchats: {
+          idClient,
+        },
       },
       include: { produits: true },
     });
@@ -81,7 +83,11 @@ export class ListAchatsService {
     const idClient = await this.ensureClient(userId);
 
     const lists = await this.prisma.listAchats.findMany({
-      where: { clientListAchats: { some: { idClient } } },
+      where: {
+        clientListAchats: {
+          idClient,
+        },
+      },
       include: { produits: true },
       orderBy: { idList: 'desc' },
     });

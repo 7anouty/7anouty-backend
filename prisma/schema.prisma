@@ -1,15 +1,367 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+model Utilisateur {
+  idUtilisateur            String          @id @default(cuid())
+  nom                      String
+  prenom                   String
+  email                    String          @unique
+  numTelephone             String
+  username                 String          @unique
+  password                 String
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+  role                     RoleUtilisateur
+  emailVerificationExpires DateTime?
+  emailVerificationToken   String?         @unique
+  emailVerified            Boolean         @default(false)
+  chatSessions             ChatSession[]
+  client                   Client?         @relation("UtilisateurClient")
+  employe                  Employe?        @relation("UtilisateurEmploye")
+  gerant                   Gerant?         @relation("UtilisateurGerant")
+
+  @@map("UTILISATEUR")
+}
+
+model Client {
+  idClient                String                  @id @default(cuid())
+  idUtilisateur           String                  @unique
+  vectorEmbeddingsC       Float[]
+  allergies               Composants[]
+  preferencesAlimentaires PreferenceAlimentaire[] @default([])
+  points                  Int                     @default(0)
+  solde                   Float                   @default(0)
+  utilisateur             Utilisateur             @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
+  clientCaddies           ClientCaddie[]
+  clientListAchats        ClientListAchats[]
+  clientProduits          ClientProduit[]         @relation("Client_ClientProduits")
+  notifications           Notification[]
+  paniers                 Panier[]
+  pointTransactions       PointsTransaction[]
+  recommandations         Recommandation[]
+  orders                  Order[]
+  produitsPreferences     Produit[]               @relation("ClientPreferences")
+
+  @@map("CLIENT")
+}
+
+model Gerant {
+  idGerant      String      @id @default(cuid())
+  idUtilisateur String      @unique
+  employes      Employe[]   @relation("GerantEmployes")
+  utilisateur   Utilisateur @relation("UtilisateurGerant", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
+  produits      Produit[]   @relation("GerantProduits")
+
+  @@map("GERANT")
+}
+
+model Employe {
+  idEmploye     String      @id @default(cuid())
+  idUtilisateur String      @unique
+  idGerant      String
+  poste         Poste
+  gerant        Gerant      @relation("GerantEmployes", fields: [idGerant], references: [idGerant], onDelete: Cascade)
+  utilisateur   Utilisateur @relation("UtilisateurEmploye", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
+
+  @@map("EMPLOYE")
+}
+
+model Produit {
+  idProduit              String                  @id @default(cuid())
+  nomProduit             String
+  barcodeP               String                  @unique
+  prixP                  Float
+  imageP                 String?
+  quantite               Int                     @default(0)
+  poids                  Float
+  idGerant               String
+  rayon                  Emplacement
+  ingredients            Composants[]
+  vectorEmbeddingsP      Float[]
+  categorie              CategorieProduit
+  labelsAlimentaires     PreferenceAlimentaire[] @default([])
+  noteGenerale           Float
+  evenement              EvenementProduit        @default(NORMAL)
+  glucides               Float                   @default(0)
+  lipides                Float                   @default(0)
+  proteins               Float                   @default(0)
+  instock                Statut                  @default(RUPTURE)
+  clientProduits         ClientProduit[]         @relation("Produit_ClientProduits")
+  gerant                 Gerant                  @relation("GerantProduits", fields: [idGerant], references: [idGerant], onDelete: Cascade)
+  produitOffres          ProduitOffre[]
+  produitPaniers         ProduitPanier[]
+  recommandationProduits RecommandationProduit[]
+  clientsPreferences     Client[]                @relation("ClientPreferences")
+  listesAchats           ListAchats[]            @relation("ListAchatsProduits")
+
+  @@map("PRODUIT")
+}
+
+model ClientProduit {
+  idClientProduit String  @id @default(cuid())
+  idClient        String
+  idProduit       String
+  note            Int
+  client          Client  @relation("Client_ClientProduits", fields: [idClient], references: [idClient], onDelete: Cascade)
+  produit         Produit @relation("Produit_ClientProduits", fields: [idProduit], references: [idProduit], onDelete: Cascade)
+
+  @@unique([idClient, idProduit])
+  @@map("CLIENT_PRODUIT")
+}
+
+model Caddie {
+  idCaddie       String          @id @default(cuid())
+  dateCreation   DateTime        @default(now())
+  clientCaddies  ClientCaddie[]
+  panier         Panier?
+  weightReadings WeightReading[]
+
+  @@map("CADDIE")
+}
+
+model Panier {
+  idPanier               String          @id @default(cuid())
+  idClient               String
+  dateCreation           DateTime        @default(now()) @db.Date
+  idCaddie               String?         @unique
+  poidsTotale            Float
+  discountAppliedPercent Float?          @default(0)
+  finalPrice             Float?
+  pointsUsedForDiscount  Int?            @default(0)
+  caddie                 Caddie?         @relation(fields: [idCaddie], references: [idCaddie])
+  client                 Client          @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  produitPaniers         ProduitPanier[]
+  recuPaniers            RecuPanier?
+  order                  Order?
+
+  @@map("PANIER")
+}
+
+model ProduitPanier {
+  idProduitPanier String  @id @default(cuid())
+  idProduit       String
+  idPanier        String
+  qte             Int
+  prixUnitaire    Float
+  panier          Panier  @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
+  produit         Produit @relation(fields: [idProduit], references: [idProduit], onDelete: Cascade)
+
+  @@unique([idProduit, idPanier])
+  @@map("PRODUIT_PANIER")
+}
+
+model Recu {
+  idRecu                String       @id @default(cuid())
+  numRecu               String       @unique
+  idTransaction         String
+  dateR                 DateTime     @db.Date
+  heureR                DateTime     @db.Time(0)
+  prix_total            Float
+  discountApplied       Float?
+  originalTotal         Float?
+  pointsEarned          Int?         @default(0)
+  pointsUsedForDiscount Int?         @default(0)
+  recuPaniers           RecuPanier[]
+
+  @@map("RECU")
+}
+
+model RecuPanier {
+  idRecu   String @default(cuid())
+  idPanier String @unique @default(cuid())
+  panier   Panier @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
+  recu     Recu   @relation(fields: [idRecu], references: [idRecu], onDelete: Cascade)
+
+  @@id([idRecu, idPanier])
+  @@map("RECU_PANIER")
+}
+
+model Offre {
+  idOffre            String              @id @default(cuid())
+  dateDebut          DateTime            @db.Date
+  dateFin            DateTime            @db.Date
+  tauxReduction      Float?
+  prixPromo          Float?
+  ancienPrix         Float?
+  offreImg           String?
+  titre              String              @default("")
+  notificationOffres NotificationOffre[]
+  produitOffres      ProduitOffre[]
+
+  @@map("OFFRE")
+}
+
+model ProduitOffre {
+  idProduit String  @default(cuid())
+  idOffre   String  @default(cuid())
+  offre     Offre   @relation(fields: [idOffre], references: [idOffre], onDelete: Cascade)
+  produit   Produit @relation(fields: [idProduit], references: [idProduit], onDelete: Cascade)
+
+  @@id([idProduit, idOffre])
+  @@map("PRODUIT_OFFRE")
+}
+
+model Recommandation {
+  idRec                  String                  @id @default(cuid())
+  idClient               String
+  scoreAffinite          Float
+  dateGeneration         DateTime                @db.Date
+  estConsulte            Boolean                 @default(false)
+  summary                String?
+  client                 Client                  @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  recommandationProduits RecommandationProduit[]
+
+  @@map("RECOMMANDATION")
+}
+
+model RecommandationProduit {
+  idRec          String
+  idProduit      String
+  produit        Produit        @relation(fields: [idProduit], references: [idProduit], onDelete: Cascade)
+  recommandation Recommandation @relation(fields: [idRec], references: [idRec], onDelete: Cascade)
+
+  @@id([idRec, idProduit])
+  @@map("RECOMMANDATION_PRODUIT")
+}
+
+model Notification {
+  idNotif            String             @id @default(cuid())
+  idClient           String
+  titre              String
+  contenu            String
+  dateNotif          DateTime           @db.Date
+  estLue             Boolean            @default(false)
+  client             Client             @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  notificationOffres NotificationOffre?
+
+  @@map("NOTIFICATION")
+}
+
+model NotificationOffre {
+  idNotif      String       @unique
+  idOffre      String
+  notification Notification @relation(fields: [idNotif], references: [idNotif], onDelete: Cascade)
+  offre        Offre        @relation(fields: [idOffre], references: [idOffre], onDelete: Cascade)
+
+  @@id([idNotif, idOffre])
+  @@map("NOTIFICATION_OFFRE")
+}
+
+model FideliteReward {
+  idReward        String    @id @default(cuid())
+  titre           String
+  description     String?
+  pointsCost      Int
+  discountPercent Int
+  isActive        Boolean   @default(true)
+  validFrom       DateTime? @db.Date
+  validTo         DateTime? @db.Date
+  expiresInDays   Int?      @default(30)
+  createdAt       DateTime  @default(now())
+
+  @@map("FIDELITE_REWARD")
+}
+
+model PointsTransaction {
+  idTxn        String                @id @default(cuid())
+  idClient     String
+  type         PointsTransactionType
+  points       Int
+  balanceAfter Int
+  source       String?
+  refId        String?
+  createdAt    DateTime              @default(now())
+  client       Client                @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+
+  @@map("POINTS_TRANSACTION")
+}
+
+model ListAchats {
+  idList           String            @id @default(cuid())
+  clientListAchats ClientListAchats?
+  produits         Produit[]         @relation("ListAchatsProduits")
+
+  @@map("LISTACHATS")
+}
+
+model ClientListAchats {
+  idClient   String
+  idList     String     @unique
+  client     Client     @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  listAchats ListAchats @relation(fields: [idList], references: [idList], onDelete: Cascade)
+
+  @@id([idClient, idList])
+  @@map("CLIENT_LISTACHATS")
+}
+
+model ClientCaddie {
+  idClient String
+  idCaddie String
+  caddie   Caddie @relation(fields: [idCaddie], references: [idCaddie], onDelete: Cascade)
+  client   Client @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+
+  @@id([idClient, idCaddie])
+  @@map("CLIENT_CADDIE")
+}
+
+model ChatSession {
+  idSession     String        @id @default(cuid())
+  idUtilisateur String
+  title         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  messages      ChatMessage[]
+  utilisateur   Utilisateur   @relation(fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
+
+  @@map("CHAT_SESSION")
+}
+
+model ChatMessage {
+  idMessage String      @id @default(cuid())
+  idSession String
+  role      String
+  content   String
+  createdAt DateTime    @default(now())
+  session   ChatSession @relation(fields: [idSession], references: [idSession], onDelete: Cascade)
+
+  @@index([idSession, createdAt])
+  @@map("CHAT_MESSAGE")
+}
+
+model Order {
+  idOrder             String      @id @default(cuid()) @map("id_order")
+  idClient            String      @map("id_client")
+  idPanier            String      @unique @map("id_panier")
+  montant             Float
+  statut              StatutOrder @default(EN_ATTENTE_PAIEMENT)
+  chargilyCheckoutId  String?     @unique @map("chargily_checkout_id")
+  chargilyCheckoutUrl String?     @map("chargily_checkout_url")
+  chargilyPaymentId   String?     @unique @map("chargily_payment_id")
+  paidAt              DateTime?   @map("paid_at")
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+  client              Client      @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  panier              Panier      @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
+
+  @@map("orders")
+}
+
+model WeightReading {
+  idWeightReading String   @id @default(cuid())
+  idCaddie        String
+  weightKg        Float
+  isStable        Boolean  @default(true)
+  capturedAt      DateTime @default(now())
+  createdAt       DateTime @default(now())
+  caddie          Caddie   @relation(fields: [idCaddie], references: [idCaddie], onDelete: Cascade)
+
+  @@index([idCaddie, capturedAt])
+  @@map("WEIGHT_READING")
 }
 
 enum RoleUtilisateur {
@@ -44,13 +396,13 @@ enum Statut {
 enum Composants {
   EAU            @map("Eau")
   SUCRE          @map("Sucre")
+  AROME          @map("Arome")
+  COLORANT       @map("Colorant")
   SEL            @map("Sel")
   HUILE_VEGETALE @map("Huile végétale")
   LAIT           @map("Lait")
   BEURRE         @map("Beurre")
   OEUFS          @map("Œufs")
-  AROME          @map("Arome")
-  COLORANT       @map("Colorant")
   GELATINE       @map("Gelatine")
   FARINE         @map("Farine")
   GLUTEN         @map("Gluten")
@@ -62,9 +414,8 @@ enum PreferenceAlimentaire {
   BIO
   VEGAN
   VEGETARIEN
-  SANS_GLUTEN
-  SANS_SUCRE
-  SANS_LACTOSE
+  SANS_AROME
+  SANS_COLORANT
 }
 
 enum CategorieProduit {
@@ -96,389 +447,4 @@ enum StatutOrder {
   PAYE
   ECHEC_PAIEMENT
   ANNULE
-}
-
-model Utilisateur {
-  idUtilisateur            String          @id @default(cuid())
-  nom                      String
-  prenom                   String
-  email                    String          @unique
-  numTelephone             String
-  username                 String          @unique
-  password                 String
-  createdAt                DateTime        @default(now())
-  updatedAt                DateTime        @updatedAt
-  role                     RoleUtilisateur
-  emailVerified            Boolean         @default(false)
-  emailVerificationToken   String?         @unique
-  emailVerificationExpires DateTime?
-
-  client       Client?       @relation("UtilisateurClient")
-  gerant       Gerant?       @relation("UtilisateurGerant")
-  employe      Employe?      @relation("UtilisateurEmploye")
-  chatSessions ChatSession[]
-
-  @@map("UTILISATEUR")
-}
-
-model Client {
-  idClient                String                  @id @default(cuid())
-  idUtilisateur           String                  @unique
-  produitsPreferences     Produit[]               @relation("ClientPreferences")
-  preferencesAlimentaires PreferenceAlimentaire[] @default([])
-  allergies               Composants[]
-  vectorEmbeddingsC       Float[]
-  points                  Int                     @default(0)
-  solde                   Float                   @default(0)
-
-  utilisateur       Utilisateur         @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
-  paniers           Panier[]
-  recommandations   Recommandation[]
-  notifications     Notification[]
-  clientCaddies     ClientCaddie[]
-  clientListAchats  ClientListAchats[]
-  clientProduits    ClientProduit[]     @relation("Client_ClientProduits")
-  pointTransactions PointsTransaction[]
-  orders            Order[]
-
-  @@map("CLIENT")
-}
-
-model Gerant {
-  idGerant      String @id @default(cuid())
-  idUtilisateur String @unique
-
-  utilisateur Utilisateur @relation("UtilisateurGerant", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
-  employes    Employe[]   @relation("GerantEmployes")
-  produits    Produit[]   @relation("GerantProduits")
-
-  @@map("GERANT")
-}
-
-model Employe {
-  idEmploye     String @id @default(cuid())
-  idUtilisateur String @unique
-  idGerant      String
-  poste         Poste
-
-  utilisateur Utilisateur @relation("UtilisateurEmploye", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
-  gerant      Gerant      @relation("GerantEmployes", fields: [idGerant], references: [idGerant], onDelete: Cascade)
-
-  @@map("EMPLOYE")
-}
-
-model Produit {
-  idProduit         String           @id @default(cuid())
-  idGerant          String
-  nomProduit        String
-  barcodeP          String           @unique
-  prixP             Float
-  imageP            String?
-  instock           Statut           @default(RUPTURE)
-  quantite          Int              @default(0)
-  poids             Float
-  proteins          Float            @default(0)
-  glucides          Float            @default(0)
-  lipides           Float            @default(0)
-  rayon             Emplacement
-  categorie         CategorieProduit
-  evenement         EvenementProduit @default(NORMAL)
-  ingredients       Composants[]
-  vectorEmbeddingsP Float[]
-  noteGenerale      Float
-
-  gerant                 Gerant                  @relation("GerantProduits", fields: [idGerant], references: [idGerant], onDelete: Cascade)
-  clientsPreferences     Client[]                @relation("ClientPreferences")
-  listesAchats           ListAchats[]            @relation("ListAchatsProduits")
-  produitPaniers         ProduitPanier[]
-  produitOffres          ProduitOffre[]
-  recommandationProduits RecommandationProduit[]
-  clientProduits         ClientProduit[]         @relation("Produit_ClientProduits")
-  labelsAlimentaires     PreferenceAlimentaire[] @default([])
-
-  @@map("PRODUIT")
-}
-
-model ClientProduit {
-  idClientProduit String @id @default(cuid())
-  idClient        String
-  idProduit       String
-  note            Int
-
-  client  Client  @relation("Client_ClientProduits", fields: [idClient], references: [idClient], onDelete: Cascade)
-  produit Produit @relation("Produit_ClientProduits", fields: [idProduit], references: [idProduit], onDelete: Cascade)
-
-  @@unique([idClient, idProduit])
-  @@map("CLIENT_PRODUIT")
-}
-
-model Caddie {
-  idCaddie     String   @id @default(cuid())
-  dateCreation DateTime @default(now())
-
-  clientCaddies  ClientCaddie[]
-  panier         Panier?
-  weightReadings WeightReading[]
-
-  @@map("CADDIE")
-}
-
-model Panier {
-  idPanier               String   @id @default(cuid())
-  idClient               String
-  idCaddie               String?  @unique
-  poidsTotale            Float
-  pointsUsedForDiscount  Int?     @default(0)
-  discountAppliedPercent Float?   @default(0)
-  finalPrice             Float?
-  dateCreation           DateTime @default(now()) @db.Date
-
-  client         Client          @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
-  caddie         Caddie?         @relation(fields: [idCaddie], references: [idCaddie], onDelete: SetNull)
-  produitPaniers ProduitPanier[]
-  recuPaniers    RecuPanier[]
-  order          Order?
-
-  @@map("PANIER")
-}
-
-model ProduitPanier {
-  idProduitPanier String @id @default(cuid())
-  idProduit       String
-  idPanier        String
-  qte             Int
-  prixUnitaire    Float
-
-  produit Produit @relation(fields: [idProduit], references: [idProduit], onDelete: Cascade)
-  panier  Panier  @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
-
-  @@unique([idProduit, idPanier])
-  @@map("PRODUIT_PANIER")
-}
-
-model Recu {
-  idRecu                String   @id @default(cuid())
-  numRecu               String   @unique
-  idTransaction         String
-  dateR                 DateTime @db.Date
-  heureR                DateTime @db.Time(0)
-  prix_total            Float
-  discountApplied       Float?
-  originalTotal         Float?
-  pointsUsedForDiscount Int?     @default(0)
-  pointsEarned          Int?     @default(0)
-
-  recuPaniers RecuPanier[]
-
-  @@map("RECU")
-}
-
-model RecuPanier {
-  idRecu   String @default(cuid())
-  idPanier String @default(cuid())
-  recu     Recu   @relation(fields: [idRecu], references: [idRecu], onDelete: Cascade)
-  panier   Panier @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
-
-  @@id([idRecu, idPanier])
-  @@unique([idPanier])
-  @@map("RECU_PANIER")
-}
-
-model Offre {
-  idOffre       String   @id @default(cuid())
-  titre         String   @default("")
-  dateDebut     DateTime @db.Date
-  dateFin       DateTime @db.Date
-  tauxReduction Float?
-  ancienPrix    Float?
-  prixPromo     Float?
-  offreImg      String?
-
-  produitOffres      ProduitOffre[]
-  notificationOffres NotificationOffre[]
-
-  @@map("OFFRE")
-}
-
-model ProduitOffre {
-  idProduit String @default(cuid())
-  idOffre   String @default(cuid())
-
-  produit Produit @relation(fields: [idProduit], references: [idProduit], onDelete: Cascade)
-  offre   Offre   @relation(fields: [idOffre], references: [idOffre], onDelete: Cascade)
-
-  @@id([idProduit, idOffre])
-  @@map("PRODUIT_OFFRE")
-}
-
-model Recommandation {
-  idRec          String   @id @default(cuid())
-  idClient       String
-  scoreAffinite  Float
-  dateGeneration DateTime @db.Date
-  estConsulte    Boolean  @default(false)
-  summary        String?
-
-  client                 Client                  @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
-  recommandationProduits RecommandationProduit[]
-
-  @@map("RECOMMANDATION")
-}
-
-model RecommandationProduit {
-  idRec     String
-  idProduit String
-
-  recommandation Recommandation @relation(fields: [idRec], references: [idRec], onDelete: Cascade)
-  produit        Produit        @relation(fields: [idProduit], references: [idProduit], onDelete: Cascade)
-
-  @@id([idRec, idProduit])
-  @@map("RECOMMANDATION_PRODUIT")
-}
-
-model Notification {
-  idNotif   String   @id @default(cuid())
-  idClient  String
-  titre     String
-  contenu   String
-  dateNotif DateTime @db.Date
-  estLue    Boolean  @default(false)
-
-  client             Client              @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
-  notificationOffres NotificationOffre[]
-
-  @@map("NOTIFICATION")
-}
-
-model NotificationOffre {
-  idNotif String
-  idOffre String
-
-  notification Notification @relation(fields: [idNotif], references: [idNotif], onDelete: Cascade)
-  offre        Offre        @relation(fields: [idOffre], references: [idOffre], onDelete: Cascade)
-
-  @@id([idNotif, idOffre])
-  @@unique([idNotif])
-  @@map("NOTIFICATION_OFFRE")
-}
-
-model FideliteReward {
-  idReward        String    @id @default(cuid())
-  titre           String
-  description     String?
-  pointsCost      Int
-  discountPercent Int
-  isActive        Boolean   @default(true)
-  validFrom       DateTime? @db.Date
-  validTo         DateTime? @db.Date
-  expiresInDays   Int?      @default(30)
-  createdAt       DateTime  @default(now())
-
-  @@map("FIDELITE_REWARD")
-}
-
-model PointsTransaction {
-  idTxn        String                @id @default(cuid())
-  idClient     String
-  type         PointsTransactionType
-  points       Int
-  balanceAfter Int
-  source       String?
-  refId        String?
-  createdAt    DateTime              @default(now())
-
-  client Client @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
-
-  @@map("POINTS_TRANSACTION")
-}
-
-model ListAchats {
-  idList   String    @id @default(cuid())
-  produits Produit[] @relation("ListAchatsProduits")
-
-  clientListAchats ClientListAchats[]
-
-  @@map("LISTACHATS")
-}
-
-model ClientListAchats {
-  idClient String
-  idList   String
-
-  client     Client     @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
-  listAchats ListAchats @relation(fields: [idList], references: [idList], onDelete: Cascade)
-
-  @@id([idClient, idList])
-  @@unique([idList])
-  @@map("CLIENT_LISTACHATS")
-}
-
-model ClientCaddie {
-  idClient String
-  idCaddie String
-
-  client Client @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
-  caddie Caddie @relation(fields: [idCaddie], references: [idCaddie], onDelete: Cascade)
-
-  @@id([idClient, idCaddie])
-  @@map("CLIENT_CADDIE")
-}
-
-model ChatSession {
-  idSession     String   @id @default(cuid())
-  idUtilisateur String
-  title         String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  utilisateur Utilisateur   @relation(fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
-  messages    ChatMessage[]
-
-  @@map("CHAT_SESSION")
-}
-
-model ChatMessage {
-  idMessage String   @id @default(cuid())
-  idSession String
-  role      String // "user" or "assistant"
-  content   String
-  createdAt DateTime @default(now())
-
-  session ChatSession @relation(fields: [idSession], references: [idSession], onDelete: Cascade)
-
-  @@index([idSession, createdAt])
-  @@map("CHAT_MESSAGE")
-}
-
-model Order {
-  idOrder             String      @id @default(cuid()) @map("id_order")
-  idClient            String      @map("id_client")
-  idPanier            String      @unique @map("id_panier")
-  montant             Float
-  statut              StatutOrder @default(EN_ATTENTE_PAIEMENT)
-  chargilyCheckoutId  String?     @unique @map("chargily_checkout_id")
-  chargilyCheckoutUrl String?     @map("chargily_checkout_url")
-  chargilyPaymentId   String?     @unique @map("chargily_payment_id")
-  paidAt              DateTime?   @map("paid_at")
-  createdAt           DateTime    @default(now()) @map("created_at")
-  updatedAt           DateTime    @updatedAt @map("updated_at")
-
-  client Client @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
-  panier Panier @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
-
-  @@map("orders")
-}
-
-model WeightReading {
-  idWeightReading String   @id @default(cuid())
-  idCaddie        String
-  weightKg        Float
-  isStable        Boolean  @default(true)
-  capturedAt      DateTime @default(now())
-  createdAt       DateTime @default(now())
-
-  caddie Caddie @relation(fields: [idCaddie], references: [idCaddie], onDelete: Cascade)
-
-  @@index([idCaddie, capturedAt])
-  @@map("WEIGHT_READING")
 }
