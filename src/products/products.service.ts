@@ -53,6 +53,7 @@ export class ProductsService {
           ingredients: dto.ingredients ?? [],
           vectorEmbeddingsP: dto.vectorEmbeddingsP ?? [],
           noteGenerale: dto.noteGenerale ?? 0,
+          nombreAvis:0,
         },
       });
     } catch (error: unknown) {
@@ -307,5 +308,40 @@ export class ProductsService {
     const filename = `produits_${new Date().toISOString().slice(0, 10)}.xlsx`;
 
     return { filename, buffer: Buffer.from(buffer) };
+  }
+
+  async rateProduct(idUtilisateur: string, idProduit: string, note: number) {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur },
+      include: { client: true },
+    });
+
+    if (!user?.client) {
+      throw new ForbiddenException('Only clients can rate products');
+    }
+
+    const idClient = user.client.idClient;
+
+    const product = await this.prisma.produit.findUnique({
+      where: { idProduit },
+    });
+    if (!product) throw new NotFoundException('Produit not found');
+
+    await this.prisma.clientProduit.upsert({
+      where: { idClient_idProduit: { idClient, idProduit } },
+      create: { idClient, idProduit, note },
+      update: { note },
+    });
+
+    const agg = await this.prisma.clientProduit.aggregate({
+      where: { idProduit },
+      _avg: { note: true },
+      _count: { note: true },
+    });
+
+    return this.prisma.produit.update({
+      where: { idProduit },
+      data: { noteGenerale: agg._avg.note ?? 0 },
+    });
   }
 }

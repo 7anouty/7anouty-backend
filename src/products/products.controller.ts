@@ -36,6 +36,7 @@ import type { UploadedImageFile } from '../types/uploadFile.type';
 import { ProductManagementGuard } from './guards/product-management.guard';
 import { sendResponse } from '../utils/response';
 import { SkipThrottle } from '@nestjs/throttler';
+import { RateProductDto } from './dto/rate-product.dto';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -313,5 +314,34 @@ export class ProductsController {
     );
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(buffer);
+  }
+
+  @SkipThrottle()
+  @Post(':id/rate')
+  @ApiOperation({ summary: 'Rate a product (clients only)' })
+  @ApiBody({ type: RateProductDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Product rated successfully',
+    schema: {
+      example: {
+        success: true,
+        message: 'Product rated',
+        data: { noteGenerale: 4.2 },
+      },
+    },
+  })
+  async rateProduct(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() dto: RateProductDto,
+    @Res() res: Response,
+  ) {
+    const data = await this.productsService.rateProduct(
+      req.user.sub,
+      id,
+      dto.note,
+    );
+    return sendResponse(res, HttpStatus.OK, true, data, 'Product rated');
   }
 }

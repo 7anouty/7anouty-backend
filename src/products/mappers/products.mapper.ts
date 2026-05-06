@@ -28,11 +28,11 @@ export function toProductResponse(p: {
   ingredients: Composants[];
   vectorEmbeddingsP: number[];
   noteGenerale: number;
+  _count?: { clientProduits: number };
 }): ProductResponseDto {
   return {
     idProduit: p.idProduit,
     idGerant: p.idGerant,
-
     nomProduit: p.nomProduit,
     barcodeP: p.barcodeP,
     prixP: p.prixP,
@@ -40,18 +40,16 @@ export function toProductResponse(p: {
     instock: p.instock,
     quantite: p.quantite,
     poids: p.poids,
-
     proteins: p.proteins,
     glucides: p.glucides,
     lipides: p.lipides,
-
     rayon: p.rayon,
     categorie: p.categorie,
     evenement: p.evenement,
-
     labelsAlimentaires: p.labelsAlimentaires,
     ingredients: p.ingredients,
     vectorEmbeddingsP: p.vectorEmbeddingsP,
     noteGenerale: p.noteGenerale,
+    nombreAvis: p._count?.clientProduits ?? 0,
   };
 }

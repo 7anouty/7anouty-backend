@@ -86,6 +86,7 @@ model Produit {
   categorie              CategorieProduit
   labelsAlimentaires     PreferenceAlimentaire[] @default([])
   noteGenerale           Float
+  nombreAvis             Int                     @default(0)
   evenement              EvenementProduit        @default(NORMAL)
   glucides               Float                   @default(0)
   lipides                Float                   @default(0)

@@ -74,4 +74,7 @@ export class ProductResponseDto {
 
   @ApiProperty({ example: 8 })
   lipides!: number;
+
+  @ApiProperty({ example: 42 })
+  nombreAvis!: number;
 }
