@@ -1542,6 +1542,58 @@
         ]
       }
     },
+    "/products/{id}/rate": {
+      "post": {
+        "operationId": "ProductsController_rateProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product rated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Product rated",
+                    "data": {
+                      "noteGenerale": 4.2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rate a product (clients only)",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
     "/paniers": {
       "post": {
         "operationId": "PaniersController_create",
@@ -1985,58 +2037,6 @@
         ]
       }
     },
-    "/recus/{id}/email": {
-      "post": {
-        "operationId": "RecusController_sendByEmail",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SendRecuEmailDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Recu emailed",
-                    "data": {
-                      "message": "Recu sent by email"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Send receipt by email",
-        "tags": [
-          "Recus"
-        ]
-      }
-    },
     "/recus/{id}": {
       "get": {
         "operationId": "RecusController_findOne",
@@ -2103,7 +2103,7 @@
         ]
       }
     },
-    "/recus/panier/{idPanier}": {
+    "/recus/{idPanier}": {
       "get": {
         "operationId": "ClientRecusController_findMyRecuByPanier",
         "parameters": [
@@ -2132,12 +2132,12 @@
         ]
       }
     },
-    "/recus/panier/{idPanier}/email": {
+    "/recus/{idRecu}/email": {
       "post": {
-        "operationId": "ClientRecusController_sendMyRecuByPanier",
+        "operationId": "ClientRecusController_sendMyRecuById",
         "parameters": [
           {
-            "name": "idPanier",
+            "name": "idRecu",
             "required": true,
             "in": "path",
             "schema": {
@@ -2155,7 +2155,7 @@
             "bearer": []
           }
         ],
-        "summary": "Send current client receipt to their own email",
+        "summary": "Send current client receipt (by recu) to their own email",
         "tags": [
           "Recus"
         ]
@@ -2206,34 +2206,47 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/CreateOffreDto"
+                "type": "object",
+                "properties": {
+                  "titreOffre": {
+                    "type": "string"
+                  },
+                  "dateDebut": {
+                    "type": "string"
+                  },
+                  "dateFin": {
+                    "type": "string"
+                  },
+                  "tauxReduction": {
+                    "type": "number"
+                  },
+                  "prixPromo": {
+                    "type": "number"
+                  },
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "productIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "prod1",
+                      "prod2"
+                    ]
+                  }
+                }
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Offre created",
-                    "data": {
-                      "idOffre": "cmoffre123",
-                      "dateDebut": "2026-04-01T00:00:00.000Z",
-                      "dateFin": "2026-04-15T00:00:00.000Z",
-                      "tauxReduction": 10,
-                      "prixPromo": null,
-                      "typeOffre": "PROMOTION"
-                    }
-                  }
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -2241,7 +2254,7 @@
             "bearer": []
           }
         ],
-        "summary": "Create offer (GERANT)",
+        "summary": "Create offer with products (GERANT)",
         "tags": [
           "Offres"
         ]
@@ -2353,6 +2366,51 @@
           }
         ],
         "summary": "Delete offer (GERANT)",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/offres/{id}/image": {
+      "patch": {
+        "operationId": "OffresController_updateImage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update offer image (GERANT)",
         "tags": [
           "Offres"
         ]
@@ -5286,8 +5344,28 @@
           "lipides": {
             "type": "number",
             "example": 5
+          },
+          "nombreAvis": {
+            "type": "number",
+            "example": 42
           }
-        }
+        },
+        "required": [
+          "nombreAvis"
+        ]
+      },
+      "RateProductDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "number",
+            "example": 4,
+            "description": "Rating between 1 and 5"
+          }
+        },
+        "required": [
+          "note"
+        ]
       },
       "CreatePanierDto": {
         "type": "object",
@@ -5353,34 +5431,13 @@
           "email"
         ]
       },
-      "CreateOffreDto": {
-        "type": "object",
-        "properties": {
-          "dateDebut": {
-            "type": "string",
-            "example": "2026-04-01"
-          },
-          "dateFin": {
-            "type": "string",
-            "example": "2026-04-15"
-          },
-          "tauxReduction": {
-            "type": "number",
-            "example": 10
-          },
-          "prixPromo": {
-            "type": "number",
-            "example": 450
-          }
-        },
-        "required": [
-          "dateDebut",
-          "dateFin"
-        ]
-      },
       "UpdateOffreDto": {
         "type": "object",
         "properties": {
+          "titreOffre": {
+            "type": "string",
+            "example": "ramadan"
+          },
           "dateDebut": {
             "type": "string",
             "example": "2026-04-05"
@@ -5393,9 +5450,24 @@
             "type": "number",
             "example": 15
           },
+          "ancienPrix": {
+            "type": "number",
+            "example": 450
+          },
           "prixPromo": {
             "type": "number",
             "example": 420
+          },
+          "productIds": {
+            "example": [
+              "prod_1",
+              "prod_2"
+            ],
+            "description": "List of product IDs linked to this offer",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
