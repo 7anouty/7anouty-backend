@@ -2,6 +2,7 @@ import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { WalkoutService } from './walkout.service';
 import { WalkoutEventDto } from './dto/walkout-event.dto';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @ApiTags('IoT Walkout')
 @Controller('devices/events')
