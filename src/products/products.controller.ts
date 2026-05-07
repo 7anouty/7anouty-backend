@@ -344,4 +344,43 @@ export class ProductsController {
     );
     return sendResponse(res, HttpStatus.OK, true, data, 'Product rated');
   }
+
+  @SkipThrottle()
+@Get('barcode/:barcode')
+@ApiOperation({ summary: 'Get product by barcode' })
+@ApiResponse({
+  status: 200,
+  description: 'Product found',
+  schema: {
+    example: {
+      success: true,
+      message: 'Operation successful',
+      data: {
+        idProduit: 'cmnxx123...',
+        nomProduit: 'Sardines Fraîches 1kg',
+        barcodeP: '6130010000103',
+        prixP: 500,
+        imageP: 'https://res.cloudinary.com/.../image.png',
+        instock: true,
+        quantite: 100,
+        poids: 1,
+        rayon: 'C6',
+        categorie: 'VIANDE',
+        evenement: 'RAMADAN',
+        labelsAlimentaires: ['SANS_GLUTEN'],
+        ingredients: ['EAU'],
+        vectorEmbeddingsP: [0.27, 0.58, 0.49],
+        noteGenerale: 4.3,
+      },
+    },
+  },
+})
+async findByBarcode(
+  @Param('barcode') barcode: string,
+  @Res() res: Response,
+) {
+  const data = await this.productsService.findByBarcode(barcode);
+
+  return sendResponse(res, HttpStatus.OK, true, data);
+}
 }

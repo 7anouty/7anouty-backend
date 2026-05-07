@@ -344,4 +344,16 @@ export class ProductsService {
       data: { noteGenerale: agg._avg.note ?? 0 },
     });
   }
+
+  async findByBarcode(barcode: string) {
+  const product = await this.prisma.produit.findUnique({
+    where: { barcodeP: barcode },
+  });
+
+  if (!product) {
+    throw new NotFoundException('Produit not found');
+  }
+
+  return toProductResponse(product);
+}
 }
