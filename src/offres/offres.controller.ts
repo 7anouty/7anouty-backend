@@ -212,7 +212,7 @@ export class OffresController {
       new ParseFilePipeBuilder()
         .addFileTypeValidator({ fileType: /(jpg|jpeg|png|webp)$/i })
         .addMaxSizeValidator({ maxSize: 5 * 1024 * 1024 })
-        .build({ fileIsRequired: true }),
+        .build({ fileIsRequired: false }),
     )
     file: Express.Multer.File,
   ) {
