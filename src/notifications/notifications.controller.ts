@@ -32,6 +32,7 @@ import { sendResponse } from '../utils/response';
 import { ListNotificationsDto } from './dto/list-notification.dto';
 import { NotificationOffreDto } from './dto/notification-offre.dto';
 import type { AuthenticatedRequest } from '../types/authReq.type';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @ApiTags('Notifications')
 @ApiBearerAuth()
@@ -40,6 +41,7 @@ import type { AuthenticatedRequest } from '../types/authReq.type';
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
+  @SkipThrottle()
   @Get()
   @ApiOperation({ summary: 'List notifications (GERANT or admin usage)' })
   @ApiQuery({ name: 'idClient', required: false, example: 'cmclient123' })
@@ -81,6 +83,7 @@ export class NotificationsController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Get('me')
   @ApiOperation({ summary: 'Get current client notifications' })
   async myNotifications(
@@ -91,6 +94,7 @@ export class NotificationsController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Get(':id')
   @ApiOperation({ summary: 'Get notification by id' })
   async findOne(@Param('id') id: string, @Res() res: Response) {
@@ -98,6 +102,7 @@ export class NotificationsController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Post()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -114,6 +119,7 @@ export class NotificationsController {
     );
   }
 
+  @SkipThrottle()
   @Patch(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -134,6 +140,7 @@ export class NotificationsController {
     );
   }
 
+  @SkipThrottle()
   @Delete(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -149,6 +156,7 @@ export class NotificationsController {
     );
   }
 
+  @SkipThrottle()
   @Get(':id/offre')
   @ApiOperation({ summary: 'Get linked offer id for notification' })
   async getOffre(@Param('id') id: string, @Res() res: Response) {
@@ -170,6 +178,7 @@ export class NotificationsController {
     return sendResponse(res, StatusCodes.OK, true, data, 'Offre linked');
   }
 
+  @SkipThrottle()
   @Delete(':id/offre')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)

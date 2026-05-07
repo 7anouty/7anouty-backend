@@ -36,6 +36,7 @@ import { ScanProductDto } from './dto/scan-product.dto';
 export class IotController {
   constructor(private readonly iotService: IotService) {}
 
+  @SkipThrottle()
   @Post('auth/scan-qr')
   @ApiOperation({ summary: 'Authenticate customer via QR code scan (IoT)' })
   @ApiResponse({
@@ -164,6 +165,7 @@ export class IotController {
     );
   }
 
+  @SkipThrottle()
   @Post('cart/add-product-cv')
   @ApiOperation({ summary: 'Add product to cart via CV detection (IoT)' })
   @ApiResponse({
@@ -208,6 +210,7 @@ export class IotController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Product added');
   }
 
+  @SkipThrottle()
   @Post('cart/report-cv-error')
   @ApiOperation({
     summary: 'Report CV detection error for model improvement (IoT)',
@@ -246,6 +249,7 @@ export class IotController {
     );
   }
 
+  @SkipThrottle()
   @Get('cart/:idPanier/status')
   @ApiOperation({ summary: 'Get current cart status for IoT display' })
   @ApiResponse({
@@ -283,11 +287,14 @@ export class IotController {
     const data = await this.iotService.getCartStatus(req.user.sub, idPanier);
     return sendResponse(res, HttpStatus.OK, true, data);
   }
+
+  @SkipThrottle()
   @Post('cv/scan')
   async scanProduct(@Body() dto: ScanProductDto) {
     return this.iotService.handleScan(dto);
   }
 
+  @SkipThrottle()
   @Post('cv/result')
   async handleCvResult(@Body() dto: CvResultDto) {
     return this.iotService.handleCvResult(dto);

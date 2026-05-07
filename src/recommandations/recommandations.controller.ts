@@ -29,6 +29,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @ApiTags('Recommandations')
 @ApiBearerAuth()
@@ -37,6 +38,7 @@ import {
 export class RecommandationsController {
   constructor(private readonly recService: RecommandationsService) {}
 
+  @SkipThrottle()
   @Get('me')
   @ApiOperation({ summary: 'Lister les recommandations du client connecté' })
   @ApiResponse({
@@ -73,6 +75,7 @@ export class RecommandationsController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Get()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -103,6 +106,7 @@ export class RecommandationsController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Get(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -135,6 +139,7 @@ export class RecommandationsController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Post()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -174,6 +179,7 @@ export class RecommandationsController {
     );
   }
 
+  @SkipThrottle()
   @Patch(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -214,6 +220,7 @@ export class RecommandationsController {
     );
   }
 
+  @SkipThrottle()
   @Delete(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -240,6 +247,7 @@ export class RecommandationsController {
     );
   }
 
+  @SkipThrottle()
   @Get(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -266,6 +274,7 @@ export class RecommandationsController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Post(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -292,6 +301,7 @@ export class RecommandationsController {
     return sendResponse(res, StatusCodes.OK, true, data, 'Products added');
   }
 
+  @SkipThrottle()
   @Patch(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -318,6 +328,7 @@ export class RecommandationsController {
     return sendResponse(res, StatusCodes.OK, true, data, 'Products replaced');
   }
 
+  @SkipThrottle()
   @Delete(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)

@@ -26,6 +26,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @ApiTags('ListAchats')
 @ApiBearerAuth()
@@ -34,6 +35,7 @@ import {
 export class ListAchatsController {
   constructor(private readonly listAchatsService: ListAchatsService) {}
 
+  @SkipThrottle()
   @Post()
   @ApiOperation({ summary: 'Créer une liste d’achats' })
   @ApiBody({ type: CreateListAchatsDto })
@@ -61,6 +63,7 @@ export class ListAchatsController {
     return sendResponse(res, StatusCodes.CREATED, true, data, 'List created');
   }
 
+  @SkipThrottle()
   @Get()
   @ApiOperation({ summary: 'Lister mes listes d’achats' })
   @ApiResponse({
@@ -102,6 +105,7 @@ export class ListAchatsController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Get(':id/products')
   @ApiOperation({ summary: 'Lister les produits d’une liste' })
   @ApiResponse({
@@ -141,6 +145,7 @@ export class ListAchatsController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Post(':id/products')
   @ApiOperation({ summary: 'Ajouter des produits à la liste' })
   @ApiBody({ type: ListAchatsProductsDto })
@@ -169,6 +174,7 @@ export class ListAchatsController {
     return sendResponse(res, StatusCodes.OK, true, data, 'Products added');
   }
 
+  @SkipThrottle()
   @Patch(':id/products')
   @ApiOperation({ summary: 'Remplacer les produits de la liste' })
   @ApiBody({ type: ListAchatsProductsDto })
@@ -197,6 +203,7 @@ export class ListAchatsController {
     return sendResponse(res, StatusCodes.OK, true, data, 'Products replaced');
   }
 
+  @SkipThrottle()
   @Delete(':id/products')
   @ApiOperation({ summary: 'Retirer des produits de la liste' })
   @ApiBody({ type: ListAchatsProductsDto })
@@ -225,6 +232,7 @@ export class ListAchatsController {
     return sendResponse(res, StatusCodes.OK, true, data, 'Products removed');
   }
 
+  @SkipThrottle()
   @Get(':id')
   @ApiOperation({ summary: 'Récupérer une liste par ID' })
   @ApiResponse({
@@ -251,6 +259,7 @@ export class ListAchatsController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Patch(':id')
   @ApiOperation({ summary: 'Mettre à jour une liste' })
   @ApiBody({ type: UpdateListAchatsDto })
@@ -279,6 +288,7 @@ export class ListAchatsController {
     return sendResponse(res, StatusCodes.OK, true, data, 'List updated');
   }
 
+  @SkipThrottle()
   @Delete(':id')
   @ApiOperation({ summary: 'Supprimer une liste' })
   @ApiResponse({

@@ -8,6 +8,7 @@ import { WalkoutEventDto } from './dto/walkout-event.dto';
 export class WalkoutController {
   constructor(private readonly walkoutService: WalkoutService) {}
 
+  @SkipThrottle()
   @Post('walkout')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Trigger walkout payment from ESP32 gate' })

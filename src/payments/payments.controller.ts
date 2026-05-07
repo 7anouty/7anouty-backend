@@ -28,6 +28,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { sendResponse } from '../utils/response';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { PaymentsService } from './payments.service';
+import { SkipThrottle } from '@nestjs/throttler';
 
 type AuthenticatedRequest = Request & { user: { sub: string } };
 export const GetUserId = createParamDecorator(
@@ -43,6 +44,7 @@ export const GetUserId = createParamDecorator(
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
+  @SkipThrottle()
   @Post('checkout')
   @ApiOperation({
     summary: 'Create Chargily checkout and return checkoutUrl',
@@ -78,6 +80,7 @@ export class PaymentsController {
     );
   }
 
+  @SkipThrottle()
   @Post('wallet/topup')
   @ApiOperation({ summary: 'Top up user wallet using Chargily' })
   @ApiBody({
@@ -117,6 +120,7 @@ export class PaymentsController {
     return sendResponse(res, HttpStatus.CREATED, true, data);
   }
 
+  @SkipThrottle()
   @Get()
   @ApiOperation({ summary: 'List my orders' })
   async findAll(@Req() req: AuthenticatedRequest, @Res() res: Response) {
@@ -124,6 +128,7 @@ export class PaymentsController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  @SkipThrottle()
   @Get(':id')
   @ApiOperation({ summary: 'Get one order by id' })
   async findOne(
@@ -144,6 +149,7 @@ export class PaymentsPublicController {
     private readonly config: ConfigService,
   ) {}
 
+  @SkipThrottle()
   @Get('return/success')
   @ApiOperation({ summary: 'Public success return route for Chargily' })
   paymentSuccess(@Req() req: Request, @Res() res: Response) {
@@ -164,6 +170,7 @@ export class PaymentsPublicController {
     });
   }
 
+  @SkipThrottle()
   @Get('return/failure')
   @ApiOperation({ summary: 'Public failure return route for Chargily' })
   paymentFailure(@Req() req: Request, @Res() res: Response) {
@@ -184,6 +191,7 @@ export class PaymentsPublicController {
     });
   }
 
+  @SkipThrottle()
   @Post('webhook')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Public Chargily webhook endpoint' })

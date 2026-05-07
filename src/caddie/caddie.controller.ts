@@ -23,6 +23,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @ApiTags('Caddie')
 @ApiBearerAuth()
@@ -31,6 +32,7 @@ import {
 export class CaddiesController {
   constructor(private readonly caddiesService: CaddiesService) {}
 
+  @SkipThrottle()
   @Get('me')
   @ApiOperation({ summary: 'Récupérer mon caddie en cours' })
   @ApiResponse({
@@ -53,6 +55,7 @@ export class CaddiesController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Post(':id/use')
   @ApiOperation({ summary: 'Assigner un caddie au client' })
   @ApiResponse({
@@ -79,6 +82,7 @@ export class CaddiesController {
     return sendResponse(res, StatusCodes.OK, true, data, 'Caddie assigned');
   }
 
+  @SkipThrottle()
   @Delete(':id/use')
   @ApiOperation({ summary: 'Libérer un caddie' })
   @ApiResponse({
@@ -105,6 +109,7 @@ export class CaddiesController {
     return sendResponse(res, StatusCodes.OK, true, data, 'Caddie released');
   }
 
+  @SkipThrottle()
   @Get()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -136,6 +141,7 @@ export class CaddiesController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Post()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -160,6 +166,7 @@ export class CaddiesController {
     return sendResponse(res, StatusCodes.CREATED, true, data, 'Caddie created');
   }
 
+  @SkipThrottle()
   @Get(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -188,6 +195,7 @@ export class CaddiesController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Delete(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)

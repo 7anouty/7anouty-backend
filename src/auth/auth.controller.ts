@@ -24,12 +24,14 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { sendResponse } from '../utils/response';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(private authService: AuthService) {}
 
+  @SkipThrottle()
   @Post('register')
   @ApiOperation({ summary: 'Register new client' })
   @ApiBody({
@@ -74,6 +76,7 @@ export class AuthController {
     return sendResponse(res, HttpStatus.CREATED, true, data, 'Registration successful');
   }
 
+  @SkipThrottle()
   @Post('login')
   @ApiOperation({ summary: 'Login with username/email + password' })
   @ApiBody({
@@ -115,6 +118,7 @@ export class AuthController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Login successful');
   }
 
+  @SkipThrottle()
   @Post('refresh')
   @ApiOperation({ summary: 'Refresh access token' })
   @ApiBody({
@@ -147,6 +151,7 @@ export class AuthController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Token refreshed');
   }
 
+  @SkipThrottle()
   @Post('logout')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
@@ -167,6 +172,7 @@ export class AuthController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Logout successful');
   }
 
+  @SkipThrottle()
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
@@ -196,6 +202,7 @@ export class AuthController {
     return sendResponse(res, HttpStatus.OK, true, req.user);
   }
 
+  @SkipThrottle()
   @Post('verify-email')
   @ApiOperation({ summary: 'Verify email with token' })
   @ApiBody({
@@ -225,6 +232,7 @@ export class AuthController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Email verified');
   }
 
+  @SkipThrottle()
   @Post('resend-verification')
   @ApiOperation({ summary: 'Resend verification email' })
   @ApiBody({

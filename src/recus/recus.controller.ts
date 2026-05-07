@@ -25,6 +25,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { sendResponse } from '../utils/response';
 import { SendRecuEmailDto } from './dto/send-recu-email.dto';
 import { RecusService } from './recus.service';
+import { SkipThrottle } from '@nestjs/throttler';
 
 type AuthenticatedRequest = Request & { user: { sub: string } };
 
@@ -34,6 +35,8 @@ type AuthenticatedRequest = Request & { user: { sub: string } };
 @Roles(RoleUtilisateur.CLIENT)
 export class RecusController {
   constructor(private readonly recusService: RecusService) {}
+
+  @SkipThrottle()
   @Get()
   @ApiOperation({ summary: 'List all receipts' })
   async findAll(@Res() res: Response) {
@@ -41,6 +44,7 @@ export class RecusController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  @SkipThrottle()
   @Get('export/csv')
   @ApiOperation({ summary: 'Export receipts as CSV' })
   async exportCsv(@Res() res: Response) {
@@ -50,6 +54,7 @@ export class RecusController {
     res.send(csv);
   }
 
+  @SkipThrottle()
   @Get('export/excel')
   @ApiOperation({ summary: 'Export receipts as Excel' })
   async exportExcel(@Res() res: Response) {
@@ -61,6 +66,8 @@ export class RecusController {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(buffer);
   }
+
+  @SkipThrottle()
   @Get(':id/pdf')
   @ApiOperation({ summary: 'Download receipt PDF' })
   async getPdf(@Param('id') id: string, @Res() res: Response) {
@@ -78,6 +85,7 @@ export class RecusController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Recu emailed');
   }
 
+  @SkipThrottle()
   @Get(':id')
   @ApiOperation({ summary: 'Get receipt by id' })
   async findOne(@Param('id') id: string, @Res() res: Response) {
@@ -86,6 +94,7 @@ export class RecusController {
   }
 
 
+  @SkipThrottle()
   @Get('client/lookup')
   @ApiOperation({ summary: 'Get client by recuId or transactionId' })
   @ApiQuery({ name: 'idRecu', required: false })
@@ -112,6 +121,7 @@ export class RecusController {
 export class ClientRecusController {
   constructor(private readonly recusService: RecusService) {}
 
+  @SkipThrottle()
   @Get(':idPanier')
   @ApiOperation({ summary: 'Get current client receipt by panier id' })
   async findMyRecuByPanier(
@@ -125,6 +135,8 @@ export class ClientRecusController {
     );
     return sendResponse(res, HttpStatus.OK, true, data);
   }
+
+  @SkipThrottle()
   @Post(':idRecu/email')
   @ApiOperation({
     summary: 'Send current client receipt (by recu) to their own email',

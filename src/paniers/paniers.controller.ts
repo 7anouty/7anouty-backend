@@ -6,7 +6,6 @@ import {
   Param,
   Patch,
   Post,
-  Query,
   Req,
   UseGuards,
   Res,
@@ -25,9 +24,9 @@ import { CreatePanierDto } from './dto/create-panier.dto';
 import { UpdatePanierDto } from './dto/update-panier.dto';
 import { UpdateProduitPanierDto } from './dto/update-produit-panier.dto';
 import { AddProduitPanierDto } from './dto/add-produit-panier.dto';
-import { CheckoutPanierDto } from './dto/checkout-panier.dto';
 import { sendResponse } from '../utils/response';
-import { ListProduitPanierDto } from './dto/list-produit-panier.dto';
+import { SkipThrottle } from '@nestjs/throttler';
+
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -42,6 +41,7 @@ type AuthenticatedRequest = Request & {
 export class PaniersController {
   constructor(private readonly paniersService: PaniersService) {}
 
+  @SkipThrottle()
   @Post()
   @ApiOperation({ summary: 'Create a panier' })
   @ApiResponse({
@@ -69,6 +69,7 @@ export class PaniersController {
     return sendResponse(res, HttpStatus.CREATED, true, data, 'Panier created');
   }
 
+  @SkipThrottle()
   @Get()
   @ApiOperation({ summary: 'List my paniers' })
   @ApiResponse({
@@ -94,6 +95,7 @@ export class PaniersController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  @SkipThrottle()
   @Get(':id')
   @ApiOperation({ summary: 'Get panier by id' })
   async findOne(
@@ -105,6 +107,7 @@ export class PaniersController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  @SkipThrottle()
   @Patch(':id')
   @ApiOperation({ summary: 'Update panier by id' })
   async update(
@@ -117,6 +120,7 @@ export class PaniersController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Panier updated');
   }
 
+  @SkipThrottle()
   @Delete(':id')
   @ApiOperation({ summary: 'Delete panier by id' })
   async remove(
@@ -128,6 +132,7 @@ export class PaniersController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Panier deleted');
   }
 
+  @SkipThrottle()
   @Get(':id/items')
   @ApiOperation({ summary: 'List items in panier' })
   async listItems(
@@ -139,6 +144,7 @@ export class PaniersController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  @SkipThrottle()
   @Post(':id/items')
   @ApiOperation({ summary: 'Add product to panier' })
   async addItem(
@@ -155,6 +161,7 @@ export class PaniersController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Item added');
   }
 
+  @SkipThrottle()
   @Patch(':id/items/:idProduit')
   @ApiOperation({ summary: 'Update panier item quantity' })
   async updateItem(
@@ -173,6 +180,7 @@ export class PaniersController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Item updated');
   }
 
+  @SkipThrottle()
   @Delete(':id/items/:idProduit')
   @ApiOperation({ summary: 'Remove product from panier' })
   async removeItem(
@@ -189,6 +197,7 @@ export class PaniersController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Item removed');
   }
 
+  @SkipThrottle()
   @Get(':id/recu')
   @ApiOperation({ summary: 'Get recu linked to panier' })
   async getRecuByPanier(

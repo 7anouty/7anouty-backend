@@ -32,6 +32,7 @@ import { CreateEmployeeDto } from '../auth/dto/create-employe.dto';
 import { sendResponse } from '../utils/response';
 import { StatusCodes } from 'http-status-codes';
 import { ChangeCredentialsDto } from './dto/change-credentials.dto';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -40,6 +41,7 @@ import { ChangeCredentialsDto } from './dto/change-credentials.dto';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @SkipThrottle()
   @Get('me')
   @ApiOperation({ summary: 'Get current user profile' })
   @ApiResponse({
@@ -61,6 +63,7 @@ export class UsersController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Patch('me')
   @ApiOperation({ summary: 'Update current profile' })
   async updateMe(
@@ -72,6 +75,7 @@ export class UsersController {
     return sendResponse(res, StatusCodes.OK, true, data, 'Profile updated');
   }
 
+  @SkipThrottle()
   @Get()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -81,6 +85,7 @@ export class UsersController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Get('clients')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -90,6 +95,7 @@ export class UsersController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Get('employees')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -103,6 +109,7 @@ export class UsersController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Post('employees')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -125,6 +132,7 @@ export class UsersController {
     );
   }
 
+  @SkipThrottle()
   @Get(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -138,6 +146,7 @@ export class UsersController {
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  @SkipThrottle()
   @Patch(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -156,6 +165,7 @@ export class UsersController {
     return sendResponse(res, StatusCodes.OK, true, data, 'User updated');
   }
 
+  @SkipThrottle()
   @Delete(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -169,6 +179,7 @@ export class UsersController {
     return sendResponse(res, StatusCodes.OK, true, data, 'User deleted');
   }
 
+  @SkipThrottle()
   @Patch('me/credentials')
   @ApiOperation({ summary: 'Update username and/or password' })
   @ApiResponse({

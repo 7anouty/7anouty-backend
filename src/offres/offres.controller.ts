@@ -33,6 +33,7 @@ import { OffreProductsDto } from './dto/offre-products.dto';
 import { sendResponse } from '../utils/response';
 import { memoryStorage } from 'multer';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @ApiTags('Offres')
 @ApiBearerAuth()
@@ -41,6 +42,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 export class OffresController {
   constructor(private readonly offresService: OffresService) {}
 
+  @SkipThrottle()
   @Get()
   @ApiOperation({ summary: 'List offers' })
   @ApiResponse({
@@ -67,6 +69,7 @@ export class OffresController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  @SkipThrottle()
   @Get(':id')
   @ApiOperation({ summary: 'Get offer by id' })
   @ApiResponse({
@@ -91,6 +94,7 @@ export class OffresController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  @SkipThrottle()
   @Post()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -166,6 +170,7 @@ export class OffresController {
     return sendResponse(res, HttpStatus.CREATED, true, data, 'Offre created');
   }
 
+  @SkipThrottle()
   @Patch(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -180,6 +185,7 @@ export class OffresController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Offre updated');
   }
 
+  @SkipThrottle()
   @Patch(':id/image')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -214,6 +220,7 @@ export class OffresController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Offre image updated');
   }
 
+  @SkipThrottle()
   @Delete(':id')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -223,6 +230,7 @@ export class OffresController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Offre deleted');
   }
 
+  @SkipThrottle()
   @Get(':id/products')
   @ApiOperation({ summary: 'List products of offer' })
   async listProducts(@Param('id') id: string, @Res() res: Response) {
@@ -230,6 +238,7 @@ export class OffresController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  @SkipThrottle()
   @Post(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -244,6 +253,7 @@ export class OffresController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Products added');
   }
 
+  @SkipThrottle()
   @Patch(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
@@ -258,6 +268,7 @@ export class OffresController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Products replaced');
   }
 
+  @SkipThrottle()
   @Delete(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
