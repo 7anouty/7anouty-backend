@@ -105,19 +105,41 @@ export class OffresController {
   @ApiBody({
     schema: {
       type: 'object',
+      required: ['titreOffre', 'dateDebut', 'dateFin', 'prixPromo'],
       properties: {
-        titreOffre: { type: 'string' },
-        dateDebut: { type: 'string' },
-        dateFin: { type: 'string' },
-        tauxReduction: { type: 'number' },
-        prixPromo: { type: 'number' },
+        titreOffre: {
+          type: 'string',
+          example: 'Promo Ramadan',
+        },
 
-        image: { type: 'string', format: 'binary' },
+        dateDebut: {
+          type: 'string',
+          format: 'date',
+          example: '2026-04-01',
+        },
+
+        dateFin: {
+          type: 'string',
+          format: 'date',
+          example: '2026-04-15',
+        },
+
+        prixPromo: {
+          type: 'number',
+          example: 200,
+        },
+
+        image: {
+          type: 'string',
+          format: 'binary',
+        },
 
         productIds: {
           type: 'array',
-          items: { type: 'string' },
-          example: ['prod1', 'prod2'],
+          items: {
+            type: 'string',
+          },
+          example: ['cmprod123', 'cmprod456'],
         },
       },
     },
@@ -125,9 +147,22 @@ export class OffresController {
   async create(
     @Body() dto: CreateOffreDto,
     @Res() res: Response,
-    @UploadedFile() file?: Express.Multer.File,
+    @UploadedFile(
+      new ParseFilePipeBuilder()
+        .addFileTypeValidator({
+          fileType: /(jpg|jpeg|png|webp)$/i,
+        })
+        .addMaxSizeValidator({
+          maxSize: 5 * 1024 * 1024,
+        })
+        .build({
+          fileIsRequired: false,
+        }),
+    )
+    file?: Express.Multer.File,
   ) {
     const data = await this.offresService.create(dto, file);
+
     return sendResponse(res, HttpStatus.CREATED, true, data, 'Offre created');
   }
 

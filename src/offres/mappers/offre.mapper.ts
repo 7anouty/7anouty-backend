@@ -12,20 +12,23 @@ export function toOffreResponse(o: {
   ancienPrix: number | null;
   prixPromo: number | null;
   offreImg: string | null;
-  productIds?: {
-    productIds: any;
+
+  produitOffres?: {
+    idProduit: string;
   }[];
 }): OffreResponseDto {
   return {
     idOffre: o.idOffre,
-    titreOffre:o.titreOffre,
+    titreOffre: o.titreOffre,
     dateDebut: o.dateDebut,
     dateFin: o.dateFin,
     tauxReduction: o.tauxReduction,
     ancienPrix: o.ancienPrix,
     prixPromo: o.prixPromo,
     offreImg: o.offreImg,
-    productIds: o.productIds?.map((po) => po.productIds) ?? [],
+
+    productIds:
+      o.produitOffres?.map((po) => po.idProduit) ?? [],
   };
 }
 
@@ -40,16 +43,7 @@ export function toCreateOffreData(
     dateFin,
     tauxReduction: dto.tauxReduction ?? null,
     ancienPrix: dto.ancienPrix ?? null,
-    prixPromo: dto.prixPromo ?? null,
-    produitOffres: dto.productIds
-      ? {
-          create: dto.productIds.map((idProduit) => ({
-            produit: {
-              connect: { idProduit },
-            },
-          })),
-        }
-      : undefined,
+    prixPromo: dto.prixPromo ?? null
   };
 }
 

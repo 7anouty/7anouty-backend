@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
@@ -12,7 +13,7 @@ import {
 
 export class UpdateOffreDto {
   @ApiPropertyOptional({
-    example:"ramadan"
+    example: 'ramadan',
   })
   @IsOptional()
   @IsString()
@@ -51,9 +52,13 @@ export class UpdateOffreDto {
     example: ['prod_1', 'prod_2'],
     description: 'List of product IDs linked to this offer',
   })
+  @Transform(({ value }) => {
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'string') return value.split(',').map((v) => v.trim());
+    return [];
+  })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
   productIds?: string[];
-
 }

@@ -32,40 +32,50 @@ export class OffresService {
       throw new BadRequestException('dateFin must be after dateDebut');
     }
 
-    if (dto.tauxReduction === undefined && dto.prixPromo === undefined) {
-      throw new BadRequestException('tauxReduction or prixPromo is required');
+    if (dto.prixPromo === undefined) {
+      throw new BadRequestException('prixPromo is required');
     }
 
     const imageUrl = file
       ? (await this.cloudinaryService.uploadProductImage(file)).url
       : null;
 
-    // 1. Create offer first (temporary ancienPrix = 0)
     const offre = await this.prisma.offre.create({
       data: {
         ...toCreateOffreData(dto, dateDebut, dateFin),
         offreImg: imageUrl,
         ancienPrix: 0,
+        tauxReduction: 0,
       },
     });
 
     let ancienPrix = 0;
+    let tauxReduction = 0;
 
-    // 2. If products provided → fetch & validate
     if (dto.productIds?.length) {
       const products = await this.prisma.produit.findMany({
         where: { idProduit: { in: dto.productIds } },
         select: { idProduit: true, prixP: true },
       });
+    console.log(dto.productIds);
 
       if (products.length !== dto.productIds.length) {
         throw new BadRequestException('One or more products not found');
       }
 
-      // 3. compute total price
       ancienPrix = products.reduce((sum, p) => sum + p.prixP, 0);
 
-      // 4. link products
+      tauxReduction =
+        ancienPrix > 0
+          ? Math.round(((ancienPrix - dto.prixPromo) / ancienPrix) * 100)
+          : 0;
+
+      if (tauxReduction < 0) {
+        throw new BadRequestException(
+          'prixPromo cannot be greater than original price',
+        );
+      }
+
       await this.prisma.produitOffre.createMany({
         data: dto.productIds.map((idProduit) => ({
           idOffre: offre.idOffre,
@@ -74,10 +84,12 @@ export class OffresService {
       });
     }
 
-    // 5. update offer with computed price
     const finalOffre = await this.prisma.offre.update({
       where: { idOffre: offre.idOffre },
-      data: { ancienPrix },
+      data: {
+        ancienPrix,
+        tauxReduction,
+      },
       include: {
         produitOffres: {
           include: { produit: true },
@@ -88,9 +100,6 @@ export class OffresService {
     return toOffreResponse(finalOffre);
   }
 
-  // =========================
-  // GET ALL
-  // =========================
   async findAll() {
     const offres = await this.prisma.offre.findMany({
       orderBy: { dateDebut: 'desc' },
@@ -104,9 +113,6 @@ export class OffresService {
     return offres.map(toOffreResponse);
   }
 
-  // =========================
-  // GET ONE
-  // =========================
   async findOne(idOffre: string) {
     const offre = await this.prisma.offre.findUnique({
       where: { idOffre },
@@ -122,9 +128,6 @@ export class OffresService {
     return toOffreResponse(offre);
   }
 
-  // =========================
-  // UPDATE
-  // =========================
   async update(idOffre: string, dto: UpdateOffreDto) {
     const existing = await this.prisma.offre.findUnique({
       where: { idOffre },

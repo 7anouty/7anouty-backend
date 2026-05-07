@@ -2209,21 +2209,30 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "titreOffre",
+                  "dateDebut",
+                  "dateFin",
+                  "prixPromo"
+                ],
                 "properties": {
                   "titreOffre": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "Promo Ramadan"
                   },
                   "dateDebut": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "date",
+                    "example": "2026-04-01"
                   },
                   "dateFin": {
-                    "type": "string"
-                  },
-                  "tauxReduction": {
-                    "type": "number"
+                    "type": "string",
+                    "format": "date",
+                    "example": "2026-04-15"
                   },
                   "prixPromo": {
-                    "type": "number"
+                    "type": "number",
+                    "example": 200
                   },
                   "image": {
                     "type": "string",
@@ -2235,8 +2244,8 @@
                       "type": "string"
                     },
                     "example": [
-                      "prod1",
-                      "prod2"
+                      "cmprod123",
+                      "cmprod456"
                     ]
                   }
                 }
