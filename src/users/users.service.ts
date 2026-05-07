@@ -204,8 +204,7 @@ export class UsersService {
             favoris: {
               select: {
                 idProduit: true,
-                nomProduit: true,
-                imageUrl: true,
+                nomProduit: true
               },
             },
             _count: {

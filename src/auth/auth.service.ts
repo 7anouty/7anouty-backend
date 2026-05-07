@@ -94,8 +94,7 @@ export class AuthService {
             favoris: {
               select: {
                 idProduit: true,
-                nomProduit: true,
-                imageUrl: true,
+                nomProduit: true
               },
             },
             _count: {
