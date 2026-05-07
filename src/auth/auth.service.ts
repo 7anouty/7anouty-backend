@@ -90,7 +90,20 @@ export class AuthService {
       },
       include: {
         client: {
-          include: { _count: { select: { produitsPreferences: true } } },
+          include: {
+            favoris: {
+              select: {
+                idProduit: true,
+                nomProduit: true,
+                imageUrl: true,
+              },
+            },
+            _count: {
+              select: {
+                produitsPreferences: true,
+              },
+            },
+          },
         },
         gerant: true,
         employe: true,

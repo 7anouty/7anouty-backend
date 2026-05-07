@@ -200,7 +200,20 @@ export class UsersService {
       where: { idUtilisateur: userId },
       include: {
         client: {
-          include: { _count: { select: { produitsPreferences: true } } },
+          include: {
+            favoris: {
+              select: {
+                idProduit: true,
+                nomProduit: true,
+                imageUrl: true,
+              },
+            },
+            _count: {
+              select: {
+                produitsPreferences: true,
+              },
+            },
+          },
         },
       },
     });
@@ -470,5 +483,74 @@ export class UsersService {
       message: 'Credentials updated successfully',
       username: updated.username,
     };
+  }
+
+  async addFavoriteProduct(userId: string, productId: string) {
+    const product = await this.prisma.produit.findUnique({
+      where: { idProduit: productId },
+    });
+
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+
+    const client = await this.prisma.client.findUnique({
+      where: { idUtilisateur: userId },
+    });
+
+    if (!client) {
+      throw new ForbiddenException('Only clients can have favorites');
+    }
+
+    await this.prisma.client.update({
+      where: { idUtilisateur: userId },
+      data: {
+        favoris: {
+          connect: {
+            idProduit: productId,
+          },
+        },
+      },
+    });
+
+    return { message: 'Product added to favorites' };
+  }
+
+  async removeFavoriteProduct(userId: string, productId: string) {
+    const client = await this.prisma.client.findUnique({
+      where: { idUtilisateur: userId },
+    });
+
+    if (!client) {
+      throw new ForbiddenException('Only clients can have favorites');
+    }
+
+    await this.prisma.client.update({
+      where: { idUtilisateur: userId },
+      data: {
+        favoris: {
+          disconnect: {
+            idProduit: productId,
+          },
+        },
+      },
+    });
+
+    return { message: 'Product removed from favorites' };
+  }
+
+  async getFavoriteProducts(userId: string) {
+    const client = await this.prisma.client.findUnique({
+      where: { idUtilisateur: userId },
+      include: {
+        favoris: true,
+      },
+    });
+
+    if (!client) {
+      throw new ForbiddenException('Only clients can have favorites');
+    }
+
+    return client.favoris;
   }
 }

@@ -76,6 +76,59 @@ export class UsersController {
   }
 
   @SkipThrottle()
+  @Get('me/favoris')
+  @ApiOperation({ summary: 'Get my favorite products' })
+  async getFavorites(@Req() req: AuthenticatedRequest, @Res() res: Response) {
+    const data = await this.usersService.getFavoriteProducts(req.user.sub);
+
+    return sendResponse(res, StatusCodes.OK, true, data);
+  }
+
+  @SkipThrottle()
+  @Post('me/favoris/:productId')
+  @ApiOperation({ summary: 'Add product to favorites' })
+  async addFavorite(
+    @Req() req: AuthenticatedRequest,
+    @Param('productId') productId: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.usersService.addFavoriteProduct(
+      req.user.sub,
+      productId,
+    );
+
+    return sendResponse(
+      res,
+      StatusCodes.OK,
+      true,
+      data,
+      'Product added to favorites',
+    );
+  }
+
+  @SkipThrottle()
+  @Delete('me/favoris/:productId')
+  @ApiOperation({ summary: 'Remove product from favorites' })
+  async removeFavorite(
+    @Req() req: AuthenticatedRequest,
+    @Param('productId') productId: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.usersService.removeFavoriteProduct(
+      req.user.sub,
+      productId,
+    );
+
+    return sendResponse(
+      res,
+      StatusCodes.OK,
+      true,
+      data,
+      'Product removed from favorites',
+    );
+  }
+
+  @SkipThrottle()
   @Get()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)

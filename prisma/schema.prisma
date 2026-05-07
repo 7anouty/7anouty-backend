@@ -36,6 +36,7 @@ model Client {
   preferencesAlimentaires PreferenceAlimentaire[] @default([])
   points                  Int                     @default(0)
   solde                   Float                   @default(0)
+  favoris                Produit[]
   utilisateur             Utilisateur             @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
   clientCaddies           ClientCaddie[]
   clientListAchats        ClientListAchats[]
@@ -99,6 +100,8 @@ model Produit {
   recommandationProduits RecommandationProduit[]
   clientsPreferences     Client[]                @relation("ClientPreferences")
   listesAchats           ListAchats[]            @relation("ListAchatsProduits")
+  client                 Client?                 @relation(fields: [clientIdClient], references: [idClient])
+  clientIdClient         String?
 
   @@map("PRODUIT")
 }
