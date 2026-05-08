@@ -71,6 +71,23 @@ export class IotService {
       });
     }
 
+    await prisma.$transaction([
+      prisma.clientCaddie.deleteMany({
+        where: {
+          OR: [
+            { idClient: user.client.idClient },
+            { idCaddie: dto.cartDeviceId },
+          ],
+        },
+      }),
+      prisma.clientCaddie.create({
+        data: {
+          idClient: user.client.idClient,
+          idCaddie: dto.cartDeviceId,
+        },
+      }),
+    ]);
+
     const token = this.jwtService.sign(
       toAuthenticateCartJwtPayload(
         { ...user, client: user.client! },
@@ -173,7 +190,20 @@ export class IotService {
       },
     });
 
-    if (!link) {
+    if (link) {
+      return user.client.idClient;
+    }
+
+    const activePanier = await prisma.panier.findFirst({
+      where: {
+        idClient: user.client.idClient,
+        idCaddie,
+        order: null,
+      },
+      select: { idPanier: true },
+    });
+
+    if (!activePanier) {
       throw new ForbiddenException(
         'This caddie is not assigned to the current client',
       );
