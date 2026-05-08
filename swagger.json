@@ -2088,6 +2088,55 @@
         ]
       }
     },
+    "/paniers/{id}/qr-token": {
+      "get": {
+        "operationId": "PaniersController_generateQrToken",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Generate a short-lived QR token for a panier (client)",
+        "tags": [
+          "Paniers"
+        ]
+      }
+    },
+    "/paniers/claim": {
+      "post": {
+        "operationId": "PaniersController_claimPanier",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cashier claims a client panier via QR token",
+        "tags": [
+          "Paniers"
+        ]
+      }
+    },
     "/recus": {
       "get": {
         "operationId": "RecusController_findAll",
