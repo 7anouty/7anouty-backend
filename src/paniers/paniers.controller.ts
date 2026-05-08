@@ -27,7 +27,6 @@ import { AddProduitPanierDto } from './dto/add-produit-panier.dto';
 import { sendResponse } from '../utils/response';
 import { SkipThrottle } from '@nestjs/throttler';
 
-
 type AuthenticatedRequest = Request & {
   user: {
     sub: string;
@@ -206,6 +205,28 @@ export class PaniersController {
     @Res() res: Response,
   ) {
     const data = await this.paniersService.getRecuByPanier(req.user.sub, id);
+    return sendResponse(res, HttpStatus.OK, true, data);
+  }
+
+  @SkipThrottle()
+  @Get(':id/qr-token')
+  @ApiOperation({
+    summary: 'Generate a short-lived QR token for a panier (client)',
+  })
+  async generateQrToken(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.paniersService.generateQrToken(req.user.sub, id);
+    return sendResponse(res, HttpStatus.OK, true, data);
+  }
+
+  @SkipThrottle()
+  @Post('claim')
+  @ApiOperation({ summary: 'Cashier claims a client panier via QR token' })
+  async claimPanier(@Body() body: { token: string }, @Res() res: Response) {
+    const data = await this.paniersService.claimPanier(body.token);
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 }

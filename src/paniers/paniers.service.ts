@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { RoleUtilisateur } from '@prisma/client';
 import { prisma } from '../prisma.client';
@@ -16,11 +17,12 @@ import { toPanierResponse } from './mappers/panier.mapper';
 import { toProduitPanierResponse } from './mappers/produit-panier.mapper';
 import { ListProduitPanierDto } from './dto/list-produit-panier.dto';
 import { FideliteService } from '../fidelite/fidelite.service';
+import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
 export class PaniersService {
   private readonly prisma = prisma;
-  constructor(private readonly fideliteService: FideliteService) {}
+  constructor(private readonly fideliteService: FideliteService, private readonly jwtService: JwtService) {}
   async create(userId: string, dto: CreatePanierDto) {
     const idClient = await this.ensureClient(userId);
 
@@ -51,7 +53,6 @@ export class PaniersService {
         _count: {
           select: {
             produitPaniers: true,
-
           },
         },
       },
@@ -153,7 +154,7 @@ export class PaniersService {
     });
     if (!produit) throw new NotFoundException('Produit not found');
 
-    if (produit.instock === "RUPTURE" || produit.quantite < dto.qte) {
+    if (produit.instock === 'RUPTURE' || produit.quantite < dto.qte) {
       throw new ForbiddenException('Not enough stock');
     }
 
@@ -205,7 +206,7 @@ export class PaniersService {
         where: { idProduit },
       });
       if (!produit) throw new NotFoundException('Produit not found');
-      if (produit.instock === "RUPTURE" || produit.quantite < dto.qte) {
+      if (produit.instock === 'RUPTURE' || produit.quantite < dto.qte) {
         throw new ForbiddenException('Not enough stock');
       }
     }
@@ -403,5 +404,45 @@ export class PaniersService {
     if (!recu) throw new NotFoundException('Recu not found');
 
     return toRecuResponse(recu);
+  }
+
+  async generateQrToken(
+    userId: string,
+    idPanier: string,
+  ): Promise<{ token: string }> {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+    if (!panier) throw new NotFoundException('Panier not found');
+
+    const token = this.jwtService.sign(
+      { panierId: idPanier, idClient },
+      { secret: process.env.JWT_SECRET || 'jwtSecretKeyyy', expiresIn: '15m' },
+    );
+
+    return { token };
+  }
+
+  async claimPanier(token: string) {
+    let payload: { panierId: string; idClient: string };
+    try {
+      payload = this.jwtService.verify(token, {
+        secret: process.env.JWT_SECRET || 'jwtSecretKeyyy',
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid or expired QR token');
+    }
+
+    const items = await this.prisma.produitPanier.findMany({
+      where: { idPanier: payload.panierId },
+      include: { produit: true },
+    });
+
+    return {
+      panierId: payload.panierId,
+      items: items.map(toProduitPanierResponse),
+    };
   }
 }
