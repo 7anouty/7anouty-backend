@@ -26,6 +26,7 @@ import { UpdateProduitPanierDto } from './dto/update-produit-panier.dto';
 import { AddProduitPanierDto } from './dto/add-produit-panier.dto';
 import { sendResponse } from '../utils/response';
 import { SkipThrottle } from '@nestjs/throttler';
+import { AddOffrePanierDto } from './dto/add-offre-panier.dto';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -236,7 +237,7 @@ export class PaniersController {
   async addOffer(
     @Req() req,
     @Param('id') id: string,
-    @Body() dto: { idOffre: string; qteOffre: number },
+    @Body() dto: AddOffrePanierDto,
     @Res() res: Response,
   ) {
     const data = await this.paniersService.addOffreToPanier(
