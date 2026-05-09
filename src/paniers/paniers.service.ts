@@ -375,7 +375,8 @@ export class PaniersService {
 
     await this.prisma.panier.update({
       where: { idPanier },
-      data: { poidsTotale: finalPrice },
+      data: { poidsTotale: finalPrice, idCaddie: null },
+      
     });
     if (!panier.idCaddie) return;
     await this.prisma.clientCaddie.deleteMany({
