@@ -232,6 +232,7 @@ export class PaniersController {
 
   @SkipThrottle()
   @Post(':id/offres')
+  @ApiOperation({ summary: 'Add offer(s) to panier' })
   async addOffer(
     @Req() req,
     @Param('id') id: string,
