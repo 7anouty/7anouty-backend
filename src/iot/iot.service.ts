@@ -223,7 +223,11 @@ export class IotService {
   }
 
   private decodeQRCode(qrCode: string) {
+    console.log('QR RECEIVED:', qrCode);
+
     const parts = qrCode.split(':');
+
+    console.log('PARTS:', parts);
 
     if (parts[0] !== '7ANOUTY' || parts[1] !== 'USER') {
       throw new UnauthorizedException('Invalid QR code format');
