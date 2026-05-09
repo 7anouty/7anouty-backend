@@ -2160,6 +2160,7 @@
             "bearer": []
           }
         ],
+        "summary": "Add offer(s) to panier",
         "tags": [
           "Paniers"
         ]
