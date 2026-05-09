@@ -22,7 +22,10 @@ import { JwtService } from '@nestjs/jwt';
 @Injectable()
 export class PaniersService {
   private readonly prisma = prisma;
-  constructor(private readonly fideliteService: FideliteService, private readonly jwtService: JwtService) {}
+  constructor(
+    private readonly fideliteService: FideliteService,
+    private readonly jwtService: JwtService,
+  ) {}
   async create(userId: string, dto: CreatePanierDto) {
     const idClient = await this.ensureClient(userId);
 
@@ -332,7 +335,7 @@ export class PaniersService {
       throw new BadRequestException('Panier is empty');
     }
 
-    const subtotal = panier.poidsTotale;
+    const subtotal = items.reduce((sum, i) => sum + i.qte * i.prixUnitaire, 0);
     const finalPrice = panier.finalPrice ?? subtotal;
 
     const discountApplied = subtotal - finalPrice;
@@ -373,6 +376,12 @@ export class PaniersService {
     await this.prisma.panier.update({
       where: { idPanier },
       data: { poidsTotale: finalPrice },
+    });
+    if (!panier.idCaddie) return;
+    await this.prisma.clientCaddie.deleteMany({
+      where: {
+        OR: [{ idClient }, { idCaddie: panier.idCaddie }],
+      },
     });
 
     return {

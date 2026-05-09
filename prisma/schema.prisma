@@ -176,12 +176,13 @@ model Recu {
 }
 
 model RecuPanier {
-  idRecu   String @default(cuid())
-  idPanier String @unique @default(cuid())
+  idRecu   String
+  idPanier String
+
   panier   Panier @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
   recu     Recu   @relation(fields: [idRecu], references: [idRecu], onDelete: Cascade)
 
-  @@id([idRecu, idPanier])
+  @@unique([idPanier])
   @@map("RECU_PANIER")
 }
 
