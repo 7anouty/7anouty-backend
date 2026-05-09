@@ -36,7 +36,7 @@ model Client {
   preferencesAlimentaires PreferenceAlimentaire[] @default([])
   points                  Int                     @default(0)
   solde                   Float                   @default(0)
-  favoris                Produit[]
+  favoris                 Produit[]
   utilisateur             Utilisateur             @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
   clientCaddies           ClientCaddie[]
   clientListAchats        ClientListAchats[]
@@ -122,7 +122,7 @@ model Caddie {
   idCaddie       String          @id @default(cuid())
   dateCreation   DateTime        @default(now())
   clientCaddies  ClientCaddie[]
-  panier         Panier?
+  panier         Panier[]
   weightReadings WeightReading[]
 
   @@map("CADDIE")
@@ -132,7 +132,7 @@ model Panier {
   idPanier               String          @id @default(cuid())
   idClient               String
   dateCreation           DateTime        @default(now()) @db.Date
-  idCaddie               String?         @unique
+  idCaddie               String?
   poidsTotale            Float
   discountAppliedPercent Float?          @default(0)
   finalPrice             Float?
@@ -179,8 +179,8 @@ model RecuPanier {
   idRecu   String
   idPanier String
 
-  panier   Panier @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
-  recu     Recu   @relation(fields: [idRecu], references: [idRecu], onDelete: Cascade)
+  panier Panier @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
+  recu   Recu   @relation(fields: [idRecu], references: [idRecu], onDelete: Cascade)
 
   @@unique([idPanier])
   @@map("RECU_PANIER")
