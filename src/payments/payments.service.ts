@@ -148,7 +148,13 @@ export class PaymentsService {
   async processWalkoutWithWallet(idCaddie: string) {
     const txResult = await this.prisma.$transaction(async (tx) => {
       const panier = await tx.panier.findFirst({
-        where: { idCaddie },
+        where: {
+          idCaddie,
+          recuPaniers: null,
+        },
+        orderBy: {
+          dateCreation: 'desc',
+        },
         include: {
           client: true,
           produitPaniers: {
