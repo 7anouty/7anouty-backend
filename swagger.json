@@ -2150,6 +2150,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddOffrePanierDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -5645,6 +5655,23 @@
             "example": 3
           }
         }
+      },
+      "AddOffrePanierDto": {
+        "type": "object",
+        "properties": {
+          "idOffre": {
+            "type": "string",
+            "example": "cmovncc4z0000e0wjnzg3xzsy"
+          },
+          "qteOffre": {
+            "type": "number",
+            "example": 2
+          }
+        },
+        "required": [
+          "idOffre",
+          "qteOffre"
+        ]
       },
       "SendRecuEmailDto": {
         "type": "object",
