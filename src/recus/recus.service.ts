@@ -248,10 +248,16 @@ export class RecusService {
     });
     if (!link) throw new NotFoundException('Panier link not found');
 
-    const items = await this.prisma.produitPanier.findMany({
-      where: { idPanier: link.idPanier },
-      include: { produit: true },
-    });
+    const [produitItems, offreItems] = await this.prisma.$transaction([
+      this.prisma.produitPanier.findMany({
+        where: { idPanier: link.idPanier },
+        include: { produit: true },
+      }),
+      this.prisma.offrePanier.findMany({
+        where: { idPanier: link.idPanier },
+        include: { offre: true },
+      }),
+    ]);
 
     const doc = new PDFDocument({ size: 'A4', margin: 50 });
     const chunks: Buffer[] = [];
@@ -269,10 +275,14 @@ export class RecusService {
     doc.fontSize(12).text('Produits:');
     doc.moveDown(0.5);
 
-    items.forEach((i) => {
+    produitItems.forEach((i) => {
       doc.text(
-        `${i.produit.nomProduit}  x${i.qte}  = ${i.qte * i.prixUnitaire} DA`,
+        `${i.produit.nomProduit} x${i.qte} = ${i.qte * i.prixUnitaire} DA`,
       );
+    });
+
+    offreItems.forEach((o) => {
+      doc.text(`${o.offre.titreOffre} x${o.qteOffre} = ${o.prixTotalOffre} DA`);
     });
 
     doc.moveDown();

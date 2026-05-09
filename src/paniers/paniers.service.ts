@@ -18,7 +18,11 @@ import { toProduitPanierResponse } from './mappers/produit-panier.mapper';
 import { ListProduitPanierDto } from './dto/list-produit-panier.dto';
 import { FideliteService } from '../fidelite/fidelite.service';
 import { JwtService } from '@nestjs/jwt';
+import { ProduitPanierResponseDto } from './dto/produit-panier-response.dto';
 
+type PanierItemResponse =
+  | { type: 'PRODUIT'; data: ProduitPanierResponseDto }
+  | { type: 'OFFRE'; data: any };
 @Injectable()
 export class PaniersService {
   private readonly prisma = prisma;
@@ -268,19 +272,48 @@ export class PaniersService {
         : {}),
     };
 
-    const items = await this.prisma.produitPanier.findMany({
-      where,
-      include: { produit: true },
-    });
-    return items.map(toProduitPanierResponse);
+    const [produitItems, offreItems] = await this.prisma.$transaction([
+      this.prisma.produitPanier.findMany({
+        where,
+        include: { produit: true },
+      }),
+      this.prisma.offrePanier.findMany({
+        where: { idPanier },
+        include: { offre: true },
+      }),
+    ]);
+    return [
+      ...produitItems.map((p) => ({
+        type: 'PRODUIT' as const,
+        data: toProduitPanierResponse(p),
+      })),
+      ...offreItems.map((o) => ({
+        type: 'OFFRE' as const,
+        data: {
+          idOffre: o.idOffre,
+          titre: o.offre.titreOffre,
+          qte: o.qteOffre,
+          prixTotal: o.prixTotalOffre,
+          image: o.offre.offreImg,
+        },
+      })),
+    ];
   }
 
   private async recomputePanierTotals(idPanier: string) {
-    const items = await this.prisma.produitPanier.findMany({
-      where: { idPanier },
-    });
+    const [produitItems, offreItems] = await this.prisma.$transaction([
+      this.prisma.produitPanier.findMany({ where: { idPanier } }),
+      this.prisma.offrePanier.findMany({ where: { idPanier } }),
+    ]);
 
-    const subtotal = items.reduce((sum, i) => sum + i.qte * i.prixUnitaire, 0);
+    const productTotal = produitItems.reduce(
+      (sum, i) => sum + i.qte * i.prixUnitaire,
+      0,
+    );
+
+    const offerTotal = offreItems.reduce((sum, o) => sum + o.prixTotalOffre, 0);
+
+    const subtotal = productTotal + offerTotal;
 
     const panier = await this.prisma.panier.findUnique({
       where: { idPanier },
@@ -328,14 +361,19 @@ export class PaniersService {
       throw new BadRequestException('Panier already checked out');
     }
 
-    const items = await this.prisma.produitPanier.findMany({
-      where: { idPanier },
-    });
-    if (items.length === 0) {
-      throw new BadRequestException('Panier is empty');
-    }
+    const [produitItems, offreItems] = await this.prisma.$transaction([
+      this.prisma.produitPanier.findMany({ where: { idPanier } }),
+      this.prisma.offrePanier.findMany({ where: { idPanier } }),
+    ]);
 
-    const subtotal = items.reduce((sum, i) => sum + i.qte * i.prixUnitaire, 0);
+    const productTotal = produitItems.reduce(
+      (sum, i) => sum + i.qte * i.prixUnitaire,
+      0,
+    );
+
+    const offerTotal = offreItems.reduce((sum, o) => sum + o.prixTotalOffre, 0);
+
+    const subtotal = productTotal + offerTotal;
     const finalPrice = panier.finalPrice ?? subtotal;
 
     const discountApplied = subtotal - finalPrice;
@@ -376,7 +414,6 @@ export class PaniersService {
     await this.prisma.panier.update({
       where: { idPanier },
       data: { poidsTotale: finalPrice, idCaddie: null },
-      
     });
     if (!panier.idCaddie) return;
     await this.prisma.clientCaddie.deleteMany({
@@ -454,5 +491,60 @@ export class PaniersService {
       panierId: payload.panierId,
       items: items.map(toProduitPanierResponse),
     };
+  }
+
+  async addOffreToPanier(
+    userId: string,
+    idPanier: string,
+    dto: { idOffre: string; qteOffre: number },
+  ) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+    if (!panier) throw new NotFoundException('Panier not found');
+
+    const offre = await this.prisma.offre.findUnique({
+      where: { idOffre: dto.idOffre },
+    });
+    if (!offre) throw new NotFoundException('Offre not found');
+
+    const prixTotal = (offre.prixPromo ?? 0) * dto.qteOffre;
+
+    const existing = await this.prisma.offrePanier.findUnique({
+      where: {
+        idOffre_idPanier: {
+          idOffre: dto.idOffre,
+          idPanier,
+        },
+      },
+    });
+
+    if (existing) {
+      await this.prisma.offrePanier.update({
+        where: {
+          idOffre_idPanier: {
+            idOffre: dto.idOffre,
+            idPanier,
+          },
+        },
+        data: {
+          qteOffre: existing.qteOffre + dto.qteOffre,
+          prixTotalOffre: existing.prixTotalOffre + prixTotal,
+        },
+      });
+    } else {
+      await this.prisma.offrePanier.create({
+        data: {
+          idOffre: dto.idOffre,
+          idPanier,
+          qteOffre: dto.qteOffre,
+          prixTotalOffre: prixTotal,
+        },
+      });
+    }
+
+    return this.recomputePanierTotals(idPanier);
   }
 }

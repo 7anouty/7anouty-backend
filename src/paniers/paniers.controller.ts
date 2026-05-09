@@ -229,4 +229,21 @@ export class PaniersController {
     const data = await this.paniersService.claimPanier(body.token);
     return sendResponse(res, HttpStatus.OK, true, data);
   }
+
+  @SkipThrottle()
+  @Post(':id/offres')
+  async addOffer(
+    @Req() req,
+    @Param('id') id: string,
+    @Body() dto: { idOffre: string; qteOffre: number },
+    @Res() res: Response,
+  ) {
+    const data = await this.paniersService.addOffreToPanier(
+      req.user.sub,
+      id,
+      dto,
+    );
+
+    return sendResponse(res, 200, true, data, 'Offer added');
+  }
 }

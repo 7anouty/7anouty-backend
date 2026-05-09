@@ -140,6 +140,7 @@ model Panier {
   caddie                 Caddie?         @relation(fields: [idCaddie], references: [idCaddie])
   client                 Client          @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
   produitPaniers         ProduitPanier[]
+  offrePaniers           OffrePanier[]
   recuPaniers            RecuPanier?
   order                  Order?
 
@@ -157,6 +158,20 @@ model ProduitPanier {
 
   @@unique([idProduit, idPanier])
   @@map("PRODUIT_PANIER")
+}
+
+model OffrePanier {
+  idOffrePanier String @id @default(cuid())
+  idPanier      String
+  idOffre       String
+
+  qteOffre       Int
+  prixTotalOffre Float
+
+  panier Panier @relation(fields: [idPanier], references: [idPanier], onDelete: Cascade)
+  offre  Offre  @relation(fields: [idOffre], references: [idOffre], onDelete: Cascade)
+
+  @@unique([idOffre, idPanier])
 }
 
 model Recu {
@@ -198,6 +213,7 @@ model Offre {
   titre              String              @default("")
   notificationOffres NotificationOffre[]
   produitOffres      ProduitOffre[]
+  offrePaniers       OffrePanier[]
 
   @@map("OFFRE")
 }
