@@ -57,7 +57,7 @@ export class IotService {
       where: {
         idClient: user.client.idClient,
         idCaddie: dto.cartDeviceId,
-        recuPanier: null,
+        recuPaniers: null,
       },
     });
 
