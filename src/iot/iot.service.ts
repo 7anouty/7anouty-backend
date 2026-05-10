@@ -53,6 +53,16 @@ export class IotService {
       throw new UnauthorizedException('Invalid QR code');
     }
 
+    await prisma.panier.updateMany({
+  where: {
+    idClient: user.client.idClient,
+    idCaddie: dto.cartDeviceId,
+    recuPaniers: null,
+  },
+  data: {
+  },
+});
+
     const panier = await prisma.panier.create({
       data: {
         idClient: user.client.idClient,
