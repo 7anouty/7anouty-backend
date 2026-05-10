@@ -7,4 +7,5 @@ export class PanierResponseDto {
   pointsUsedForDiscount!: number;
   dateCreation!: Date;
   isPanier!: boolean;
+  status!:"ACTIVE" | "CHECKED_OUT" | "ABANDONED";
 }

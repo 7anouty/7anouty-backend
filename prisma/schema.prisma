@@ -136,6 +136,7 @@ model Panier {
   poidsTotale            Float
   discountAppliedPercent Float?          @default(0)
   finalPrice             Float?
+  status                 String          @default("ACTIVE")
   pointsUsedForDiscount  Int?            @default(0)
   caddie                 Caddie?         @relation(fields: [idCaddie], references: [idCaddie])
   client                 Client          @relation(fields: [idClient], references: [idClient], onDelete: Cascade)

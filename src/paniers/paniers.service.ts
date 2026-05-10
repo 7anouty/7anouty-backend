@@ -38,6 +38,7 @@ export class PaniersService {
         idClient,
         idCaddie: dto.idCaddie,
         poidsTotale: dto.poidsTotale ?? 0,
+        status: 'ACTIVE',
       },
       include: {
         _count: {
@@ -89,7 +90,7 @@ export class PaniersService {
     const idClient = await this.ensureClient(userId);
 
     const panier = await this.prisma.panier.findFirst({
-      where: { idPanier, idClient },
+      where: { idPanier, idClient, status: 'ACTIVE' },
     });
 
     if (!panier) {
@@ -159,6 +160,9 @@ export class PaniersService {
     const produit = await this.prisma.produit.findUnique({
       where: { idProduit: dto.idProduit },
     });
+    if (panier.status === 'CHECKED_OUT') {
+      throw new BadRequestException('Panier already checked out');
+    }
     if (!produit) throw new NotFoundException('Produit not found');
 
     if (produit.instock === 'RUPTURE' || produit.quantite < dto.qte) {
@@ -202,7 +206,9 @@ export class PaniersService {
       where: { idPanier, idClient },
     });
     if (!panier) throw new NotFoundException('Panier not found');
-
+    if (panier.status === 'CHECKED_OUT') {
+      throw new BadRequestException('Panier already checked out');
+    }
     const item = await this.prisma.produitPanier.findUnique({
       where: { idProduit_idPanier: { idProduit, idPanier } },
     });
@@ -239,7 +245,9 @@ export class PaniersService {
       where: { idPanier, idClient },
     });
     if (!panier) throw new NotFoundException('Panier not found');
-
+    if (panier.status === 'CHECKED_OUT') {
+      throw new BadRequestException('Panier already checked out');
+    }
     await this.prisma.produitPanier.delete({
       where: { idProduit_idPanier: { idProduit, idPanier } },
     });
@@ -360,6 +368,9 @@ export class PaniersService {
     if (existingLink) {
       throw new BadRequestException('Panier already checked out');
     }
+    if (panier.status !== 'ACTIVE') {
+      throw new BadRequestException('Panier is not active');
+    }
 
     const [produitItems, offreItems] = await this.prisma.$transaction([
       this.prisma.produitPanier.findMany({ where: { idPanier } }),
@@ -413,14 +424,20 @@ export class PaniersService {
 
     await this.prisma.panier.update({
       where: { idPanier },
-      data: { poidsTotale: finalPrice, idCaddie: null },
-    });
-    if (!panier.idCaddie) return;
-    await this.prisma.clientCaddie.deleteMany({
-      where: {
-        OR: [{ idClient }, { idCaddie: panier.idCaddie }],
+      data: {
+        poidsTotale: finalPrice,
+        idCaddie: null,
+        status: 'CHECKED_OUT',
       },
     });
+
+    if (panier.idCaddie) {
+      await this.prisma.clientCaddie.deleteMany({
+        where: {
+          OR: [{ idClient }, { idCaddie: panier.idCaddie }],
+        },
+      });
+    }
 
     return {
       ...toRecuResponse(recu),
@@ -504,7 +521,9 @@ export class PaniersService {
       where: { idPanier, idClient },
     });
     if (!panier) throw new NotFoundException('Panier not found');
-
+    if (panier.status === 'CHECKED_OUT') {
+      throw new BadRequestException('Panier already checked out');
+    }
     const offre = await this.prisma.offre.findUnique({
       where: { idOffre: dto.idOffre },
     });

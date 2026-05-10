@@ -13,5 +13,6 @@ export function toPanierResponse(panier: any): PanierResponseDto {
 
     dateCreation: panier.dateCreation,
     isPanier: true,
+    status:panier.status
   };
 }
