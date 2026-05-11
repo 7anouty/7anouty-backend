@@ -351,16 +351,13 @@ export class PaniersService {
     const panier = await this.prisma.panier.findUnique({
       where: { idPanier },
     });
+    const discountPercent = panier?.discountAppliedPercent ?? 0;
 
-    const discountPercent = (panier?.discountAppliedPercent ?? 0) / 100;
-
-    const discount = subtotal * discountPercent;
+    const discount = (subtotal * discountPercent) / 100;
     const finalPrice = subtotal - discount;
-
     const updated = await this.prisma.panier.update({
       where: { idPanier },
       data: {
-        poidsTotale: subtotal,
         finalPrice: finalPrice,
       },
       include: {
