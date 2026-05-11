@@ -39,7 +39,23 @@ export class PaniersService {
       },
     });
     if (existing) {
-      return toPanierResponse(existing);
+      const updated = await this.prisma.panier.update({
+        where: {
+          idPanier: existing.idPanier,
+        },
+        data: {
+          idCaddie: dto.idCaddie,
+        },
+        include: {
+          _count: {
+            select: {
+              produitPaniers: true,
+            },
+          },
+        },
+      });
+
+      return toPanierResponse(updated);
     }
     const panier = await this.prisma.panier.create({
       data: {
