@@ -451,7 +451,7 @@ export class PaniersService {
         idPanier,
       },
     });
-
+    console.log('CHECKOUT START', idPanier);
     await this.prisma.panier.update({
       where: { idPanier },
       data: {
