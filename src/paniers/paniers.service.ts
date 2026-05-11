@@ -79,7 +79,7 @@ export class PaniersService {
     const idClient = await this.ensureClient(userId);
 
     const paniers = await this.prisma.panier.findMany({
-      where: { idClient, status: 'ACTIVE' },
+      where: { idClient },
       orderBy: { dateCreation: 'desc' },
       include: {
         _count: {
