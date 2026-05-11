@@ -255,6 +255,31 @@ export class PaniersService {
     return this.recomputePanierTotals(idPanier);
   }
 
+  async removeOffreFromPanier(
+    userId: string,
+    idPanier: string,
+    idOffre: string,
+  ) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+
+    if (!panier) throw new NotFoundException('Panier not found');
+    if (panier.status === 'CHECKED_OUT') {
+      throw new BadRequestException('Panier already checked out');
+    }
+
+    await this.prisma.offrePanier.delete({
+      where: {
+        idOffre_idPanier: { idOffre, idPanier },
+      },
+    });
+
+    return this.recomputePanierTotals(idPanier);
+  }
+
   async listProduitsPanier(
     userId: string,
     idPanier: string,
@@ -559,6 +584,61 @@ export class PaniersService {
           idOffre: dto.idOffre,
           idPanier,
           qteOffre: dto.qteOffre,
+          prixTotalOffre: prixTotal,
+        },
+      });
+    }
+
+    return this.recomputePanierTotals(idPanier);
+  }
+
+  async updateOffreInPanier(
+    userId: string,
+    idPanier: string,
+    idOffre: string,
+    qte: number,
+  ) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient },
+    });
+
+    if (!panier) throw new NotFoundException('Panier not found');
+
+    if (panier.status === 'CHECKED_OUT') {
+      throw new BadRequestException('Panier already checked out');
+    }
+
+    const item = await this.prisma.offrePanier.findUnique({
+      where: {
+        idOffre_idPanier: { idOffre, idPanier },
+      },
+    });
+
+    if (!item) throw new NotFoundException('Offre not found in panier');
+
+    const offre = await this.prisma.offre.findUnique({
+      where: { idOffre },
+    });
+
+    if (!offre) throw new NotFoundException('Offre not found');
+
+    if (qte <= 0) {
+      await this.prisma.offrePanier.delete({
+        where: {
+          idOffre_idPanier: { idOffre, idPanier },
+        },
+      });
+    } else {
+      const prixTotal = (offre.prixPromo ?? 0) * qte;
+
+      await this.prisma.offrePanier.update({
+        where: {
+          idOffre_idPanier: { idOffre, idPanier },
+        },
+        data: {
+          qteOffre: qte,
           prixTotalOffre: prixTotal,
         },
       });

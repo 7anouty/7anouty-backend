@@ -248,4 +248,42 @@ export class PaniersController {
 
     return sendResponse(res, 200, true, data, 'Offer added');
   }
+
+  @SkipThrottle()
+  @Patch(':id/offres/:idOffre')
+  @ApiOperation({ summary: 'Update offer quantity in panier' })
+  async updateOffer(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Param('idOffre') idOffre: string,
+    @Body('qte') qte: number,
+    @Res() res: Response,
+  ) {
+    const data = await this.paniersService.updateOffreInPanier(
+      req.user.sub,
+      id,
+      idOffre,
+      qte,
+    );
+
+    return sendResponse(res, HttpStatus.OK, true, data, 'Offer updated');
+  }
+
+  @SkipThrottle()
+  @Delete(':id/offres/:idOffre')
+  @ApiOperation({ summary: 'Remove offer from panier' })
+  async removeOffer(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Param('idOffre') idOffre: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.paniersService.removeOffreFromPanier(
+      req.user.sub,
+      id,
+      idOffre,
+    );
+
+    return sendResponse(res, HttpStatus.OK, true, data, 'Offer removed');
+  }
 }
