@@ -32,7 +32,15 @@ export class PaniersService {
   ) {}
   async create(userId: string, dto: CreatePanierDto) {
     const idClient = await this.ensureClient(userId);
-
+    const existing = await this.prisma.panier.findFirst({
+      where: {
+        idClient,
+        status: 'ACTIVE',
+      },
+    });
+    if (existing) {
+      return toPanierResponse(existing);
+    }
     const panier = await this.prisma.panier.create({
       data: {
         idClient,
