@@ -27,6 +27,7 @@ import { AddProduitPanierDto } from './dto/add-produit-panier.dto';
 import { sendResponse } from '../utils/response';
 import { SkipThrottle } from '@nestjs/throttler';
 import { AddOffrePanierDto } from './dto/add-offre-panier.dto';
+import { CheckoutPanierDto } from './dto/checkout-panier.dto';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -285,5 +286,23 @@ export class PaniersController {
     );
 
     return sendResponse(res, HttpStatus.OK, true, data, 'Offer removed');
+  }
+
+  @SkipThrottle()
+  @Post(':id/checkout')
+  @ApiOperation({ summary: 'Checkout panier' })
+  async checkout(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() dto: CheckoutPanierDto,
+    @Res() res: Response,
+  ) {
+    const data = await this.paniersService.checkoutPanier(
+      req.user.sub,
+      id,
+      dto,
+    );
+
+    return sendResponse(res, HttpStatus.OK, true, data, 'Panier checked out');
   }
 }
