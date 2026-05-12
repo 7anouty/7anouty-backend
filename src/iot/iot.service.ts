@@ -27,19 +27,17 @@ import {
 } from './mappers/cart-status.mapper';
 import { ReportCvErrorDto } from './dto/report-cv-error.dto';
 import { AddProductCvDto, DetectionMethod } from './dto/add-product-cv.dto';
-import { CvResultDto } from './dto/cv-result.dto';
 import { WalkoutGateway } from './walkout/walkout.gateway';
-import { ScanProductDto } from './dto/scan-product.dto';
-import { AiClientService } from './ai-client.service';
 
 @Injectable()
 export class IotService {
   constructor(
     private readonly jwtService: JwtService,
     private readonly walkoutGateway: WalkoutGateway,
-    private readonly aiClient: AiClientService,
   ) {}
   private readonly logger = new Logger(IotService.name);
+
+  // ─── Cart Authentication ─────────────────────────────────────────────────────
 
   async authenticateCart(dto: AuthenticateCartDto) {
     const qrData = this.decodeQRCode(dto.qrCode);
@@ -103,6 +101,8 @@ export class IotService {
     );
   }
 
+  // ─── Weight ──────────────────────────────────────────────────────────────────
+
   async recordWeight(dto: RecordWeightDto) {
     const caddie = await prisma.caddie.findUnique({
       where: { idCaddie: dto.idCaddie },
@@ -121,6 +121,7 @@ export class IotService {
         isStable: dto.isStable ?? true,
       },
     });
+
     this.walkoutGateway.server
       .to(this.getRoom(dto.idCaddie))
       .emit('weight:update', {
@@ -130,6 +131,7 @@ export class IotService {
         isStable: dto.isStable ?? true,
         capturedAt: reading.capturedAt,
       });
+
     return toWeightResponse(reading);
   }
 
@@ -173,77 +175,17 @@ export class IotService {
     return toWeightForProductResponse(reading, produit);
   }
 
-  private async ensureClientOwnsCaddie(userId: string, idCaddie: string) {
-    const user = await prisma.utilisateur.findUnique({
-      where: { idUtilisateur: userId },
-      include: { client: true },
-    });
+  // ─── Cart Status ─────────────────────────────────────────────────────────────
 
-    if (!user || user.role !== RoleUtilisateur.CLIENT || !user.client) {
-      throw new ForbiddenException('Only clients can access weight readings');
-    }
-
-    const link = await prisma.clientCaddie.findFirst({
-      where: {
-        idClient: user.client.idClient,
-        idCaddie,
-      },
-    });
-
-    if (link) {
-      return user.client.idClient;
-    }
-
-    const activePanier = await prisma.panier.findFirst({
-      where: {
-        idClient: user.client.idClient,
-        idCaddie,
-        order: null,
-      },
-      select: { idPanier: true },
-    });
-
-    if (!activePanier) {
-      throw new ForbiddenException(
-        'This caddie is not assigned to the current client',
-      );
-    }
-
-    return user.client.idClient;
-  }
-
-  private normalizeWeightToKg(weight: number, unit: 'kg' | 'g') {
-    const normalized = unit === 'g' ? weight / 1000 : weight;
-
-    if (!Number.isFinite(normalized) || normalized < 0) {
-      throw new BadRequestException('Invalid weight value');
-    }
-
-    return Number(normalized.toFixed(3));
-  }
-
-  private decodeQRCode(qrCode: string) {
-    console.log('QR RECEIVED:', qrCode);
-
-    const parts = qrCode.split(':');
-
-    console.log('PARTS:', parts);
-
-    if (parts[0] !== '7ANOUTY' || parts[1] !== 'USER') {
-      throw new UnauthorizedException('Invalid QR code format');
-    }
-
-    return { userId: parts[2] };
-  }
-
-  async addProductCv(userId: string, dto: AddProductCvDto) {
+  async getCartStatus(userId: string, idPanier: string) {
     const idClient = await this.ensureClient(userId);
 
-    // 1. Verify panier ownership
     const panier = await prisma.panier.findFirst({
-      where: {
-        idPanier: dto.idPanier,
-        idClient,
+      where: { idPanier, idClient },
+      include: {
+        produitPaniers: {
+          include: { produit: true },
+        },
       },
     });
 
@@ -251,7 +193,28 @@ export class IotService {
       throw new NotFoundException('Panier not found');
     }
 
-    // 2. Find product by ID (from CV detection)
+    return toCartStatusResponse(panier);
+  }
+
+  // ─── CV — Internal method called by CvService ────────────────────────────────
+  //
+  // This does NOT take a userId. CvService is a trusted internal caller —
+  // it has already verified the panier exists via the scan session.
+  // We look up the client directly from the panier record.
+
+  async addProductCvInternal(dto: Omit<AddProductCvDto, 'idPanier'> & { idPanier: string }) {
+    // 1. Find panier and its owner
+    const panier = await prisma.panier.findUnique({
+      where: { idPanier: dto.idPanier },
+    });
+
+    if (!panier) {
+      throw new NotFoundException('Panier not found');
+    }
+
+    const idClient = panier.idClient;
+
+    // 2. Find product
     const produit = await prisma.produit.findUnique({
       where: { idProduit: dto.idProduit },
     });
@@ -261,7 +224,7 @@ export class IotService {
         `CV detected non-existent product: ${dto.idProduit} (confidence: ${dto.confidence})`,
       );
       throw new NotFoundException(
-        'Product not found - CV detection may be incorrect. Please use barcode scanner.',
+        'Product not found — CV detection may be incorrect. Please use barcode scanner.',
       );
     }
 
@@ -269,18 +232,18 @@ export class IotService {
       throw new BadRequestException('Product out of stock');
     }
 
+    // 3. Check allergens
     const client = await prisma.client.findUnique({
       where: { idClient },
       select: { allergies: true },
     });
 
-    // 5. Check allergens
     const allergenAlert = toAllergenAlert(
       (client?.allergies as string[]) || [],
       (produit.ingredients as string[]) || [],
     );
 
-    // 6. Add or update product in panier
+    // 4. Add or update product in panier
     const existing = await prisma.produitPanier.findUnique({
       where: {
         idProduit_idPanier: {
@@ -298,9 +261,7 @@ export class IotService {
             idPanier: dto.idPanier,
           },
         },
-        data: {
-          qte: existing.qte + dto.qte,
-        },
+        data: { qte: existing.qte + dto.qte },
       });
     } else {
       await prisma.produitPanier.create({
@@ -313,7 +274,7 @@ export class IotService {
       });
     }
 
-    // 7. Get updated cart with all items
+    // 5. Get updated cart
     const updatedPanier = await prisma.panier.findUnique({
       where: { idPanier: dto.idPanier },
       include: {
@@ -329,7 +290,7 @@ export class IotService {
 
     const cartStatus = toCartStatusResponse(updatedPanier);
 
-    // 8. Weight validation (fraud detection)
+    // 6. Weight validation
     const weightAlert = dto.currentWeight
       ? toWeightAlert(cartStatus.expectedWeight, dto.currentWeight)
       : null;
@@ -340,7 +301,7 @@ export class IotService {
     });
 
     this.logger.log(
-      `CV Detection: Product ${produit.nomProduit} added (confidence: ${dto.confidence})`,
+      `CV Detection: Product ${produit.nomProduit} added to panier ${dto.idPanier} (confidence: ${dto.confidence})`,
     );
 
     return {
@@ -361,19 +322,19 @@ export class IotService {
     };
   }
 
+  // ─── CV Error Reporting ───────────────────────────────────────────────────────
+
   async reportCvError(userId: string, dto: ReportCvErrorDto) {
     const idClient = await this.ensureClient(userId);
 
     const panier = await prisma.panier.findFirst({
-      where: {
-        idPanier: dto.idPanier,
-        idClient,
-      },
+      where: { idPanier: dto.idPanier, idClient },
     });
 
     if (!panier) {
       throw new NotFoundException('Panier not found');
     }
+
     const actualProduct = await prisma.produit.findUnique({
       where: { barcodeP: dto.actualBarcode },
     });
@@ -381,6 +342,7 @@ export class IotService {
     if (!actualProduct) {
       throw new NotFoundException('Actual product not found by barcode');
     }
+
     this.logger.warn(
       `CV ERROR REPORT: Detected ${dto.detectedProductId} (confidence: ${dto.confidence}), ` +
         `Actual: ${actualProduct.idProduit} (${actualProduct.nomProduit})`,
@@ -399,26 +361,36 @@ export class IotService {
     };
   }
 
-  async getCartStatus(userId: string, idPanier: string) {
-    const idClient = await this.ensureClient(userId);
+  // ─── Private helpers ─────────────────────────────────────────────────────────
 
-    const panier = await prisma.panier.findFirst({
-      where: {
-        idPanier,
-        idClient,
-      },
-      include: {
-        produitPaniers: {
-          include: { produit: true },
-        },
-      },
+  private async ensureClientOwnsCaddie(userId: string, idCaddie: string) {
+    const user = await prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true },
     });
 
-    if (!panier) {
-      throw new NotFoundException('Panier not found');
+    if (!user || user.role !== RoleUtilisateur.CLIENT || !user.client) {
+      throw new ForbiddenException('Only clients can access weight readings');
     }
 
-    return toCartStatusResponse(panier);
+    const link = await prisma.clientCaddie.findFirst({
+      where: { idClient: user.client.idClient, idCaddie },
+    });
+
+    if (link) return user.client.idClient;
+
+    const activePanier = await prisma.panier.findFirst({
+      where: { idClient: user.client.idClient, idCaddie, order: null },
+      select: { idPanier: true },
+    });
+
+    if (!activePanier) {
+      throw new ForbiddenException(
+        'This caddie is not assigned to the current client',
+      );
+    }
+
+    return user.client.idClient;
   }
 
   private async ensureClient(userId: string): Promise<string> {
@@ -434,41 +406,24 @@ export class IotService {
     return user.client.idClient;
   }
 
-  async handleScan(dto: ScanProductDto) {
-    await this.aiClient.detectProduct(
-      Buffer.from(dto.image, 'base64'),
-      dto.idPanier,
-    );
-    return {
-      success: true,
-      message: 'Image sent for processing',
-    };
+  private normalizeWeightToKg(weight: number, unit: 'kg' | 'g') {
+    const normalized = unit === 'g' ? weight / 1000 : weight;
+
+    if (!Number.isFinite(normalized) || normalized < 0) {
+      throw new BadRequestException('Invalid weight value');
+    }
+
+    return Number(normalized.toFixed(3));
   }
 
-  async handleCvResult(dto: CvResultDto) {
-    try {
-      const result = await this.addProductCv('SYSTEM', {
-        idPanier: dto.idPanier,
-        idProduit: dto.productId,
-        qte: 1,
-        confidence: dto.confidence,
-        detectionMethod: DetectionMethod.CAMERA,
-      });
+  private decodeQRCode(qrCode: string) {
+    const parts = qrCode.split(':');
 
-      this.walkoutGateway.emitProductDetected(dto.idPanier, {
-        success: true,
-        data: result,
-      });
-
-      return { success: true };
-    } catch (error) {
-      this.walkoutGateway.emitProductDetected(dto.idPanier, {
-        success: false,
-        message: error,
-      });
-
-      return { success: false };
+    if (parts[0] !== '7ANOUTY' || parts[1] !== 'USER') {
+      throw new UnauthorizedException('Invalid QR code format');
     }
+
+    return { userId: parts[2] };
   }
 
   private getRoom(idCaddie: string) {

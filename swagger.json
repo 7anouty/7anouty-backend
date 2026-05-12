@@ -5005,7 +5005,7 @@
             "bearer": []
           }
         ],
-        "summary": "Get latest weight reading for current client caddie (optionally validate FRUITS_LEGUMES product)",
+        "summary": "Get latest weight reading for current client caddie",
         "tags": [
           "IoT"
         ]
@@ -5051,12 +5051,6 @@
                       },
                       "cartTotal": 1500,
                       "itemCount": 5,
-                      "weightAlert": {
-                        "expectedWeight": 1200,
-                        "actualWeight": 1250,
-                        "difference": 50,
-                        "isValid": true
-                      },
                       "cvConfidence": 0.92,
                       "detectionMethod": "CAMERA"
                     }
@@ -5066,7 +5060,12 @@
             }
           }
         },
-        "summary": "Add product to cart via CV detection (IoT)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Manually add product to cart via CV result (app-side)",
         "tags": [
           "IoT"
         ]
@@ -5111,7 +5110,12 @@
             }
           }
         },
-        "summary": "Report CV detection error for model improvement (IoT)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report CV detection error for model improvement",
         "tags": [
           "IoT"
         ]
@@ -5163,55 +5167,12 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Get current cart status for IoT display",
-        "tags": [
-          "IoT"
-        ]
-      }
-    },
-    "/iot/cv/scan": {
-      "post": {
-        "operationId": "IotController_scanProduct",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ScanProductDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "IoT"
-        ]
-      }
-    },
-    "/iot/cv/result": {
-      "post": {
-        "operationId": "IotController_handleCvResult",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CvResultDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
         "tags": [
           "IoT"
         ]
@@ -5266,6 +5227,84 @@
         "summary": "Trigger walkout payment from ESP32 gate",
         "tags": [
           "IoT Walkout"
+        ]
+      }
+    },
+    "/cv/scan/{idPanier}": {
+      "post": {
+        "description": "ESP32 sends every captured frame here. NestJS runs a stability gate (4 consecutive similar frames) then dispatches 7 frames in parallel to HuggingFace. Result is pushed to the tablet via WebSocket — not returned here.",
+        "operationId": "CvController_receiveFrame",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Raw JPEG frame"
+                  }
+                },
+                "required": [
+                  "image"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "waiting"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Receive a JPEG frame from ESP32-CAM for CV product detection",
+        "tags": [
+          "CV"
+        ]
+      }
+    },
+    "/cv/session/{idPanier}": {
+      "delete": {
+        "operationId": "CvController_clearSession",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Clear CV session state when customer finishes shopping",
+        "tags": [
+          "CV"
         ]
       }
     }
@@ -6330,42 +6369,6 @@
           "detectedProductId",
           "actualBarcode",
           "idPanier",
-          "confidence"
-        ]
-      },
-      "ScanProductDto": {
-        "type": "object",
-        "properties": {
-          "idPanier": {
-            "type": "string",
-            "example": "cmpan123"
-          },
-          "image": {
-            "type": "string",
-            "example": "base64-image-string"
-          }
-        },
-        "required": [
-          "idPanier",
-          "image"
-        ]
-      },
-      "CvResultDto": {
-        "type": "object",
-        "properties": {
-          "idPanier": {
-            "type": "string"
-          },
-          "productId": {
-            "type": "string"
-          },
-          "confidence": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "idPanier",
-          "productId",
           "confidence"
         ]
       },

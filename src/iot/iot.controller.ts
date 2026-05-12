@@ -28,13 +28,13 @@ import { IotService } from './iot.service';
 import { SkipThrottle } from '@nestjs/throttler';
 import { ReportCvErrorDto } from './dto/report-cv-error.dto';
 import { AddProductCvDto } from './dto/add-product-cv.dto';
-import { CvResultDto } from './dto/cv-result.dto';
-import { ScanProductDto } from './dto/scan-product.dto';
 
 @ApiTags('IoT')
 @Controller('iot')
 export class IotController {
   constructor(private readonly iotService: IotService) {}
+
+  // ─── Authentication ───────────────────────────────────────────────────────────
 
   @SkipThrottle()
   @Post('auth/scan-qr')
@@ -61,14 +61,10 @@ export class IotController {
     @Res() res: Response,
   ) {
     const data = await this.iotService.authenticateCart(dto);
-    return sendResponse(
-      res,
-      HttpStatus.OK,
-      true,
-      data,
-      'Customer authenticated',
-    );
+    return sendResponse(res, HttpStatus.OK, true, data, 'Customer authenticated');
   }
+
+  // ─── Weight ───────────────────────────────────────────────────────────────────
 
   @SkipThrottle()
   @Post('weight/readings')
@@ -106,13 +102,7 @@ export class IotController {
   })
   async recordWeight(@Body() dto: RecordWeightDto, @Res() res: Response) {
     const data = await this.iotService.recordWeight(dto);
-    return sendResponse(
-      res,
-      HttpStatus.CREATED,
-      true,
-      data,
-      'Weight reading received',
-    );
+    return sendResponse(res, HttpStatus.CREATED, true, data, 'Weight reading received');
   }
 
   @SkipThrottle()
@@ -120,8 +110,7 @@ export class IotController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({
-    summary:
-      'Get latest weight reading for current client caddie (optionally validate FRUITS_LEGUMES product)',
+    summary: 'Get latest weight reading for current client caddie',
   })
   @ApiResponse({
     status: 200,
@@ -156,18 +145,16 @@ export class IotController {
       idCaddie,
       query,
     );
-    return sendResponse(
-      res,
-      HttpStatus.OK,
-      true,
-      data,
-      'Latest weight reading',
-    );
+    return sendResponse(res, HttpStatus.OK, true, data, 'Latest weight reading');
   }
+
+  // ─── Cart ─────────────────────────────────────────────────────────────────────
 
   @SkipThrottle()
   @Post('cart/add-product-cv')
-  @ApiOperation({ summary: 'Add product to cart via CV detection (IoT)' })
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Manually add product to cart via CV result (app-side)' })
   @ApiResponse({
     status: 200,
     schema: {
@@ -189,12 +176,6 @@ export class IotController {
           },
           cartTotal: 1500,
           itemCount: 5,
-          weightAlert: {
-            expectedWeight: 1200,
-            actualWeight: 1250,
-            difference: 50,
-            isValid: true,
-          },
           cvConfidence: 0.92,
           detectionMethod: 'CAMERA',
         },
@@ -206,15 +187,20 @@ export class IotController {
     @Body() dto: AddProductCvDto,
     @Res() res: Response,
   ) {
-    const data = await this.iotService.addProductCv(req.user.sub, dto);
+    // This endpoint is for app-side manual CV additions (authenticated user).
+    // Automatic ESP32 detections go through POST /cv/scan/:idPanier instead.
+    const data = await this.iotService.addProductCvInternal({
+      ...dto,
+      idPanier: dto.idPanier,
+    });
     return sendResponse(res, HttpStatus.OK, true, data, 'Product added');
   }
 
   @SkipThrottle()
   @Post('cart/report-cv-error')
-  @ApiOperation({
-    summary: 'Report CV detection error for model improvement (IoT)',
-  })
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Report CV detection error for model improvement' })
   @ApiResponse({
     status: 200,
     schema: {
@@ -251,6 +237,8 @@ export class IotController {
 
   @SkipThrottle()
   @Get('cart/:idPanier/status')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current cart status for IoT display' })
   @ApiResponse({
     status: 200,
@@ -286,17 +274,5 @@ export class IotController {
   ) {
     const data = await this.iotService.getCartStatus(req.user.sub, idPanier);
     return sendResponse(res, HttpStatus.OK, true, data);
-  }
-
-  @SkipThrottle()
-  @Post('cv/scan')
-  async scanProduct(@Body() dto: ScanProductDto) {
-    return this.iotService.handleScan(dto);
-  }
-
-  @SkipThrottle()
-  @Post('cv/result')
-  async handleCvResult(@Body() dto: CvResultDto) {
-    return this.iotService.handleCvResult(dto);
   }
 }
