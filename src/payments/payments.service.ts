@@ -209,7 +209,13 @@ export class PaymentsService {
 
       const finalized = await this.finalizePaidOrder(tx, order.idOrder, {
         idTransaction: this.buildTransactionRef('WALKOUT', order.idOrder),
-        clearCheckoutFields: true,
+      });
+      await tx.panier.update({
+        where: { idPanier: panier.idPanier },
+        data: {
+          status: 'CHECKED_OUT',
+          idCaddie: null,
+        },
       });
       return {
         panierId: panier.idPanier,
@@ -438,7 +444,7 @@ export class PaymentsService {
     return total;
   }
 
-  private async upsertPendingOrder(
+  async upsertPendingOrder(
     tx: Prisma.TransactionClient,
     idClient: string,
     idPanier: string,
@@ -471,7 +477,7 @@ export class PaymentsService {
     });
   }
 
-  private async finalizePaidOrder(
+   async finalizePaidOrder(
     tx: Prisma.TransactionClient,
     orderId: string,
     payment: {
@@ -559,6 +565,21 @@ export class PaymentsService {
         }),
       ),
     );
+    await tx.panier.update({
+      where: { idPanier: order.idPanier },
+      data: {
+        status: 'CHECKED_OUT',
+        idCaddie: null,
+      },
+    });
+
+    if (panier.idCaddie) {
+      await tx.clientCaddie.deleteMany({
+        where: {
+          OR: [{ idClient: panier.idClient }, { idCaddie: panier.idCaddie }],
+        },
+      });
+    }
 
     return { order: paidOrder, recuId };
   }

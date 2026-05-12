@@ -2176,6 +2176,117 @@
         ]
       }
     },
+    "/paniers/{id}/offres/{idOffre}": {
+      "patch": {
+        "operationId": "PaniersController_updateOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idOffre",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update offer quantity in panier",
+        "tags": [
+          "Paniers"
+        ]
+      },
+      "delete": {
+        "operationId": "PaniersController_removeOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idOffre",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove offer from panier",
+        "tags": [
+          "Paniers"
+        ]
+      }
+    },
+    "/paniers/{id}/checkout": {
+      "post": {
+        "operationId": "PaniersController_checkout",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutPanierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Checkout panier",
+        "tags": [
+          "Paniers"
+        ]
+      }
+    },
     "/recus": {
       "get": {
         "operationId": "RecusController_findAll",
@@ -5672,6 +5783,19 @@
           "idOffre",
           "qteOffre"
         ]
+      },
+      "CheckoutPanierDto": {
+        "type": "object",
+        "properties": {
+          "idTransaction": {
+            "type": "string",
+            "example": "TX-20260326-0001"
+          },
+          "pointsToUse": {
+            "type": "number",
+            "example": 20000
+          }
+        }
       },
       "SendRecuEmailDto": {
         "type": "object",

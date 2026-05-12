@@ -19,6 +19,8 @@ import { ListProduitPanierDto } from './dto/list-produit-panier.dto';
 import { FideliteService } from '../fidelite/fidelite.service';
 import { JwtService } from '@nestjs/jwt';
 import { ProduitPanierResponseDto } from './dto/produit-panier-response.dto';
+import { WalkoutGateway } from '../iot/walkout/walkout.gateway';
+import { PaymentsService } from '../payments/payments.service';
 
 type PanierItemResponse =
   | { type: 'PRODUIT'; data: ProduitPanierResponseDto }
@@ -29,6 +31,8 @@ export class PaniersService {
   constructor(
     private readonly fideliteService: FideliteService,
     private readonly jwtService: JwtService,
+    private readonly walkoutGateway: WalkoutGateway,
+    private readonly paymentsService: PaymentsService,
   ) {}
   async create(userId: string, dto: CreatePanierDto) {
     const idClient = await this.ensureClient(userId);
@@ -445,48 +449,43 @@ export class PaniersService {
       );
     }
 
-    const now = new Date();
-    const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+
     const random = Math.floor(1000 + Math.random() * 9000);
-    const numRecu = `REC-${dateStr}-${random}`;
+
     const idTransaction = dto.idTransaction ?? `TX-${dateStr}-${random}`;
 
-    const recu = await this.prisma.recu.create({
-      data: {
-        numRecu,
+    const order = await this.paymentsService.upsertPendingOrder(
+      this.prisma,
+      idClient,
+      idPanier,
+      finalPrice,
+    );
+
+    const finalized = await this.paymentsService.finalizePaidOrder(
+      this.prisma,
+      order.idOrder,
+      {
         idTransaction,
-        dateR: now,
-        heureR: now,
-        prix_total: finalPrice,
+        clearCheckoutFields: true,
       },
-    });
-
-    await this.prisma.recuPanier.create({
-      data: {
-        idRecu: recu.idRecu,
-        idPanier,
-      },
-    });
-    console.log('CHECKOUT START', idPanier);
-    await this.prisma.panier.update({
-      where: { idPanier },
-      data: {
-        poidsTotale: finalPrice,
-        idCaddie: null,
-        status: 'CHECKED_OUT',
-      },
-    });
-
+    );
     if (panier.idCaddie) {
-      await this.prisma.clientCaddie.deleteMany({
-        where: {
-          OR: [{ idClient }, { idCaddie: panier.idCaddie }],
+      this.walkoutGateway.emitWalkoutSuccess(panier.idCaddie, {
+        message: 'Checkout completed',
+        data: {
+          idPanier,
+          idRecu: finalized.recuId,
+          total: finalPrice,
+          source: 'MANUAL_CHECKOUT',
         },
       });
     }
-
     return {
-      ...toRecuResponse(recu),
+      success: true,
+      status: 'CHECKED_OUT',
+      panierId: idPanier,
+      idRecu: finalized.recuId,
       subtotal,
       discountApplied: Math.floor(discountApplied),
       finalPrice: Math.floor(finalPrice),
