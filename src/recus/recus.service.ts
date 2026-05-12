@@ -33,6 +33,7 @@ export class RecusService {
   async findAll() {
     const recus = await this.prisma.recu.findMany({
       orderBy: { dateR: 'desc' },
+
       include: {
         recuPaniers: {
           include: {
@@ -48,6 +49,18 @@ export class RecusService {
                     },
                   },
                 },
+
+                produitPaniers: {
+                  include: {
+                    produit: true,
+                  },
+                },
+
+                offrePaniers: {
+                  include: {
+                    offre: true,
+                  },
+                },
               },
             },
           },
@@ -56,16 +69,37 @@ export class RecusService {
     });
 
     return recus.map((recu) => {
-      const client = recu.recuPaniers?.[0]?.panier?.client?.utilisateur;
+      const panier = recu.recuPaniers?.[0]?.panier;
+
+      const client = panier?.client?.utilisateur;
 
       return {
         ...toRecuResponse(recu),
+
         client: client
           ? {
               firstName: client.prenom,
               lastName: client.nom,
             }
           : null,
+
+        produits:
+          panier?.produitPaniers.map((item) => ({
+            idProduit: item.produit.idProduit,
+            nomProduit: item.produit.nomProduit,
+            imageP: item.produit.imageP,
+            prixUnitaire: item.prixUnitaire,
+            quantite: item.qte,
+            subtotal: item.qte * item.prixUnitaire,
+          })) || [],
+
+        offres:
+          panier?.offrePaniers.map((item) => ({
+            idOffre: item.offre.idOffre,
+            titreOffre: item.offre.titreOffre,
+            quantite: item.qteOffre,
+            prixTotal: item.prixTotalOffre,
+          })) || [],
       };
     });
   }
@@ -73,9 +107,77 @@ export class RecusService {
   async findOne(idRecu: string) {
     const recu = await this.prisma.recu.findUnique({
       where: { idRecu },
+
+      include: {
+        recuPaniers: {
+          include: {
+            panier: {
+              include: {
+                client: {
+                  include: {
+                    utilisateur: {
+                      select: {
+                        prenom: true,
+                        nom: true,
+                      },
+                    },
+                  },
+                },
+
+                produitPaniers: {
+                  include: {
+                    produit: true,
+                  },
+                },
+
+                offrePaniers: {
+                  include: {
+                    offre: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     });
-    if (!recu) throw new NotFoundException('Recu not found');
-    return toRecuResponse(recu);
+
+    if (!recu) {
+      throw new NotFoundException('Recu not found');
+    }
+
+    const panier = recu.recuPaniers?.[0]?.panier;
+
+    const client = panier?.client?.utilisateur;
+
+    return {
+      ...toRecuResponse(recu),
+
+      client: client
+        ? {
+            firstName: client.prenom,
+            lastName: client.nom,
+          }
+        : null,
+
+      produits:
+        panier?.produitPaniers.map((item) => ({
+          idProduit: item.produit.idProduit,
+          nomProduit: item.produit.nomProduit,
+          imageP: item.produit.imageP,
+          prixUnitaire: item.prixUnitaire,
+          quantite: item.qte,
+          subtotal: item.qte * item.prixUnitaire,
+        })) || [],
+
+      offres:
+        panier?.offrePaniers.map((item) => ({
+          idOffre: item.offre.idOffre,
+          titreOffre: item.offre.titreOffre,
+          quantite: item.qteOffre,
+          prixTotal: item.prixTotalOffre,
+        })) || [],
+    };
   }
 
   async update(idRecu: string, dto: UpdateRecuDto) {
