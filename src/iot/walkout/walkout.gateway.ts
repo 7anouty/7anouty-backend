@@ -4,6 +4,7 @@ import {
   ConnectedSocket,
   MessageBody,
   OnGatewayConnection,
+  OnGatewayDisconnect,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
@@ -23,10 +24,10 @@ type JwtPayload = {
 @WebSocketGateway({
   namespace: '/walkout',
   cors: {
-    origin: "*",
+    origin: '*',
   },
 })
-export class WalkoutGateway implements OnGatewayConnection {
+export class WalkoutGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Server;
 
@@ -40,6 +41,8 @@ export class WalkoutGateway implements OnGatewayConnection {
     console.log('[WS] Client disconnected:', client.id);
   }
 
+  // ─── Walkout subscription (caddie room) ──────────────────────────────────────
+
   @SubscribeMessage('walkout.subscribe')
   @UsePipes(
     new ValidationPipe({
@@ -52,47 +55,92 @@ export class WalkoutGateway implements OnGatewayConnection {
     @ConnectedSocket() client: Socket,
     @MessageBody() dto: SubscribeWalkoutDto,
   ) {
-    console.log('[WS] Subscribing to:', dto.idCaddie);
-
-    await client.join(this.getRoom(dto.idCaddie));
+    const room = this.getCaddieRoom(dto.idCaddie);
+    await client.join(room);
+    console.log(`[WS] Client ${client.id} joined caddie room: ${room}`);
 
     return {
       event: 'walkout.subscribed',
       data: {
         idCaddie: dto.idCaddie,
-        message: 'Subscribed (no auth)',
+        message: 'Subscribed to caddie room',
       },
     };
   }
 
+  // ─── CV subscription (panier room) ───────────────────────────────────────────
+  //
+  // The tablet joins this room so it receives product:detected events
+  // whenever the ESP32 camera successfully scans a product.
+
+  @SubscribeMessage('cv.subscribe')
+  async subscribeToCv(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { idPanier: string },
+  ) {
+    if (!data?.idPanier) {
+      console.warn('[WS] cv.subscribe missing idPanier');
+      return { event: 'cv.subscribed', data: { error: 'Missing idPanier' } };
+    }
+
+    const room = this.getPanierRoom(data.idPanier);
+    await client.join(room);
+    console.log(`[WS] Client ${client.id} joined panier room: ${room}`);
+
+    return {
+      event: 'cv.subscribed',
+      data: {
+        idPanier: data.idPanier,
+        message: 'Subscribed to CV scan room',
+      },
+    };
+  }
+
+  // ─── Emit methods ─────────────────────────────────────────────────────────────
+
   emitWalkoutSuccess(
     idCaddie: string,
-    payload: {
-      message: string;
-      data: unknown;
-    },
+    payload: { message: string; data: unknown },
   ) {
-    this.server.to(this.getRoom(idCaddie)).emit('walkout.result', {
-      status: 'success',
-      idCaddie,
-      message: payload.message,
-      data: payload.data,
-      emittedAt: new Date().toISOString(),
-    });
+    this.server
+      .to(this.getCaddieRoom(idCaddie))
+      .emit('walkout.result', {
+        status: 'success',
+        idCaddie,
+        message: payload.message,
+        data: payload.data,
+        emittedAt: new Date().toISOString(),
+      });
   }
 
   emitWalkoutFailure(idCaddie: string, message: string) {
-    this.server.to(this.getRoom(idCaddie)).emit('walkout.result', {
-      status: 'failed',
-      idCaddie,
-      message,
-      emittedAt: new Date().toISOString(),
-    });
+    this.server
+      .to(this.getCaddieRoom(idCaddie))
+      .emit('walkout.result', {
+        status: 'failed',
+        idCaddie,
+        message,
+        emittedAt: new Date().toISOString(),
+      });
   }
 
-    emitProductDetected(idCaddie: string, payload: any) {
-    this.server.to(idCaddie).emit('cv:result', payload);
-    }
+  // Called by CvService after a successful product scan.
+  // Pushes to the panier room — the tablet is subscribed via cv.subscribe.
+  emitProductDetected(idPanier: string, payload: any) {
+    const room = this.getPanierRoom(idPanier);
+    console.log(`[WS] Emitting product:detected to room: ${room}`);
+    this.server.to(room).emit('product:detected', payload);
+  }
+
+  // ─── Private helpers ──────────────────────────────────────────────────────────
+
+  private getCaddieRoom(idCaddie: string) {
+    return `walkout:${idCaddie}`;
+  }
+
+  private getPanierRoom(idPanier: string) {
+    return `cv:${idPanier}`;
+  }
 
   private extractPayload(client: Socket): JwtPayload {
     const rawToken =
@@ -113,21 +161,9 @@ export class WalkoutGateway implements OnGatewayConnection {
   }
 
   private getBearerToken(authorization?: string | string[]) {
-    if (!authorization) {
-      return undefined;
-    }
-
-    const value = Array.isArray(authorization)
-      ? authorization[0]
-      : authorization;
-    if (!value?.startsWith('Bearer ')) {
-      return undefined;
-    }
-
+    if (!authorization) return undefined;
+    const value = Array.isArray(authorization) ? authorization[0] : authorization;
+    if (!value?.startsWith('Bearer ')) return undefined;
     return value.slice('Bearer '.length);
-  }
-
-  private getRoom(idCaddie: string) {
-    return `walkout:${idCaddie}`;
   }
 }

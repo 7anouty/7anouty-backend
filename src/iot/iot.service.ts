@@ -202,7 +202,9 @@ export class IotService {
   // it has already verified the panier exists via the scan session.
   // We look up the client directly from the panier record.
 
-  async addProductCvInternal(dto: Omit<AddProductCvDto, 'idPanier'> & { idPanier: string }) {
+  async addProductCvInternal(
+    dto: Omit<AddProductCvDto, 'idPanier'> & { idPanier: string },
+  ) {
     // 1. Find panier and its owner
     const panier = await prisma.panier.findUnique({
       where: { idPanier: dto.idPanier },
@@ -428,5 +430,16 @@ export class IotService {
 
   private getRoom(idCaddie: string) {
     return `walkout:${idCaddie}`;
+  }
+
+  async findProductByName(productName: string) {
+    return prisma.produit.findFirst({
+      where: {
+        nomProduit: {
+          equals: productName,
+          mode: 'insensitive',
+        },
+      },
+    });
   }
 }

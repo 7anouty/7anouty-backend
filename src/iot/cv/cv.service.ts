@@ -113,37 +113,48 @@ export class CvService {
     );
 
     // add product to panier and notify tablet
-    await this.addDetectedProduct(idPanier, best.productId, best.confidence);
+    await this.addDetectedProduct(idPanier, best.productName, best.confidence);
   }
 
   // ─── Add product to panier and push WebSocket event to tablet ───────────────
 
-  private async addDetectedProduct(
-    idPanier: string,
-    productId: string,
-    confidence: number,
-  ): Promise<void> {
-    try {
-      const result = await this.iotService.addProductCvInternal({
-        idPanier,
-        idProduit: productId,
-        qte: 1,
-        confidence,
-        detectionMethod: DetectionMethod.CAMERA,
-      });
+private async addDetectedProduct(
+  idPanier: string,
+  productName: string,
+  confidence: number,
+): Promise<void> {
+  try {
+    const produit = await this.iotService.findProductByName(productName);
 
-      this.walkoutGateway.emitProductDetected(idPanier, {
-        success: true,
-        data: result,
-      });
-    } catch (error: any) {
-      this.logger.error(`Failed to add product ${productId} to panier ${idPanier}: ${error.message}`);
+    if (!produit) {
+      this.logger.warn(`Product not found by name: "${productName}"`);
       this.walkoutGateway.emitProductDetected(idPanier, {
         success: false,
-        message: error.message,
+        message: `Product "${productName}" not found in database`,
       });
+      return;
     }
+
+    const result = await this.iotService.addProductCvInternal({
+      idPanier,
+      idProduit: produit.idProduit,
+      qte: 1,
+      confidence,
+      detectionMethod: DetectionMethod.CAMERA,
+    });
+
+    this.walkoutGateway.emitProductDetected(idPanier, {
+      success: true,
+      data: result,
+    });
+  } catch (error: any) {
+    this.logger.error(`Failed to add product "${productName}" to panier ${idPanier}: ${error.message}`);
+    this.walkoutGateway.emitProductDetected(idPanier, {
+      success: false,
+      message: error.message,
+    });
   }
+}
 
   // ─── Stability helpers ───────────────────────────────────────────────────────
 
