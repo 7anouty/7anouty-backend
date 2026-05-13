@@ -28,6 +28,7 @@ import { IotService } from './iot.service';
 import { SkipThrottle } from '@nestjs/throttler';
 import { ReportCvErrorDto } from './dto/report-cv-error.dto';
 import { AddProductCvDto } from './dto/add-product-cv.dto';
+import { prisma } from '../prisma.client';
 
 @ApiTags('IoT')
 @Controller('iot')
@@ -61,7 +62,13 @@ export class IotController {
     @Res() res: Response,
   ) {
     const data = await this.iotService.authenticateCart(dto);
-    return sendResponse(res, HttpStatus.OK, true, data, 'Customer authenticated');
+    return sendResponse(
+      res,
+      HttpStatus.OK,
+      true,
+      data,
+      'Customer authenticated',
+    );
   }
 
   // ─── Weight ───────────────────────────────────────────────────────────────────
@@ -102,7 +109,13 @@ export class IotController {
   })
   async recordWeight(@Body() dto: RecordWeightDto, @Res() res: Response) {
     const data = await this.iotService.recordWeight(dto);
-    return sendResponse(res, HttpStatus.CREATED, true, data, 'Weight reading received');
+    return sendResponse(
+      res,
+      HttpStatus.CREATED,
+      true,
+      data,
+      'Weight reading received',
+    );
   }
 
   @SkipThrottle()
@@ -145,7 +158,13 @@ export class IotController {
       idCaddie,
       query,
     );
-    return sendResponse(res, HttpStatus.OK, true, data, 'Latest weight reading');
+    return sendResponse(
+      res,
+      HttpStatus.OK,
+      true,
+      data,
+      'Latest weight reading',
+    );
   }
 
   // ─── Cart ─────────────────────────────────────────────────────────────────────
@@ -154,7 +173,9 @@ export class IotController {
   @Post('cart/add-product-cv')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Manually add product to cart via CV result (app-side)' })
+  @ApiOperation({
+    summary: 'Manually add product to cart via CV result (app-side)',
+  })
   @ApiResponse({
     status: 200,
     schema: {
@@ -274,5 +295,44 @@ export class IotController {
   ) {
     const data = await this.iotService.getCartStatus(req.user.sub, idPanier);
     return sendResponse(res, HttpStatus.OK, true, data);
+  }
+
+  @SkipThrottle()
+  @Get('caddie/:idCaddie/active-panier')
+  @ApiOperation({
+    summary: 'Get the active panierId for a caddie (called by ESP32 on boot)',
+  })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      example: {
+        success: true,
+        data: { panierId: 'cmpan123' },
+      },
+    },
+  })
+  @ApiResponse({ status: 404, description: 'No active panier for this caddie' })
+  async getActivePanier(
+    @Param('idCaddie') idCaddie: string,
+    @Res() res: Response,
+  ) {
+    const panier = await prisma.panier.findFirst({
+      where: { idCaddie, status: 'ACTIVE' },
+      select: { idPanier: true }
+    });
+
+    if (!panier) {
+      return sendResponse(
+        res,
+        HttpStatus.NOT_FOUND,
+        false,
+        null,
+        'No active panier for this caddie',
+      );
+    }
+
+    return sendResponse(res, HttpStatus.OK, true, {
+      panierId: panier.idPanier,
+    });
   }
 }

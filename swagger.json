@@ -5178,6 +5178,45 @@
         ]
       }
     },
+    "/iot/caddie/{idCaddie}/active-panier": {
+      "get": {
+        "operationId": "IotController_getActivePanier",
+        "parameters": [
+          {
+            "name": "idCaddie",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "data": {
+                      "panierId": "cmpan123"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active panier for this caddie"
+          }
+        },
+        "summary": "Get the active panierId for a caddie (called by ESP32 on boot)",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
     "/devices/events/walkout": {
       "post": {
         "operationId": "WalkoutController_handleWalkout",
