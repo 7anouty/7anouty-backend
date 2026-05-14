@@ -294,14 +294,9 @@ export class PaniersController {
   async checkout(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
-    @Body() dto: CheckoutPanierDto,
     @Res() res: Response,
   ) {
-    const data = await this.paniersService.checkoutPanier(
-      req.user.sub,
-      id,
-      dto,
-    );
+    const data = await this.paniersService.checkoutPanier(req.user.sub, id);
 
     return sendResponse(res, HttpStatus.OK, true, data, 'Panier checked out');
   }

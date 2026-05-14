@@ -403,28 +403,69 @@ export class PaniersService {
   async checkoutPanier(
     userId: string,
     idPanier: string,
-    dto: CheckoutPanierDto,
   ) {
-    const idClient = await this.ensureClient(userId);
-
-    const panier = await this.prisma.panier.findFirst({
-      where: { idPanier, idClient },
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true },
     });
-    if (!panier) throw new NotFoundException('Panier not found');
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    let panier;
+
+    // CLIENT => only own panier
+    if (user.role === RoleUtilisateur.CLIENT) {
+      if (!user.client) {
+        throw new ForbiddenException('Client profile missing');
+      }
+
+      panier = await this.prisma.panier.findFirst({
+        where: {
+          idPanier,
+          idClient: user.client.idClient,
+        },
+      });
+    }
+
+    // EMPLOYEE / ADMIN => any panier
+    else if (
+      user.role === RoleUtilisateur.EMPLOYE ||
+      user.role === RoleUtilisateur.GERANT
+    ) {
+      panier = await this.prisma.panier.findUnique({
+        where: { idPanier },
+      });
+    } else {
+      throw new ForbiddenException('You are not allowed to checkout paniers');
+    }
+
+    if (!panier) {
+      throw new NotFoundException('Panier not found');
+    }
+
+    const idClient = panier.idClient;
 
     const existingLink = await this.prisma.recuPanier.findUnique({
       where: { idPanier },
     });
+
     if (existingLink) {
       throw new BadRequestException('Panier already checked out');
     }
+
     if (panier.status !== 'ACTIVE') {
       throw new BadRequestException('Panier is not active');
     }
 
     const [produitItems, offreItems] = await this.prisma.$transaction([
-      this.prisma.produitPanier.findMany({ where: { idPanier } }),
-      this.prisma.offrePanier.findMany({ where: { idPanier } }),
+      this.prisma.produitPanier.findMany({
+        where: { idPanier },
+      }),
+      this.prisma.offrePanier.findMany({
+        where: { idPanier },
+      }),
     ]);
 
     const productTotal = produitItems.reduce(
@@ -435,12 +476,15 @@ export class PaniersService {
     const offerTotal = offreItems.reduce((sum, o) => sum + o.prixTotalOffre, 0);
 
     const subtotal = productTotal + offerTotal;
+
     const finalPrice = panier.finalPrice ?? subtotal;
 
     const discountApplied = subtotal - finalPrice;
+
     const pointsDeducted = panier.pointsUsedForDiscount ?? 0;
 
     const pointsEarned = Math.max(0, Math.floor(finalPrice));
+
     if (pointsEarned > 0) {
       await this.fideliteService.awardPointsForCheckout(
         idClient,
@@ -470,6 +514,7 @@ export class PaniersService {
         clearCheckoutFields: true,
       },
     );
+
     if (panier.idCaddie) {
       this.walkoutGateway.emitWalkoutSuccess(panier.idCaddie, {
         message: 'Checkout completed',
@@ -477,10 +522,16 @@ export class PaniersService {
           idPanier,
           idRecu: finalized.recuId,
           total: finalPrice,
-          source: 'MANUAL_CHECKOUT',
+          source:
+            user.role === RoleUtilisateur.CLIENT
+              ? 'CLIENT_CHECKOUT'
+              : 'CASHIER_CHECKOUT',
+          checkedOutBy: user.idUtilisateur,
+          checkedOutRole: user.role,
         },
       });
     }
+
     return {
       success: true,
       status: 'CHECKED_OUT',
@@ -491,6 +542,8 @@ export class PaniersService {
       finalPrice: Math.floor(finalPrice),
       pointsDeducted,
       pointsEarned,
+      checkedOutBy: user.idUtilisateur,
+      checkedOutRole: user.role,
     };
   }
 
