@@ -3,7 +3,7 @@ import { AiClientService } from '../ai-client.service';
 import { WalkoutGateway } from '../walkout/walkout.gateway';
 import { IotService } from '../iot.service';
 import { DetectionMethod } from '../dto/add-product-cv.dto';
-
+import { Cron } from '@nestjs/schedule'; 
 const CONFIDENCE_THRESHOLD = 0.6;
 const COOLDOWN_MS = 10000; // 10s lock after a scan fires
 const DEDUP_WINDOW_MS = 10000; // ignore same product within 10s
@@ -30,6 +30,15 @@ export class CvService {
     private readonly iotService: IotService,
   ) {}
 
+  @Cron('*/4 * * * *')
+  async keepAlive() {
+    try {
+      await this.aiClient.checkHealth();
+      this.logger.log('HuggingFace Space pinged — kept warm');
+    } catch (err) {
+      this.logger.warn(`HuggingFace ping failed: ${err}`);
+    }
+  }
   // ─── Called by CvController on every frame from ESP32 ───────────────────────
 
   async handleFrame(
@@ -68,7 +77,7 @@ export class CvService {
     state.stableCount = 0;
     state.lastSentTime = now;
 
-    const framesToDispatch = state.frameBuffer.slice(-FRAMES_TO_SEND);
+    const framesToDispatch = [state.frameBuffer[state.frameBuffer.length - 1]];
     state.frameBuffer = [];
 
     this.dispatchFrames(idPanier, framesToDispatch).catch((err) =>

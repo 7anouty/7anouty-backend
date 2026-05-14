@@ -17,10 +17,12 @@ import { FideliteModule } from './fidelite/fidelite.module';
 import { ChatModule } from './chat/chat.module';
 import { PaymentsModule } from './payments/payments.module';
 import { IotModule } from './iot/iot.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     AuthModule,
     UsersModule,
     ThrottlerModule.forRoot([
