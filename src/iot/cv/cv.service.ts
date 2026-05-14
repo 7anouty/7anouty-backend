@@ -4,23 +4,24 @@ import { WalkoutGateway } from '../walkout/walkout.gateway';
 import { IotService } from '../iot.service';
 import { DetectionMethod } from '../dto/add-product-cv.dto';
 
-const CONFIDENCE_THRESHOLD = 0.85; // minimum confidence to accept detection
-const COOLDOWN_MS = 3000;          // wait after successful scan before accepting new frames
-const FRAMES_TO_SEND = 7;          // number of stable frames sent in parallel to HuggingFace
-const DIFF_THRESHOLD = 15;         // max avg pixel diff (0-255) to consider two frames "stable"
+const CONFIDENCE_THRESHOLD = 0.85;
+const COOLDOWN_MS = 10000; // 10s lock after a scan fires
+const DEDUP_WINDOW_MS = 10000; // ignore same product within 10s
+const FRAMES_TO_SEND = 7;
+const DIFF_THRESHOLD = 15;
 
 interface SessionState {
   frameBuffer: Buffer[];
   lastFrame: Buffer | null;
   stableCount: number;
   lastSentTime: number;
+  lastScannedProduct: string | null;
+  lastScannedTime: number;
 }
 
 @Injectable()
 export class CvService {
   private readonly logger = new Logger(CvService.name);
-
-  // one state entry per panier session
   private readonly sessions = new Map<string, SessionState>();
 
   constructor(
@@ -31,16 +32,19 @@ export class CvService {
 
   // ─── Called by CvController on every frame from ESP32 ───────────────────────
 
-  async handleFrame(idPanier: string, imageBuffer: Buffer): Promise<{ status: string }> {
+  async handleFrame(
+    idPanier: string,
+    imageBuffer: Buffer,
+  ): Promise<{ status: string }> {
     const state = this.getOrCreateSession(idPanier);
     const now = Date.now();
 
-    // 1. Still in cooldown after last successful scan → drop frame silently
+    // 1. Cooldown after last successful scan
     if (now - state.lastSentTime < COOLDOWN_MS) {
       return { status: 'cooldown' };
     }
 
-    // 2. Stability check — compare current frame to previous
+    // 2. Stability check
     const isStable = state.lastFrame
       ? this.areFramesSimilar(state.lastFrame, imageBuffer)
       : false;
@@ -49,26 +53,24 @@ export class CvService {
       state.stableCount++;
       state.frameBuffer.push(imageBuffer);
     } else {
-      // object moved or removed — reset buffer
       state.stableCount = 0;
       state.frameBuffer = [];
     }
 
     state.lastFrame = imageBuffer;
 
-    // 3. Not enough stable frames yet — keep waiting
+    // 3. Not enough stable frames yet
     if (state.stableCount < FRAMES_TO_SEND) {
       return { status: 'waiting' };
     }
 
-    // 4. We have enough stable frames — grab the last FRAMES_TO_SEND and fire
+    // 4. Stable — grab last 7 frames and dispatch
     state.stableCount = 0;
     state.lastSentTime = now;
 
     const framesToDispatch = state.frameBuffer.slice(-FRAMES_TO_SEND);
     state.frameBuffer = [];
 
-    // non-blocking — result is pushed via WebSocket, not returned as HTTP response
     this.dispatchFrames(idPanier, framesToDispatch).catch((err) =>
       this.logger.error(`dispatchFrames error for panier ${idPanier}: ${err}`),
     );
@@ -78,24 +80,34 @@ export class CvService {
 
   // ─── Send all frames in parallel, pick best confidence ──────────────────────
 
-  private async dispatchFrames(idPanier: string, frames: Buffer[]): Promise<void> {
-    this.logger.log(`Dispatching ${frames.length} frames in parallel for panier ${idPanier}`);
+  private async dispatchFrames(
+    idPanier: string,
+    frames: Buffer[],
+  ): Promise<void> {
+    this.logger.log(
+      `Dispatching ${frames.length} frames in parallel for panier ${idPanier}`,
+    );
 
     const results = await Promise.allSettled(
       frames.map((frame) => this.aiClient.detectProduct(frame, idPanier)),
     );
 
-    // keep only fulfilled + successful detections above threshold
     const valid = results
       .filter((r) => r.status === 'fulfilled')
       .map((r) => (r as PromiseFulfilledResult<any>).value)
-      .filter((r) => r?.success && typeof r.confidence === 'number' && r.confidence >= CONFIDENCE_THRESHOLD)
+      .filter(
+        (r) =>
+          r?.success &&
+          typeof r.confidence === 'number' &&
+          r.confidence >= CONFIDENCE_THRESHOLD,
+      )
       .sort((a, b) => b.confidence - a.confidence);
 
     if (!valid.length) {
-      this.logger.warn(`Low confidence on all ${frames.length} frames for panier ${idPanier} — resetting cooldown`);
+      this.logger.warn(
+        `Low confidence on all ${frames.length} frames for panier ${idPanier} — resetting cooldown`,
+      );
 
-      // reset cooldown so next stable window can retry immediately
       const state = this.sessions.get(idPanier);
       if (state) state.lastSentTime = 0;
 
@@ -108,66 +120,84 @@ export class CvService {
     }
 
     const best = valid[0];
-    this.logger.log(
-      `Best detection: productId=${best.productId} confidence=${best.confidence} for panier ${idPanier}`,
-    );
+    const state = this.sessions.get(idPanier);
+    const now = Date.now();
 
-    // add product to panier and notify tablet
-    await this.addDetectedProduct(idPanier, best.productName, best.confidence);
-  }
-
-  // ─── Add product to panier and push WebSocket event to tablet ───────────────
-
-private async addDetectedProduct(
-  idPanier: string,
-  productName: string,
-  confidence: number,
-): Promise<void> {
-  try {
-    const produit = await this.iotService.findProductByName(productName);
-
-    if (!produit) {
-      this.logger.warn(`Product not found by name: "${productName}"`);
-      this.walkoutGateway.emitProductDetected(idPanier, {
-        success: false,
-        message: `Product "${productName}" not found in database`,
-      });
+    // ── Deduplication — ignore same product scanned within DEDUP_WINDOW_MS ──
+    if (
+      state &&
+      state.lastScannedProduct === best.productName &&
+      now - state.lastScannedTime < DEDUP_WINDOW_MS
+    ) {
+      this.logger.log(
+        `Duplicate scan ignored: "${best.productName}" scanned ${now - state.lastScannedTime}ms ago`,
+      );
       return;
     }
 
-    const result = await this.iotService.addProductCvInternal({
-      idPanier,
-      idProduit: produit.idProduit,
-      qte: 1,
-      confidence,
-      detectionMethod: DetectionMethod.CAMERA,
-    });
+    // Update dedup state
+    if (state) {
+      state.lastScannedProduct = best.productName;
+      state.lastScannedTime = now;
+    }
 
-    this.walkoutGateway.emitProductDetected(idPanier, {
-      success: true,
-      data: result,
-    });
-  } catch (error: any) {
-    this.logger.error(`Failed to add product "${productName}" to panier ${idPanier}: ${error.message}`);
-    this.walkoutGateway.emitProductDetected(idPanier, {
-      success: false,
-      message: error.message,
-    });
+    this.logger.log(
+      `Best detection: productName=${best.productName} confidence=${best.confidence} for panier ${idPanier}`,
+    );
+
+    await this.addDetectedProduct(idPanier, best.productName, best.confidence);
   }
-}
 
-  // ─── Stability helpers ───────────────────────────────────────────────────────
+  // ─── Resolve product name → id, add to panier, notify tablet ────────────────
 
-  /**
-   * Compares two JPEG buffers by sampling every 10th byte of their raw data.
-   * This is intentionally approximate and fast — good enough for motion detection.
-   */
+  private async addDetectedProduct(
+    idPanier: string,
+    productName: string,
+    confidence: number,
+  ): Promise<void> {
+    try {
+      const produit = await this.iotService.findProductByName(productName);
+
+      if (!produit) {
+        this.logger.warn(`Product not found by name: "${productName}"`);
+        this.walkoutGateway.emitProductDetected(idPanier, {
+          success: false,
+          message: `Product "${productName}" not found in database`,
+        });
+        return;
+      }
+
+      const result = await this.iotService.addProductCvInternal({
+        idPanier,
+        idProduit: produit.idProduit,
+        qte: 1,
+        confidence,
+        detectionMethod: DetectionMethod.CAMERA,
+      });
+
+      this.walkoutGateway.emitProductDetected(idPanier, {
+        success: true,
+        data: result,
+      });
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to add product "${productName}" to panier ${idPanier}: ${error.message}`,
+      );
+      this.walkoutGateway.emitProductDetected(idPanier, {
+        success: false,
+        message: error.message,
+      });
+    }
+  }
+
+  // ─── Stability helper ────────────────────────────────────────────────────────
+
   private areFramesSimilar(a: Buffer, b: Buffer): boolean {
     const len = Math.min(a.length, b.length);
     if (len === 0) return false;
 
     let totalDiff = 0;
-    const step = 10; // sample every 10 bytes for speed
+    const step = 10;
     let samples = 0;
 
     for (let i = 0; i < len; i += step) {
@@ -175,8 +205,7 @@ private async addDetectedProduct(
       samples++;
     }
 
-    const avgDiff = totalDiff / samples;
-    return avgDiff < DIFF_THRESHOLD;
+    return totalDiff / samples < DIFF_THRESHOLD;
   }
 
   // ─── Session management ──────────────────────────────────────────────────────
@@ -188,6 +217,8 @@ private async addDetectedProduct(
         lastFrame: null,
         stableCount: 0,
         lastSentTime: 0,
+        lastScannedProduct: null,
+        lastScannedTime: 0,
       });
     }
     return this.sessions.get(idPanier)!;
