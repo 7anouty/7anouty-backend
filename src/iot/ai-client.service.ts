@@ -17,11 +17,11 @@ export class AiClientService {
     private httpService: HttpService,
   ) {
     this.aiServiceUrl = this.configService.get<string>(
-      'https://imadnait-7anouty.hf.space',
+      'AI_SERVICE_URL',
       'http://localhost:8000',
     );
     this.timeout = this.configService.get<number>('AI_SERVICE_TIMEOUT', 5000);
-    this.hfToken = this.configService.get<string>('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', '');
+    this.hfToken = this.configService.get<string>('HF_TOKEN', '');
     console.log(this.hfToken);
     
   }
