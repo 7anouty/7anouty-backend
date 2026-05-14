@@ -453,7 +453,7 @@ export class PaniersService {
 
     const random = Math.floor(1000 + Math.random() * 9000);
 
-    const idTransaction = dto.idTransaction ?? `TX-${dateStr}-${random}`;
+    const idTransaction = `TX-${dateStr}-${random}`;
 
     const order = await this.paymentsService.upsertPendingOrder(
       this.prisma,
