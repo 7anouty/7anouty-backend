@@ -300,4 +300,27 @@ export class PaniersController {
 
     return sendResponse(res, HttpStatus.OK, true, data, 'Panier checked out');
   }
+
+  @Get(':id/validation-preview')
+  @ApiOperation({
+    summary: 'Get panier validation preview',
+  })
+  async getValidationPreview(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.paniersService.getValidationPreview(
+      req.user.sub,
+      id,
+    );
+
+    return sendResponse(
+      res,
+      HttpStatus.OK,
+      true,
+      data,
+      'Validation preview fetched successfully',
+    );
+  }
 }

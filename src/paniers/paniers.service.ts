@@ -400,10 +400,7 @@ export class PaniersService {
     return toPanierResponse(updated);
   }
 
-  async checkoutPanier(
-    userId: string,
-    idPanier: string,
-  ) {
+  async checkoutPanier(userId: string, idPanier: string) {
     const user = await this.prisma.utilisateur.findUnique({
       where: { idUtilisateur: userId },
       include: { client: true },
@@ -544,6 +541,105 @@ export class PaniersService {
       pointsEarned,
       checkedOutBy: user.idUtilisateur,
       checkedOutRole: user.role,
+    };
+  }
+
+  async getValidationPreview(userId: string, idPanier: string) {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: {
+        client: true,
+        employe: true,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    const isClient = user.role === RoleUtilisateur.CLIENT && !!user.client;
+
+    const isEmployee = user.role === RoleUtilisateur.EMPLOYE && !!user.employe;
+
+    if (!isClient && !isEmployee) {
+      throw new ForbiddenException(
+        'Only clients or employees can access panier validation',
+      );
+    }
+
+    const panier = await this.prisma.panier.findUnique({
+      where: { idPanier },
+      include: {
+        client: {
+          include: {
+            utilisateur: true,
+          },
+        },
+        produitPaniers: {
+          include: {
+            produit: true,
+          },
+        },
+        offrePaniers: {
+          include: {
+            offre: true,
+          },
+        },
+      },
+    });
+
+    if (!panier) {
+      throw new NotFoundException('Panier not found');
+    }
+
+    if (panier.status !== 'ACTIVE') {
+      throw new BadRequestException('Panier is not active');
+    }
+
+    const productItems = panier.produitPaniers.map((item) => ({
+      type: 'PRODUIT',
+      idProduit: item.idProduit,
+      nomProduit: item.produit.nomProduit,
+      image: item.produit.imageP,
+      qte: item.qte,
+      prixUnitaire: item.prixUnitaire,
+      total: item.qte * item.prixUnitaire,
+    }));
+
+    const offerItems = panier.offrePaniers.map((item) => ({
+      type: 'OFFRE',
+      idOffre: item.idOffre,
+      titre: item.offre.titreOffre,
+      image: item.offre.offreImg,
+      qte: item.qteOffre,
+      total: item.prixTotalOffre,
+    }));
+
+    const subtotal = [...productItems, ...offerItems].reduce(
+      (sum, item) => sum + item.total,
+      0,
+    );
+
+    return {
+      panierId: panier.idPanier,
+      status: panier.status,
+
+      client: {
+        idClient: panier.client.idClient,
+        nom: panier.client.utilisateur.nom,
+        prenom: panier.client.utilisateur.prenom,
+        email: panier.client.utilisateur.email,
+      },
+
+      items: [...productItems, ...offerItems],
+
+      subtotal,
+      finalPrice: panier.finalPrice ?? subtotal,
+      discountApplied: subtotal - (panier.finalPrice ?? subtotal),
+
+      pointsUsed: panier.pointsUsedForDiscount ?? 0,
+
+      createdAt: panier.dateCreation,
     };
   }
 

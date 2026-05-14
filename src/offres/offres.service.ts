@@ -14,12 +14,16 @@ import {
 import { toProductResponse } from '../products/mappers/products.mapper';
 import { OffreProductsDto } from './dto/offre-products.dto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
+import { PushService } from '../push/push.service';
 
 @Injectable()
 export class OffresService {
   private readonly prisma = prisma;
 
-  constructor(private readonly cloudinaryService: CloudinaryService) {}
+  constructor(
+    private readonly cloudinaryService: CloudinaryService,
+    private readonly pushService: PushService,
+  ) {}
 
   // =========================
   // CREATE OFFRE (FIXED)
@@ -57,7 +61,7 @@ export class OffresService {
         where: { idProduit: { in: dto.productIds } },
         select: { idProduit: true, prixP: true },
       });
-    console.log(dto.productIds);
+      console.log(dto.productIds);
 
       if (products.length !== dto.productIds.length) {
         throw new BadRequestException('One or more products not found');
@@ -96,6 +100,11 @@ export class OffresService {
         },
       },
     });
+
+    // Fire push notification to all clients — non-blocking
+    this.pushService
+      .sendOffreNotification(finalOffre.titreOffre, finalOffre.idOffre)
+      .catch(() => {}); // never fail the request if push fails
 
     return toOffreResponse(finalOffre);
   }

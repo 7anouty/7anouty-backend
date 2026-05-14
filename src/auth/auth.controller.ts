@@ -7,6 +7,8 @@ import {
   Get,
   Req,
   Res,
+  Patch,
+  NotFoundException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import {
@@ -25,6 +27,9 @@ import { VerifyEmailDto } from './dto/verify-email.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { sendResponse } from '../utils/response';
 import { SkipThrottle } from '@nestjs/throttler';
+import { prisma } from '../prisma.client';
+import type { AuthenticatedRequest } from '../types/authReq.type';
+import { StatusCodes } from 'http-status-codes';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -73,7 +78,13 @@ export class AuthController {
   })
   async register(@Body() dto: RegisterDto, @Res() res: Response) {
     const data = await this.authService.register(dto);
-    return sendResponse(res, HttpStatus.CREATED, true, data, 'Registration successful');
+    return sendResponse(
+      res,
+      HttpStatus.CREATED,
+      true,
+      data,
+      'Registration successful',
+    );
   }
 
   @SkipThrottle()
@@ -257,8 +268,65 @@ export class AuthController {
       },
     },
   })
-  async resendVerification(@Body() dto: ResendVerificationDto, @Res() res: Response) {
+  async resendVerification(
+    @Body() dto: ResendVerificationDto,
+    @Res() res: Response,
+  ) {
     const data = await this.authService.resendVerification(dto.email);
-    return sendResponse(res, HttpStatus.OK, true, data, 'Verification email sent');
+    return sendResponse(
+      res,
+      HttpStatus.OK,
+      true,
+      data,
+      'Verification email sent',
+    );
+  }
+
+  @Patch('push-token')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: 'Save Expo push token for the current client',
+    description:
+      "Store the client's Expo push token for receiving offer notifications",
+  })
+  @ApiBody({
+    schema: {
+      example: {
+        expoPushToken: 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxxxxxxxxx]',
+      },
+      properties: {
+        expoPushToken: {
+          type: 'string',
+          description: 'Expo push token from mobile app',
+        },
+      },
+    },
+  })
+  async savePushToken(
+    @Req() req: AuthenticatedRequest,
+    @Body('expoPushToken') token: string,
+    @Res() res: Response,
+  ) {
+    // Find client by user ID
+    const client = await prisma.client.findUnique({
+      where: { idUtilisateur: req.user.sub },
+    });
+
+    if (!client) {
+      throw new NotFoundException('Client not found');
+    }
+
+    await prisma.client.update({
+      where: { idClient: client.idClient },
+      data: { expoPushToken: token },
+    });
+
+    return sendResponse(
+      res,
+      StatusCodes.OK,
+      true,
+      null,
+      'Push token saved successfully',
+    );
   }
 }

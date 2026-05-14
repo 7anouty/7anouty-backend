@@ -36,6 +36,7 @@ model Client {
   preferencesAlimentaires PreferenceAlimentaire[] @default([])
   points                  Int                     @default(0)
   solde                   Float                   @default(0)
+  expoPushToken           String?
   favoris                 Produit[]
   utilisateur             Utilisateur             @relation("UtilisateurClient", fields: [idUtilisateur], references: [idUtilisateur], onDelete: Cascade)
   clientCaddies           ClientCaddie[]
