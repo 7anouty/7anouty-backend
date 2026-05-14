@@ -10,22 +10,26 @@ export class AiClientService {
   private readonly logger = new Logger(AiClientService.name);
   private readonly aiServiceUrl: string;
   private readonly timeout: number;
+  private readonly hfToken: string;          // ← add this
 
   constructor(
     private configService: ConfigService,
     private httpService: HttpService,
   ) {
     this.aiServiceUrl = this.configService.get<string>(
-      'AI_SERVICE_URL',
+      'https://imadnait-7anouty.hf.space',
       'http://localhost:8000',
     );
     this.timeout = this.configService.get<number>('AI_SERVICE_TIMEOUT', 5000);
+    this.hfToken = this.configService.get<string>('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', '');
+    console.log(this.hfToken);
+    
   }
 
   async detectProduct(imageBuffer: Buffer, cartId?: string) {
     try {
       const formData = new FormData();
-      formData.append('image', imageBuffer, {
+      formData.append('file', imageBuffer, {   // ← was 'image', FastAPI expects 'file'
         filename: 'product.jpg',
         contentType: 'image/jpeg',
       });
@@ -35,17 +39,18 @@ export class AiClientService {
       }
 
       this.logger.log(
-        `Sending image to AI service: ${this.aiServiceUrl}/detect`,
+        `Sending image to AI service: ${this.aiServiceUrl}/classify`,
       );
 
       const response = await firstValueFrom(
         this.httpService.post(
-          `${this.aiServiceUrl}/detect`,
+          `${this.aiServiceUrl}/classify`,
           formData,
           {
             timeout: this.timeout,
             headers: {
               ...formData.getHeaders(),
+              ...(this.hfToken ? { Authorization: `Bearer ${this.hfToken}` } : {}), // ← add this
             },
           },
         ),
@@ -83,6 +88,9 @@ export class AiClientService {
       const response = await firstValueFrom(
         this.httpService.get(`${this.aiServiceUrl}/health`, {
           timeout: 2000,
+          headers: {
+            ...(this.hfToken ? { Authorization: `Bearer ${this.hfToken}` } : {}), // ← add this
+          },
         }),
       );
 
