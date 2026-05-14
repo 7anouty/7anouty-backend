@@ -4,7 +4,7 @@ import { WalkoutGateway } from '../walkout/walkout.gateway';
 import { IotService } from '../iot.service';
 import { DetectionMethod } from '../dto/add-product-cv.dto';
 
-const CONFIDENCE_THRESHOLD = 0.85;
+const CONFIDENCE_THRESHOLD = 0.6;
 const COOLDOWN_MS = 10000; // 10s lock after a scan fires
 const DEDUP_WINDOW_MS = 10000; // ignore same product within 10s
 const FRAMES_TO_SEND = 7;
