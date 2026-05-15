@@ -348,6 +348,40 @@
         ]
       }
     },
+    "/auth/push-token": {
+      "patch": {
+        "description": "Store the client's Expo push token for receiving offer notifications",
+        "operationId": "AuthController_savePushToken",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "expoPushToken": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxxxxxxxxx]"
+                },
+                "properties": {
+                  "expoPushToken": {
+                    "type": "string",
+                    "description": "Expo push token from mobile app"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Save Expo push token for the current client",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/users/me": {
       "get": {
         "operationId": "UsersController_getMe",
@@ -2261,16 +2295,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CheckoutPanierDto"
-              }
-            }
-          }
-        },
         "responses": {
           "201": {
             "description": ""
@@ -2282,6 +2306,35 @@
           }
         ],
         "summary": "Checkout panier",
+        "tags": [
+          "Paniers"
+        ]
+      }
+    },
+    "/paniers/{id}/validation-preview": {
+      "get": {
+        "operationId": "PaniersController_getValidationPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get panier validation preview",
         "tags": [
           "Paniers"
         ]
@@ -5861,19 +5914,6 @@
           "idOffre",
           "qteOffre"
         ]
-      },
-      "CheckoutPanierDto": {
-        "type": "object",
-        "properties": {
-          "idTransaction": {
-            "type": "string",
-            "example": "TX-20260326-0001"
-          },
-          "pointsToUse": {
-            "type": "number",
-            "example": 20000
-          }
-        }
       },
       "SendRecuEmailDto": {
         "type": "object",
