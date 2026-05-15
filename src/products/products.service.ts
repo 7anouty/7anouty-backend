@@ -53,7 +53,7 @@ export class ProductsService {
           ingredients: dto.ingredients ?? [],
           vectorEmbeddingsP: dto.vectorEmbeddingsP ?? [],
           noteGenerale: dto.noteGenerale ?? 0,
-          nombreAvis:0,
+          nombreAvis: 0,
         },
       });
     } catch (error: unknown) {
@@ -341,19 +341,22 @@ export class ProductsService {
 
     return this.prisma.produit.update({
       where: { idProduit },
-      data: { noteGenerale: agg._avg.note ?? 0 },
+      data: {
+        noteGenerale: agg._avg.note ?? 0,
+        nombreAvis: agg._count.note,
+      },
     });
   }
 
   async findByBarcode(barcode: string) {
-  const product = await this.prisma.produit.findUnique({
-    where: { barcodeP: barcode },
-  });
+    const product = await this.prisma.produit.findUnique({
+      where: { barcodeP: barcode },
+    });
 
-  if (!product) {
-    throw new NotFoundException('Produit not found');
+    if (!product) {
+      throw new NotFoundException('Produit not found');
+    }
+
+    return toProductResponse(product);
   }
-
-  return toProductResponse(product);
-}
 }

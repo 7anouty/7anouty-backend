@@ -19,7 +19,8 @@
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "import:products": "tsx scripts/import-products-from-xlsx.ts"
   },
   "dependencies": {
     "@chargily/chargily-pay": "^2.1.0",
@@ -41,6 +42,8 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "cloudinary": "^2.9.0",
+    "csv-parse": "^6.2.1",
+    "dotenv": "^17.4.2",
     "exceljs": "^4.4.0",
     "form-data": "^4.0.5",
     "json2csv": "^6.0.0-alpha.2",
@@ -52,7 +55,8 @@
     "resend": "^6.12.2",
     "rxjs": "^7.8.1",
     "socket.io": "^4.8.3",
-    "swagger-ui-express": "^5.0.1"
+    "swagger-ui-express": "^5.0.1",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -76,6 +80,7 @@
     "ts-loader": "^9.5.2",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
+    "tsx": "^4.22.0",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.20.0"
   }
