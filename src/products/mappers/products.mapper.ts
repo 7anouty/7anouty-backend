@@ -27,9 +27,9 @@ export function toProductResponse(p: {
   labelsAlimentaires: PreferenceAlimentaire[];
   ingredients: Composants[];
   vectorEmbeddingsP: number[];
-  noteGenerale: number;
-  nombreAvis:number;
   _count?: { clientProduits: number };
+  noteGenerale: number;
+  nombreAvis: number;
 }): ProductResponseDto {
   return {
     idProduit: p.idProduit,
@@ -50,7 +50,8 @@ export function toProductResponse(p: {
     labelsAlimentaires: p.labelsAlimentaires,
     ingredients: p.ingredients,
     vectorEmbeddingsP: p.vectorEmbeddingsP,
+
     noteGenerale: p.noteGenerale,
-    nombreAvis: p._count?.clientProduits ?? 0,
+    nombreAvis: p.nombreAvis,
   };
 }
