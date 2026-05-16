@@ -23,7 +23,7 @@ import { RecommendationQueryDto } from './dto/recommendation-query.dto';
 type ProductRecord = {
   idProduit: string;
   ingredients: string[];
-  instock: string | null;
+  instock: 'EN_STOCK' | 'RUPTURE' | "STOCK_FAIBLE" | null;
 };
 
 type EmbeddingMap = Record<string, number[]>;
@@ -237,13 +237,19 @@ export class RecommandationsService implements OnModuleInit {
     user_vecs?: EmbeddingMap;
     product_vecs?: EmbeddingMap;
     user_content_vecs?: EmbeddingMap;
+    product_content_vecs?: EmbeddingMap;
     event_embeddings?: EmbeddingMap;
     season_embeddings?: EmbeddingMap;
   }) {
     this.user_vecs = data.user_vecs ?? this.user_vecs;
     this.product_vecs = data.product_vecs ?? this.product_vecs;
     this.user_content_vecs = data.user_content_vecs ?? this.user_content_vecs;
+
+    this.product_content_vecs =
+      data.product_content_vecs ?? this.product_content_vecs;
+
     this.event_embeddings = data.event_embeddings ?? this.event_embeddings;
+
     this.season_embeddings = data.season_embeddings ?? this.season_embeddings;
   }
 
@@ -959,13 +965,18 @@ export class RecommandationsService implements OnModuleInit {
       | 'k'
     > = {},
   ): Promise<RecommendationResult> {
-    // 1. Verify client
+    // 1. Verify authenticated client
     const clientId = await this.ensureClient(userId);
 
-    // 2. Get panier with products
+    // 2. Load panier
     const panier = await this.prisma.panier.findFirst({
-      where: { idPanier, idClient: clientId },
-      include: { produitPaniers: true },
+      where: {
+        idPanier,
+        idClient: clientId,
+      },
+      include: {
+        produitPaniers: true,
+      },
     });
 
     if (!panier) {
@@ -975,102 +986,46 @@ export class RecommandationsService implements OnModuleInit {
     // 3. Extract basket product IDs
     const basketIds = panier.produitPaniers.map((item) => item.idProduit);
 
-    // 4. Get client profile data
-    const client = await this.prisma.client.findUnique({
-      where: { idClient: clientId },
-      select: { allergies: true },
+    // 4. Reuse centralized hydration logic
+    const normalized = await this.hydrateRecommendationContext(clientId, {
+      basketIds,
+      activeEvent: query.active_event,
+      activeSeason: query.active_season,
+      clientAllergies: query.client_allergies,
+      recentPurchaseIds: query.recent_purchase_ids,
+      k: query.k,
     });
 
-    if (!client) {
-      throw new NotFoundException('Client not found');
+    // 5. Cache lookup
+    const cacheKey = this.buildSessionCacheKey(normalized);
+
+    const cached = this.sessionCache.get(cacheKey);
+
+    if (cached) {
+      return {
+        ...cached,
+        cached: true,
+      };
     }
 
-    // 5. Get recent purchases (last 7 days)
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-    const recentRecus = await this.prisma.recu.findMany({
-      where: {
-        dateR: { gte: sevenDaysAgo },
-        recuPaniers: {
-          some: {
-            panier: {
-              idClient: clientId,
-            },
-          },
-        },
-      },
-      select: {
-        recuPaniers: {
-          select: {
-            panier: {
-              select: {
-                produitPaniers: {
-                  select: { idProduit: true },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
-
-    const recentPurchaseIds =
-      query.recent_purchase_ids !== undefined
-        ? [...new Set(query.recent_purchase_ids)]
-        : [
-            ...new Set(
-              recentRecus.flatMap((recu) =>
-                recu.recuPaniers.flatMap((recuPanier) =>
-                  recuPanier.panier.produitPaniers.map(
-                    (item) => item.idProduit,
-                  ),
-                ),
-              ),
-            ),
-          ];
-
-    // 6. Normalize allergies from profile
-    const clientAllergies =
-      query.client_allergies !== undefined
-        ? this.normalizeIngredients(query.client_allergies)
-        : this.normalizeIngredients(
-            (client.allergies ?? []).map((allergy) => String(allergy)),
-          );
-
-    // 7. Determine current season/event
-    // This is your business logic — adjust as needed
-    const currentContext = this.getCurrentSeasonAndEvent();
-    const activeEvent = query.active_event || currentContext.activeEvent;
-    const activeSeason = query.active_season || currentContext.activeSeason;
-    const k = query.k ?? 7;
-
-    // 8. Call recommendation engine
+    // 6. Generate fresh recommendations
     const allProducts = await this.getAllProducts();
-    const result = await this.recommend(
-      clientId,
-      basketIds,
-      activeEvent,
-      activeSeason,
-      clientAllergies,
+
+    const fresh = await this.recommend(
+      normalized.clientId,
+      normalized.basketIds,
+      normalized.activeEvent,
+      normalized.activeSeason,
+      normalized.clientAllergies,
       allProducts,
-      recentPurchaseIds,
-      k,
+      normalized.recentPurchaseIds,
+      normalized.k,
     );
 
-    // 9. Cache the result
-    const cacheKey = this.buildSessionCacheKey({
-      clientId,
-      basketIds,
-      activeEvent,
-      activeSeason,
-      clientAllergies,
-      recentPurchaseIds,
-      k,
-    });
-    this.sessionCache.set(cacheKey, result);
+    // 7. Cache result
+    this.sessionCache.set(cacheKey, fresh);
 
-    return result;
+    return fresh;
   }
 
   private getCurrentSeasonAndEvent(): {

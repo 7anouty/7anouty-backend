@@ -43,10 +43,15 @@ import { SkipThrottle } from '@nestjs/throttler';
 export class RecommandationsController {
   constructor(private readonly recService: RecommandationsService) {}
 
+  // ============================================================================
+  // AI RECOMMENDATION ENDPOINTS
+  // ============================================================================
+
   @SkipThrottle()
   @Post('trigger')
   @ApiOperation({
-    summary: 'Trigger recommendations on client open/connect and basket add/remove',
+    summary:
+      'Trigger recommendations on client open/connect and basket add/remove',
   })
   @ApiBody({ type: RecommendationTriggerDto })
   @ApiResponse({
@@ -60,20 +65,60 @@ export class RecommandationsController {
     @Res() res: Response,
   ) {
     const data = await this.recService.triggerRecommendation(req.user.sub, dto);
-    return sendResponse(res, StatusCodes.OK, true, data, 'Recommendations generated');
+
+    return sendResponse(
+      res,
+      StatusCodes.OK,
+      true,
+      data,
+      'Recommendations generated',
+    );
   }
 
+  /**
+   * IMPORTANT:
+   * Changed from @Get(':client_id')
+   * to avoid route conflicts with:
+   * - /me
+   * - /:id
+   * - /:id/products
+   */
   @SkipThrottle()
-  @Get(':client_id')
+  @Get('client/:client_id')
   @ApiOperation({
-    summary: 'Get cached or fresh recommendations for the authenticated client session',
+    summary:
+      'Get cached or fresh recommendations for authenticated client session',
   })
-  @ApiQuery({ name: 'basket_ids', required: false, example: 'cmprod1,cmprod2' })
-  @ApiQuery({ name: 'active_event', required: false, example: 'ramadan' })
-  @ApiQuery({ name: 'active_season', required: false, example: 'summer' })
-  @ApiQuery({ name: 'client_allergies', required: false, example: 'gluten,lactose' })
-  @ApiQuery({ name: 'recent_purchase_ids', required: false, example: 'cmprod8,cmprod9' })
-  @ApiQuery({ name: 'k', required: false, example: 7 })
+  @ApiQuery({
+    name: 'basket_ids',
+    required: false,
+    example: 'cmprod1,cmprod2',
+  })
+  @ApiQuery({
+    name: 'active_event',
+    required: false,
+    example: 'ramadan',
+  })
+  @ApiQuery({
+    name: 'active_season',
+    required: false,
+    example: 'summer',
+  })
+  @ApiQuery({
+    name: 'client_allergies',
+    required: false,
+    example: 'gluten,lactose',
+  })
+  @ApiQuery({
+    name: 'recent_purchase_ids',
+    required: false,
+    example: 'cmprod8,cmprod9',
+  })
+  @ApiQuery({
+    name: 'k',
+    required: false,
+    example: 7,
+  })
   async getClientRecommendations(
     @Req() req: AuthenticatedRequest,
     @Param('client_id') clientId: string,
@@ -85,104 +130,46 @@ export class RecommandationsController {
       clientId,
       query,
     );
+
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
+  // ============================================================================
+  // CLIENT ROUTES
+  // ============================================================================
+
   @SkipThrottle()
   @Get('me')
-  @ApiOperation({ summary: 'Lister les recommandations du client connecté' })
+  @ApiOperation({
+    summary: 'Lister les recommandations du client connecté',
+  })
   async myRecs(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     const data = await this.recService.findMine(req.user.sub);
+
     return sendResponse(res, StatusCodes.OK, true, data);
   }
+
+  // ============================================================================
+  // GERANT ROUTES
+  // ============================================================================
 
   @SkipThrottle()
   @Get()
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
-  @ApiOperation({ summary: 'Lister toutes les recommandations (GERANT)' })
+  @ApiOperation({
+    summary: 'Lister toutes les recommandations (GERANT)',
+  })
   async findAll(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     const data = await this.recService.findAll(req.user.sub);
+
     return sendResponse(res, StatusCodes.OK, true, data);
   }
 
-  @SkipThrottle()
-  @Get(':id')
-  @UseGuards(RolesGuard)
-  @Roles(RoleUtilisateur.GERANT)
-  @ApiOperation({ summary: 'Récupérer une recommandation (GERANT)' })
-  async findOne(
-    @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Res() res: Response,
-  ) {
-    const data = await this.recService.findOne(req.user.sub, id);
-    return sendResponse(res, StatusCodes.OK, true, data);
-  }
-
-  @SkipThrottle()
-  @Post()
-  @UseGuards(RolesGuard)
-  @Roles(RoleUtilisateur.GERANT)
-  @ApiOperation({ summary: 'Créer une recommandation (GERANT)' })
-  @ApiBody({ type: CreateRecommandationDto })
-  async create(
-    @Req() req: AuthenticatedRequest,
-    @Body() dto: CreateRecommandationDto,
-    @Res() res: Response,
-  ) {
-    const data = await this.recService.create(req.user.sub, dto);
-    return sendResponse(
-      res,
-      StatusCodes.CREATED,
-      true,
-      data,
-      'Recommandation created',
-    );
-  }
-
-  @SkipThrottle()
-  @Patch(':id')
-  @UseGuards(RolesGuard)
-  @Roles(RoleUtilisateur.GERANT)
-  @ApiOperation({ summary: 'Mettre à jour une recommandation (GERANT)' })
-  @ApiBody({ type: UpdateRecommandationDto })
-  async update(
-    @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Body() dto: UpdateRecommandationDto,
-    @Res() res: Response,
-  ) {
-    const data = await this.recService.update(req.user.sub, id, dto);
-    return sendResponse(
-      res,
-      StatusCodes.OK,
-      true,
-      data,
-      'Recommandation updated',
-    );
-  }
-
-  @SkipThrottle()
-  @Delete(':id')
-  @UseGuards(RolesGuard)
-  @Roles(RoleUtilisateur.GERANT)
-  @ApiOperation({ summary: 'Supprimer une recommandation (GERANT)' })
-  async remove(
-    @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Res() res: Response,
-  ) {
-    const data = await this.recService.remove(req.user.sub, id);
-    return sendResponse(
-      res,
-      StatusCodes.OK,
-      true,
-      data,
-      'Recommandation deleted',
-    );
-  }
-
+  /**
+   * IMPORTANT:
+   * More specific route FIRST
+   */
   @SkipThrottle()
   @Get(':id/products')
   @UseGuards(RolesGuard)
@@ -196,14 +183,110 @@ export class RecommandationsController {
     @Res() res: Response,
   ) {
     const data = await this.recService.listProducts(req.user.sub, id);
+
     return sendResponse(res, StatusCodes.OK, true, data);
   }
+
+  @SkipThrottle()
+  @Get(':id')
+  @UseGuards(RolesGuard)
+  @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({
+    summary: 'Récupérer une recommandation (GERANT)',
+  })
+  async findOne(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.recService.findOne(req.user.sub, id);
+
+    return sendResponse(res, StatusCodes.OK, true, data);
+  }
+
+  @SkipThrottle()
+  @Post()
+  @UseGuards(RolesGuard)
+  @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({
+    summary: 'Créer une recommandation (GERANT)',
+  })
+  @ApiBody({ type: CreateRecommandationDto })
+  async create(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CreateRecommandationDto,
+    @Res() res: Response,
+  ) {
+    const data = await this.recService.create(req.user.sub, dto);
+
+    return sendResponse(
+      res,
+      StatusCodes.CREATED,
+      true,
+      data,
+      'Recommandation created',
+    );
+  }
+
+  @SkipThrottle()
+  @Patch(':id')
+  @UseGuards(RolesGuard)
+  @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({
+    summary: 'Mettre à jour une recommandation (GERANT)',
+  })
+  @ApiBody({ type: UpdateRecommandationDto })
+  async update(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() dto: UpdateRecommandationDto,
+    @Res() res: Response,
+  ) {
+    const data = await this.recService.update(req.user.sub, id, dto);
+
+    return sendResponse(
+      res,
+      StatusCodes.OK,
+      true,
+      data,
+      'Recommandation updated',
+    );
+  }
+
+  @SkipThrottle()
+  @Delete(':id')
+  @UseGuards(RolesGuard)
+  @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({
+    summary: 'Supprimer une recommandation (GERANT)',
+  })
+  async remove(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.recService.remove(req.user.sub, id);
+
+    return sendResponse(
+      res,
+      StatusCodes.OK,
+      true,
+      data,
+      'Recommandation deleted',
+    );
+  }
+
+  // ============================================================================
+  // PRODUCT MANAGEMENT
+  // ============================================================================
 
   @SkipThrottle()
   @Post(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
-  @ApiOperation({ summary: 'Ajouter des produits (GERANT)' })
+  @ApiOperation({
+    summary: 'Ajouter des produits (GERANT)',
+  })
   @ApiBody({ type: RecommandationProductsDto })
   async addProducts(
     @Req() req: AuthenticatedRequest,
@@ -212,6 +295,7 @@ export class RecommandationsController {
     @Res() res: Response,
   ) {
     const data = await this.recService.addProducts(req.user.sub, id, dto);
+
     return sendResponse(res, StatusCodes.OK, true, data, 'Products added');
   }
 
@@ -219,7 +303,9 @@ export class RecommandationsController {
   @Patch(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
-  @ApiOperation({ summary: 'Remplacer les produits (GERANT)' })
+  @ApiOperation({
+    summary: 'Remplacer les produits (GERANT)',
+  })
   @ApiBody({ type: RecommandationProductsDto })
   async replaceProducts(
     @Req() req: AuthenticatedRequest,
@@ -228,6 +314,7 @@ export class RecommandationsController {
     @Res() res: Response,
   ) {
     const data = await this.recService.replaceProducts(req.user.sub, id, dto);
+
     return sendResponse(res, StatusCodes.OK, true, data, 'Products replaced');
   }
 
@@ -235,7 +322,9 @@ export class RecommandationsController {
   @Delete(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
-  @ApiOperation({ summary: 'Retirer des produits (GERANT)' })
+  @ApiOperation({
+    summary: 'Retirer des produits (GERANT)',
+  })
   @ApiBody({ type: RecommandationProductsDto })
   async removeProducts(
     @Req() req: AuthenticatedRequest,
@@ -244,6 +333,22 @@ export class RecommandationsController {
     @Res() res: Response,
   ) {
     const data = await this.recService.removeProducts(req.user.sub, id, dto);
+
     return sendResponse(res, StatusCodes.OK, true, data, 'Products removed');
+  }
+
+  @Get('trigger/panier/:idPanier')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  async triggerForPanier(
+    @Req() req,
+    @Param('idPanier') idPanier: string,
+    @Query() query: RecommendationQueryDto,
+  ) {
+    return this.recService.buildTriggeredRecommendationForPanier(
+      req.user.sub,
+      idPanier,
+      query,
+    );
   }
 }
