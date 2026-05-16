@@ -388,7 +388,89 @@ export class RecommandationsService implements OnModuleInit {
     }));
   }
 
-  private validateRecommendationInput(dto: RecommendationTriggerDto): {
+  private async getActiveBasketIdsForClient(
+    clientId: string,
+  ): Promise<string[]> {
+    const panier = await this.prisma.panier.findFirst({
+      where: { idClient: clientId, status: 'ACTIVE' },
+      include: { produitPaniers: true },
+      orderBy: { dateCreation: 'desc' },
+    });
+
+    return panier?.produitPaniers.map((item) => item.idProduit) ?? [];
+  }
+
+  private async getProfileAllergiesForClient(
+    clientId: string,
+  ): Promise<string[]> {
+    const client = await this.prisma.client.findUnique({
+      where: { idClient: clientId },
+      select: { allergies: true },
+    });
+
+    if (!client) {
+      throw new NotFoundException('Client not found');
+    }
+
+    return this.normalizeIngredients(
+      (client.allergies ?? []).map((allergy) => String(allergy)),
+    );
+  }
+
+  private async getRecentPurchaseIdsForClient(
+    clientId: string,
+  ): Promise<string[]> {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const recentRecus = await this.prisma.recu.findMany({
+      where: {
+        dateR: { gte: sevenDaysAgo },
+        recuPaniers: {
+          some: {
+            panier: {
+              idClient: clientId,
+            },
+          },
+        },
+      },
+      select: {
+        recuPaniers: {
+          select: {
+            panier: {
+              select: {
+                produitPaniers: {
+                  select: { idProduit: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return [
+      ...new Set(
+        recentRecus.flatMap((recu) =>
+          recu.recuPaniers.flatMap((recuPanier) =>
+            recuPanier.panier.produitPaniers.map((item) => item.idProduit),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  private async hydrateRecommendationContext(
+    clientId: string,
+    options: {
+      basketIds?: string[];
+      activeEvent?: string;
+      activeSeason?: string;
+      clientAllergies?: string[];
+      recentPurchaseIds?: string[];
+      k?: number;
+    },
+  ): Promise<{
     clientId: string;
     basketIds: string[];
     activeEvent?: string;
@@ -396,32 +478,49 @@ export class RecommandationsService implements OnModuleInit {
     clientAllergies: string[];
     recentPurchaseIds: string[];
     k: number;
+  }> {
+    const k = options.k ?? 7;
+    if (!Number.isInteger(k) || k <= 0) {
+      throw new BadRequestException('k must be a positive integer');
+    }
+
+    const currentContext = this.getCurrentSeasonAndEvent();
+
+    const basketIds =
+      options.basketIds !== undefined
+        ? [...new Set(options.basketIds)]
+        : await this.getActiveBasketIdsForClient(clientId);
+
+    const clientAllergies =
+      options.clientAllergies !== undefined
+        ? this.normalizeIngredients(options.clientAllergies)
+        : await this.getProfileAllergiesForClient(clientId);
+
+    const recentPurchaseIds =
+      options.recentPurchaseIds !== undefined
+        ? [...new Set(options.recentPurchaseIds)]
+        : await this.getRecentPurchaseIdsForClient(clientId);
+
+    return {
+      clientId,
+      basketIds,
+      activeEvent: options.activeEvent || currentContext.activeEvent,
+      activeSeason: options.activeSeason || currentContext.activeSeason,
+      clientAllergies,
+      recentPurchaseIds,
+      k,
+    };
+  }
+
+  private validateRecommendationInput(dto: RecommendationTriggerDto): {
+    clientId: string;
   } {
     const clientId = String(dto.client_id || '').trim();
     if (!clientId) {
       throw new BadRequestException('client_id is required');
     }
 
-    const basketIds = [...new Set(dto.basket_ids ?? [])];
-    const clientAllergies = this.normalizeIngredients(
-      dto.client_allergies ?? [],
-    );
-    const recentPurchaseIds = [...new Set(dto.recent_purchase_ids ?? [])];
-    const k = dto.k ?? 7;
-
-    if (!Number.isInteger(k) || k <= 0) {
-      throw new BadRequestException('k must be a positive integer');
-    }
-
-    return {
-      clientId,
-      basketIds,
-      activeEvent: dto.active_event || undefined,
-      activeSeason: dto.active_season || undefined,
-      clientAllergies,
-      recentPurchaseIds,
-      k,
-    };
+    return { clientId };
   }
 
   async recommend(
@@ -596,13 +695,22 @@ export class RecommandationsService implements OnModuleInit {
     dto: RecommendationTriggerDto,
   ): Promise<RecommendationResult> {
     const tokenClientId = await this.ensureClient(userId);
-    const input = this.validateRecommendationInput(dto);
+    const validated = this.validateRecommendationInput(dto);
 
-    if (input.clientId !== tokenClientId) {
+    if (validated.clientId !== tokenClientId) {
       throw new ForbiddenException(
         'client_id must match authenticated client. Plug token/session extraction here if body client_id is removed.',
       );
     }
+
+    const input = await this.hydrateRecommendationContext(validated.clientId, {
+      basketIds: dto.basket_ids,
+      activeEvent: dto.active_event,
+      activeSeason: dto.active_season,
+      clientAllergies: dto.client_allergies,
+      recentPurchaseIds: dto.recent_purchase_ids,
+      k: dto.k,
+    });
 
     const allProducts = await this.getAllProducts();
     const result = await this.recommend(
@@ -641,15 +749,14 @@ export class RecommandationsService implements OnModuleInit {
       );
     }
 
-    const normalized = {
-      clientId,
-      basketIds: [...new Set(query.basket_ids ?? [])],
-      activeEvent: query.active_event || undefined,
-      activeSeason: query.active_season || undefined,
-      clientAllergies: this.normalizeIngredients(query.client_allergies ?? []),
-      recentPurchaseIds: [...new Set(query.recent_purchase_ids ?? [])],
-      k: query.k ?? 7,
-    };
+    const normalized = await this.hydrateRecommendationContext(clientId, {
+      basketIds: query.basket_ids,
+      activeEvent: query.active_event,
+      activeSeason: query.active_season,
+      clientAllergies: query.client_allergies,
+      recentPurchaseIds: query.recent_purchase_ids,
+      k: query.k,
+    });
 
     const cacheKey = this.buildSessionCacheKey(normalized);
     const cached = this.sessionCache.get(cacheKey);

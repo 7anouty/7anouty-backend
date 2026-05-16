@@ -129,6 +129,13 @@ export class AuthService {
       user.role,
       dto.rememberMe ?? false,
     );
+    let triggeredRecommendation: Awaited<
+      ReturnType<
+        RecommandationsService['buildTriggeredRecommendationForPanier']
+      >
+    > | null = null;
+    let recommendationPanierId: string | null = null;
+
     if (user.role === RoleUtilisateur.CLIENT && user.client) {
       try {
         const panier = await this.prisma.panier.findFirst({
@@ -144,10 +151,12 @@ export class AuthService {
         });
 
         if (panier) {
-          await this.recommandationsService.buildTriggeredRecommendationForPanier(
-            user.idUtilisateur,
-            panier.idPanier,
-          );
+          recommendationPanierId = panier.idPanier;
+          triggeredRecommendation =
+            await this.recommandationsService.buildTriggeredRecommendationForPanier(
+              user.idUtilisateur,
+              panier.idPanier,
+            );
         }
       } catch (error) {
         console.error('Failed to trigger recommendations on login:', error);
@@ -157,6 +166,8 @@ export class AuthService {
     return {
       user: toUserResponse(user),
       redirectTo: this.getRedirectTarget(user.role),
+      recommendations: triggeredRecommendation,
+      recommendationPanierId,
       ...tokens,
     };
   }

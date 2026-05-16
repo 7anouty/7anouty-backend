@@ -118,6 +118,17 @@ export class AuthController {
             role: 'CLIENT',
           },
           redirectTo: 'mobile',
+          recommendationPanierId: 'cmpan123',
+          recommendations: {
+            clientId: 'cmclient123',
+            productIds: ['cmprod1', 'cmprod2'],
+            scores: [
+              { productId: 'cmprod1', score: 0.91 },
+              { productId: 'cmprod2', score: 0.84 },
+            ],
+            cached: false,
+            generatedAt: '2026-05-16T22:30:00.000Z',
+          },
           accessToken: 'eyJhbGciOi...',
           refreshToken: 'eyJhbGciOi...',
         },
