@@ -2,23 +2,250 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { RoleUtilisateur } from '@prisma/client';
 import { prisma } from '../prisma.client';
 import { CreateRecommandationDto } from './dto/create-recommandation.dto';
 import { UpdateRecommandationDto } from './dto/update-recommandation.dto';
 import { RecommandationProductsDto } from './dto/recommandation-products.dto';
+import { RecommendationTriggerDto } from './dto/recommendation-trigger.dto';
 import {
   toCreateRecommandationData,
   toRecommandationResponse,
   toUpdateRecommandationData,
 } from './mappers/recommandation.mapper';
 import { toProductResponse } from '../products/mappers/products.mapper';
+import { RecommendationQueryDto } from './dto/recommendation-query.dto';
+
+type ProductRecord = {
+  idProduit: string;
+  ingredients: string[];
+  instock: string | null;
+};
+
+type EmbeddingMap = Record<string, number[]>;
+type RecommendationScore = { productId: string; score: number };
+type RecommendationResult = {
+  clientId: string;
+  productIds: string[];
+  scores: RecommendationScore[];
+  cached: boolean;
+  generatedAt: string;
+};
 
 @Injectable()
-export class RecommandationsService {
+export class RecommandationsService implements OnModuleInit {
   private readonly prisma = prisma;
+  private readonly logger = new Logger(RecommandationsService.name);
+
+  private user_vecs: EmbeddingMap = {};
+  private product_vecs: EmbeddingMap = {};
+  private user_content_vecs: EmbeddingMap = {};
+  private event_embeddings: EmbeddingMap = {};
+  private season_embeddings: EmbeddingMap = {};
+  private product_content_vecs: EmbeddingMap = {};
+
+  private readonly sessionCache = new Map<string, RecommendationResult>();
+
+  async onModuleInit(): Promise<void> {
+    await this.loadEmbeddings();
+  }
+
+  private async loadEmbeddings(): Promise<void> {
+    const fs = await import('node:fs/promises');
+    const path = await import('node:path');
+
+    const baseDir =
+      process.env.RECOMMENDER_DATA_DIR ??
+      path.resolve(process.cwd(), 'recommender-data');
+
+    // ── helpers ──────────────────────────────────────────────────────────────
+
+    /** Read and JSON-parse a file, with a clear error if it is missing. */
+    const readJson = async (filePath: string): Promise<unknown> => {
+      try {
+        const raw = await fs.readFile(filePath, 'utf8');
+        return JSON.parse(raw) as unknown;
+      } catch (err: unknown) {
+        const detail = err instanceof Error ? err.message : String(err);
+        throw new Error(
+          `Failed to read/parse recommender file "${filePath}": ${detail}`,
+        );
+      }
+    };
+
+    /**
+     * Validate that every value in a parsed JSON object is a number[] of the
+     * expected length, and return a typed EmbeddingMap.
+     *
+     * Throws a descriptive error on the first violation so configuration
+     * problems are caught at startup, not silently at scoring time.
+     */
+    const validateEmbeddingMap = (
+      raw: unknown,
+      fileStem: string,
+      expectedDim: number,
+    ): EmbeddingMap => {
+      if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+        throw new Error(
+          `"${fileStem}" must be a JSON object of { id: number[] }, got ${typeof raw}`,
+        );
+      }
+
+      const result: EmbeddingMap = {};
+
+      for (const [key, value] of Object.entries(
+        raw as Record<string, unknown>,
+      )) {
+        if (!Array.isArray(value)) {
+          throw new Error(
+            `"${fileStem}": value for key "${key}" must be a number array`,
+          );
+        }
+        if (value.length !== expectedDim) {
+          throw new Error(
+            `"${fileStem}": key "${key}" has dimension ${value.length}, expected ${expectedDim}`,
+          );
+        }
+        // Coerce every element to a plain JS number — the JSON was written from
+        // numpy float32/float64, so values are already numbers; this guards
+        // against edge-cases (NaN/Infinity that survived JSON serialisation).
+        result[key] = (value as unknown[]).map((n, i) => {
+          const v = Number(n);
+          if (!Number.isFinite(v)) {
+            throw new Error(
+              `"${fileStem}[${key}][${i}]" is not a finite number (got ${n})`,
+            );
+          }
+          return v;
+        });
+      }
+
+      return result;
+    };
+
+    // ── file paths ────────────────────────────────────────────────────────────
+
+    const collaborativePath = path.join(
+      baseDir,
+      'collaborative_embeddings.json',
+    );
+    const productContentPath = path.join(baseDir, 'product_content_vecs.json');
+    const userContentPath = path.join(baseDir, 'user_content_vecs.json');
+    const eventPath = path.join(baseDir, 'event_embeddings.json');
+    const seasonPath = path.join(baseDir, 'season_embeddings.json');
+
+    // ── load all five files in parallel ──────────────────────────────────────
+
+    const [
+      collaborativeRaw,
+      productContentRaw,
+      userContentRaw,
+      eventRaw,
+      seasonRaw,
+    ] = await Promise.all([
+      readJson(collaborativePath),
+      readJson(productContentPath),
+      readJson(userContentPath),
+      readJson(eventPath),
+      readJson(seasonPath),
+    ]);
+
+    // ── validate collaborative embeddings ─────────────────────────────────────
+    //
+    //  Structure produced by pkl_to_json.py:
+    //  {
+    //    "user_embeddings": { clientId: number[16] },
+    //    "item_embeddings": { productId: number[16] }
+    //  }
+
+    const EMBEDDING_DIM = 16; // all five pkl files use dim=16
+
+    if (
+      typeof collaborativeRaw !== 'object' ||
+      collaborativeRaw === null ||
+      !('user_embeddings' in collaborativeRaw) ||
+      !('item_embeddings' in collaborativeRaw)
+    ) {
+      throw new Error(
+        `"${collaborativePath}" must contain "user_embeddings" and "item_embeddings" keys`,
+      );
+    }
+
+    const collab = collaborativeRaw as {
+      user_embeddings: unknown;
+      item_embeddings: unknown;
+    };
+
+    this.user_vecs = validateEmbeddingMap(
+      collab.user_embeddings,
+      'collaborative_embeddings.user_embeddings',
+      EMBEDDING_DIM,
+    );
+
+    this.product_vecs = validateEmbeddingMap(
+      collab.item_embeddings,
+      'collaborative_embeddings.item_embeddings',
+      EMBEDDING_DIM,
+    );
+
+    // ── validate the remaining four flat maps ────────────────────────────────
+
+    this.product_content_vecs = validateEmbeddingMap(
+      productContentRaw,
+      'product_content_vecs',
+      EMBEDDING_DIM,
+    );
+
+    this.user_content_vecs = validateEmbeddingMap(
+      userContentRaw,
+      'user_content_vecs',
+      EMBEDDING_DIM,
+    );
+
+    this.event_embeddings = validateEmbeddingMap(
+      eventRaw,
+      'event_embeddings',
+      EMBEDDING_DIM,
+    );
+
+    this.season_embeddings = validateEmbeddingMap(
+      seasonRaw,
+      'season_embeddings',
+      EMBEDDING_DIM,
+    );
+
+    // ── summary log ──────────────────────────────────────────────────────────
+
+    this.logger.log(
+      [
+        `Recommender embeddings loaded from "${baseDir}":`,
+        `  user_vecs            = ${Object.keys(this.user_vecs).length} entries`,
+        `  product_vecs         = ${Object.keys(this.product_vecs).length} entries`,
+        `  product_content_vecs = ${Object.keys(this.product_content_vecs).length} entries`,
+        `  user_content_vecs    = ${Object.keys(this.user_content_vecs).length} entries`,
+        `  event_embeddings     = ${Object.keys(this.event_embeddings).length} entries  [${Object.keys(this.event_embeddings).join(', ')}]`,
+        `  season_embeddings    = ${Object.keys(this.season_embeddings).length} entries  [${Object.keys(this.season_embeddings).join(', ')}]`,
+      ].join('\n'),
+    );
+  }
+
+  setEmbeddingsForTests(data: {
+    user_vecs?: EmbeddingMap;
+    product_vecs?: EmbeddingMap;
+    user_content_vecs?: EmbeddingMap;
+    event_embeddings?: EmbeddingMap;
+    season_embeddings?: EmbeddingMap;
+  }) {
+    this.user_vecs = data.user_vecs ?? this.user_vecs;
+    this.product_vecs = data.product_vecs ?? this.product_vecs;
+    this.user_content_vecs = data.user_content_vecs ?? this.user_content_vecs;
+    this.event_embeddings = data.event_embeddings ?? this.event_embeddings;
+    this.season_embeddings = data.season_embeddings ?? this.season_embeddings;
+  }
 
   private async ensureGerant(userId: string) {
     const user = await this.prisma.utilisateur.findUnique({
@@ -56,6 +283,394 @@ export class RecommandationsService {
     }
 
     return uniqueIds;
+  }
+
+  private toNumberArray(value: unknown, label: string): number[] {
+    if (!Array.isArray(value)) {
+      throw new Error(`${label} must be an array`);
+    }
+
+    return value.map((n, index) => {
+      const num = Number(n);
+      if (!Number.isFinite(num)) {
+        throw new Error(`${label}[${index}] must be a finite number`);
+      }
+      return num;
+    });
+  }
+
+  private cosineSimilarity(a?: number[] | null, b?: number[] | null): number {
+    if (!a || !b) return 0;
+    if (a.length !== b.length) return 0;
+
+    let dot = 0;
+    let normA = 0;
+    let normB = 0;
+
+    for (let i = 0; i < a.length; i += 1) {
+      const av = Number(a[i]);
+      const bv = Number(b[i]);
+      dot += av * bv;
+      normA += av * av;
+      normB += bv * bv;
+    }
+
+    if (normA === 0 || normB === 0) return 0;
+    return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+  }
+
+  private meanVectors(vectors: number[][]): number[] | null {
+    if (!vectors.length) return null;
+    const dim = vectors[0].length;
+    const out = new Array<number>(dim).fill(0);
+
+    for (const vec of vectors) {
+      if (vec.length !== dim) {
+        throw new Error('Embedding shape mismatch');
+      }
+      for (let i = 0; i < dim; i += 1) {
+        out[i] += Number(vec[i]);
+      }
+    }
+
+    for (let i = 0; i < dim; i += 1) {
+      out[i] /= vectors.length;
+    }
+
+    return out;
+  }
+
+  private normalizeIngredient(value: string): string {
+    return value.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+  }
+
+  private normalizeIngredients(values: string[] = []): string[] {
+    return values.map((v) => this.normalizeIngredient(v)).filter(Boolean);
+  }
+
+  private buildSessionCacheKey(input: {
+    clientId: string;
+    basketIds: string[];
+    activeEvent?: string;
+    activeSeason?: string;
+    clientAllergies: string[];
+    recentPurchaseIds: string[];
+    k: number;
+  }): string {
+    return JSON.stringify({
+      clientId: input.clientId,
+      basketIds: [...input.basketIds].sort(),
+      activeEvent: input.activeEvent ?? null,
+      activeSeason: input.activeSeason ?? null,
+      clientAllergies: [...input.clientAllergies].sort(),
+      recentPurchaseIds: [...input.recentPurchaseIds].sort(),
+      k: input.k,
+    });
+  }
+
+  private async getAllProducts(): Promise<ProductRecord[]> {
+    const products = await this.prisma.produit.findMany({
+      select: {
+        idProduit: true,
+        instock: true,
+        ingredients: true,
+      },
+    });
+
+    return products.map((product) => ({
+      idProduit: product.idProduit,
+      instock: product.instock,
+      ingredients: this.normalizeIngredients(
+        Array.isArray(product.ingredients)
+          ? (product.ingredients as string[])
+          : [],
+      ),
+    }));
+  }
+
+  private validateRecommendationInput(dto: RecommendationTriggerDto): {
+    clientId: string;
+    basketIds: string[];
+    activeEvent?: string;
+    activeSeason?: string;
+    clientAllergies: string[];
+    recentPurchaseIds: string[];
+    k: number;
+  } {
+    const clientId = String(dto.client_id || '').trim();
+    if (!clientId) {
+      throw new BadRequestException('client_id is required');
+    }
+
+    const basketIds = [...new Set(dto.basket_ids ?? [])];
+    const clientAllergies = this.normalizeIngredients(
+      dto.client_allergies ?? [],
+    );
+    const recentPurchaseIds = [...new Set(dto.recent_purchase_ids ?? [])];
+    const k = dto.k ?? 7;
+
+    if (!Number.isInteger(k) || k <= 0) {
+      throw new BadRequestException('k must be a positive integer');
+    }
+
+    return {
+      clientId,
+      basketIds,
+      activeEvent: dto.active_event || undefined,
+      activeSeason: dto.active_season || undefined,
+      clientAllergies,
+      recentPurchaseIds,
+      k,
+    };
+  }
+
+  async recommend(
+    clientId: string,
+    basketIds: string[],
+    activeEvent: string | undefined,
+    activeSeason: string | undefined,
+    clientAllergies: string[],
+    allProducts: ProductRecord[],
+    recentPurchaseIds: string[] = [],
+    k = 7,
+  ): Promise<RecommendationResult> {
+    if (!clientId.trim()) {
+      throw new BadRequestException('client_id is required');
+    }
+    if (!Number.isInteger(k) || k <= 0) {
+      throw new BadRequestException('k must be a positive integer');
+    }
+
+    const uniqueBasketIds = [...new Set(basketIds)];
+    const basketIdSet = new Set(uniqueBasketIds);
+    const recent = new Set(recentPurchaseIds);
+    const expandedAllergies = new Set(
+      this.normalizeIngredients(clientAllergies),
+    );
+
+    if (expandedAllergies.has('lactose')) {
+      expandedAllergies.add('lait');
+    }
+
+    const u_collab = this.user_vecs[clientId]
+      ? this.toNumberArray(this.user_vecs[clientId], `user_vecs[${clientId}]`)
+      : null;
+
+    const u_content = this.user_content_vecs[clientId]
+      ? this.toNumberArray(
+          this.user_content_vecs[clientId],
+          `user_content_vecs[${clientId}]`,
+        )
+      : null;
+
+    const basketVecsList = uniqueBasketIds
+      .map((pid) => this.product_vecs[pid])
+      .filter(Boolean)
+      .map((vec, index) => this.toNumberArray(vec, `basket_vec_${index}`));
+
+    const v_basket = this.meanVectors(basketVecsList);
+
+    const contextVecsList: number[][] = [];
+    if (activeEvent && this.event_embeddings[activeEvent]) {
+      contextVecsList.push(
+        this.toNumberArray(
+          this.event_embeddings[activeEvent],
+          `event_embeddings[${activeEvent}]`,
+        ),
+      );
+    }
+    if (activeSeason && this.season_embeddings[activeSeason]) {
+      contextVecsList.push(
+        this.toNumberArray(
+          this.season_embeddings[activeSeason],
+          `season_embeddings[${activeSeason}]`,
+        ),
+      );
+    }
+
+    const v_context = this.meanVectors(contextVecsList);
+
+    const baseWeights = {
+      collab: [0.4, u_collab !== null] as const,
+      content: [0.2, u_content !== null] as const,
+      basket: [0.3, v_basket !== null] as const,
+      context: [0.1, v_context !== null] as const,
+    };
+
+    const available = Object.fromEntries(
+      Object.entries(baseWeights)
+        .filter(([, [, ok]]) => ok)
+        .map(([key, [weight]]) => [key, weight]),
+    ) as Record<string, number>;
+
+    const totalWeight = Object.values(available).reduce(
+      (sum, weight) => sum + weight,
+      0,
+    );
+
+    if (totalWeight <= 0) {
+      return {
+        clientId,
+        productIds: [],
+        scores: [],
+        cached: false,
+        generatedAt: new Date().toISOString(),
+      };
+    }
+
+    const normWeights = Object.fromEntries(
+      Object.entries(available).map(([key, weight]) => [
+        key,
+        weight / totalWeight,
+      ]),
+    ) as Record<string, number>;
+
+    const scores: RecommendationScore[] = [];
+
+    for (const product of allProducts) {
+      const pid = product.idProduit;
+
+      if (product.instock === 'RUPTURE') continue;
+      if (basketIdSet.has(pid)) continue;
+      if (recent.has(pid)) continue;
+
+      const productIngredients = this.normalizeIngredients(
+        product.ingredients ?? [],
+      );
+      if (
+        productIngredients.some((ingredient) =>
+          expandedAllergies.has(ingredient),
+        )
+      ) {
+        continue;
+      }
+
+      const p_collab = this.product_vecs[pid]
+        ? this.toNumberArray(this.product_vecs[pid], `product_vecs[${pid}]`)
+        : null;
+
+      const p_content = this.product_content_vecs[pid]
+        ? this.toNumberArray(
+            this.product_content_vecs[pid],
+            `product_content_vecs[${pid}]`,
+          )
+        : null;
+
+      let score = 0;
+
+      if (normWeights.collab && p_collab) {
+        score += normWeights.collab * this.cosineSimilarity(u_collab, p_collab);
+      }
+      if (normWeights.content && p_content) {
+        score +=
+          normWeights.content * this.cosineSimilarity(u_content, p_content);
+      }
+      if (normWeights.basket && p_collab) {
+        score += normWeights.basket * this.cosineSimilarity(v_basket, p_collab);
+      }
+      if (normWeights.context && p_collab) {
+        score +=
+          normWeights.context * this.cosineSimilarity(v_context, p_collab);
+      }
+
+      scores.push({
+        productId: pid,
+        score: Number.isFinite(score) ? Number(score.toFixed(6)) : 0,
+      });
+    }
+
+    scores.sort((a, b) => b.score - a.score);
+    const topScores = scores.slice(0, k);
+
+    return {
+      clientId,
+      productIds: topScores.map((item) => item.productId),
+      scores: topScores,
+      cached: false,
+      generatedAt: new Date().toISOString(),
+    };
+  }
+
+  async triggerRecommendation(
+    userId: string,
+    dto: RecommendationTriggerDto,
+  ): Promise<RecommendationResult> {
+    const tokenClientId = await this.ensureClient(userId);
+    const input = this.validateRecommendationInput(dto);
+
+    if (input.clientId !== tokenClientId) {
+      throw new ForbiddenException(
+        'client_id must match authenticated client. Plug token/session extraction here if body client_id is removed.',
+      );
+    }
+
+    const allProducts = await this.getAllProducts();
+    const result = await this.recommend(
+      input.clientId,
+      input.basketIds,
+      input.activeEvent,
+      input.activeSeason,
+      input.clientAllergies,
+      allProducts,
+      input.recentPurchaseIds,
+      input.k,
+    );
+
+    const cacheKey = this.buildSessionCacheKey(input);
+    this.sessionCache.set(cacheKey, result);
+
+    return result;
+  }
+
+  async getClientRecommendations(
+    userId: string,
+    clientId: string,
+    query: {
+      basket_ids?: string[];
+      active_event?: string;
+      active_season?: string;
+      client_allergies?: string[];
+      recent_purchase_ids?: string[];
+      k?: number;
+    },
+  ): Promise<RecommendationResult> {
+    const tokenClientId = await this.ensureClient(userId);
+    if (tokenClientId !== clientId) {
+      throw new ForbiddenException(
+        'client_id must match authenticated client. Plug token/session extraction here if route param is removed.',
+      );
+    }
+
+    const normalized = {
+      clientId,
+      basketIds: [...new Set(query.basket_ids ?? [])],
+      activeEvent: query.active_event || undefined,
+      activeSeason: query.active_season || undefined,
+      clientAllergies: this.normalizeIngredients(query.client_allergies ?? []),
+      recentPurchaseIds: [...new Set(query.recent_purchase_ids ?? [])],
+      k: query.k ?? 7,
+    };
+
+    const cacheKey = this.buildSessionCacheKey(normalized);
+    const cached = this.sessionCache.get(cacheKey);
+    if (cached) {
+      return { ...cached, cached: true };
+    }
+
+    const allProducts = await this.getAllProducts();
+    const fresh = await this.recommend(
+      normalized.clientId,
+      normalized.basketIds,
+      normalized.activeEvent,
+      normalized.activeSeason,
+      normalized.clientAllergies,
+      allProducts,
+      normalized.recentPurchaseIds,
+      normalized.k,
+    );
+
+    this.sessionCache.set(cacheKey, fresh);
+    return fresh;
   }
 
   async create(userId: string, dto: CreateRecommandationDto) {
@@ -154,7 +769,9 @@ export class RecommandationsService {
     });
     if (!rec) throw new NotFoundException('Recommandation not found');
 
-    return rec.recommandationProduits.map((rp) => toProductResponse(rp.produit));
+    return rec.recommandationProduits.map((rp) =>
+      toProductResponse(rp.produit),
+    );
   }
 
   async addProducts(
@@ -221,5 +838,40 @@ export class RecommandationsService {
     });
 
     return this.findOne(userId, idRec);
+  }
+
+  async buildTriggeredRecommendationForPanier(
+    userId: string,
+    idPanier: string,
+    query: RecommendationQueryDto,
+  ) {
+    const idClient = await this.ensureClient(userId);
+
+    const panier = await this.prisma.panier.findFirst({
+      where: {
+        idPanier,
+        idClient,
+      },
+      include: {
+        produitPaniers: true,
+        client: true,
+      },
+    });
+
+    if (!panier) {
+      throw new NotFoundException('Panier not found');
+    }
+
+    const basketIds = panier.produitPaniers.map((p) => p.idProduit);
+
+    const dto: RecommendationTriggerDto = {
+      client_id: idClient,
+      basket_ids: basketIds,
+      client_allergies: [],
+      recent_purchase_ids: [],
+      k: 7,
+    };
+
+    return this.triggerRecommendation(userId, dto);
   }
 }

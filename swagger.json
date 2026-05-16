@@ -1983,6 +1983,82 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "basket_ids",
+            "required": false,
+            "in": "query",
+            "description": "CSV list of basket product IDs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "active_event",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "ramadan",
+              "type": "string",
+              "enum": [
+                "normal",
+                "vendredi",
+                "ramadan",
+                "aid"
+              ]
+            }
+          },
+          {
+            "name": "active_season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "summer",
+              "type": "string",
+              "enum": [
+                "winter",
+                "summer",
+                "spring",
+                "fall"
+              ]
+            }
+          },
+          {
+            "name": "client_allergies",
+            "required": false,
+            "in": "query",
+            "description": "Optional CSV list. If omitted, service should fetch allergies from profile when available.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "recent_purchase_ids",
+            "required": false,
+            "in": "query",
+            "description": "Optional CSV list. If omitted, service should fetch recent purchases from orders when available.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "k",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 7,
+              "example": 7,
+              "type": "number"
+            }
           }
         ],
         "requestBody": {
@@ -2030,6 +2106,82 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "basket_ids",
+            "required": false,
+            "in": "query",
+            "description": "CSV list of basket product IDs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "active_event",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "ramadan",
+              "type": "string",
+              "enum": [
+                "normal",
+                "vendredi",
+                "ramadan",
+                "aid"
+              ]
+            }
+          },
+          {
+            "name": "active_season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "summer",
+              "type": "string",
+              "enum": [
+                "winter",
+                "summer",
+                "spring",
+                "fall"
+              ]
+            }
+          },
+          {
+            "name": "client_allergies",
+            "required": false,
+            "in": "query",
+            "description": "Optional CSV list. If omitted, service should fetch allergies from profile when available.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "recent_purchase_ids",
+            "required": false,
+            "in": "query",
+            "description": "Optional CSV list. If omitted, service should fetch recent purchases from orders when available.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "k",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 7,
+              "example": 7,
+              "type": "number"
+            }
           }
         ],
         "requestBody": {
@@ -2074,6 +2226,82 @@
             "in": "path",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "basket_ids",
+            "required": false,
+            "in": "query",
+            "description": "CSV list of basket product IDs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "active_event",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "ramadan",
+              "type": "string",
+              "enum": [
+                "normal",
+                "vendredi",
+                "ramadan",
+                "aid"
+              ]
+            }
+          },
+          {
+            "name": "active_season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "summer",
+              "type": "string",
+              "enum": [
+                "winter",
+                "summer",
+                "spring",
+                "fall"
+              ]
+            }
+          },
+          {
+            "name": "client_allergies",
+            "required": false,
+            "in": "query",
+            "description": "Optional CSV list. If omitted, service should fetch allergies from profile when available.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "recent_purchase_ids",
+            "required": false,
+            "in": "query",
+            "description": "Optional CSV list. If omitted, service should fetch recent purchases from orders when available.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "k",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 7,
+              "example": 7,
+              "type": "number"
             }
           }
         ],
@@ -2337,6 +2565,1229 @@
         "summary": "Get panier validation preview",
         "tags": [
           "Paniers"
+        ]
+      }
+    },
+    "/fidelite/me": {
+      "get": {
+        "operationId": "FideliteController_getMySummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltySummaryDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My points + discount tiers",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/history": {
+      "get": {
+        "operationId": "FideliteController_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List my points transaction history",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/fidelite/apply-discount": {
+      "post": {
+        "operationId": "FideliteController_applyDiscount",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyDiscountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Apply points discount to cart",
+        "tags": [
+          "Fidelite"
+        ]
+      }
+    },
+    "/iot/auth/scan-qr": {
+      "post": {
+        "operationId": "IotController_authenticateCart",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthenticateCartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Customer authenticated",
+                    "data": {
+                      "userId": "cmusr123",
+                      "clientId": "cmclt123",
+                      "panierId": "cmpan123",
+                      "customerName": "Ahmed Benali",
+                      "allergies": [
+                        "lactose",
+                        "sucre"
+                      ],
+                      "token": "jwt_token_here"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Authenticate customer via QR code scan (IoT)",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/iot/weight/readings": {
+      "post": {
+        "operationId": "IotController_recordWeight",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordWeightDto"
+              },
+              "examples": {
+                "default": {
+                  "summary": "Weight reading",
+                  "value": {
+                    "idCaddie": "cmcaddie123",
+                    "weight": 1.245,
+                    "unit": "kg",
+                    "isStable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Weight reading received",
+                    "data": {
+                      "idWeightReading": "cmweight123",
+                      "idCaddie": "cmcaddie123",
+                      "weightKg": 1.245,
+                      "weightGrams": 1245,
+                      "isStable": true,
+                      "capturedAt": "2026-04-24T17:35:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Receive weight reading from ESP32 weight sensor",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/iot/weight/{idCaddie}": {
+      "get": {
+        "operationId": "IotController_getLatestWeight",
+        "parameters": [
+          {
+            "name": "idCaddie",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idProduit",
+            "required": false,
+            "in": "query",
+            "description": "Optional product id. If provided, backend validates FRUITS_LEGUMES.",
+            "schema": {
+              "example": "cmprod123",
+              "type": "string"
+            }
+          },
+          {
+            "name": "stableOnly",
+            "required": false,
+            "in": "query",
+            "description": "Return only stable readings by default",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Latest weight reading",
+                    "data": {
+                      "idWeightReading": "cmweight123",
+                      "idCaddie": "cmcaddie123",
+                      "weightKg": 1.245,
+                      "weightGrams": 1245,
+                      "isStable": true,
+                      "capturedAt": "2026-04-24T17:35:00.000Z",
+                      "idProduit": "cmprod123",
+                      "nomProduit": "Pommes Golden",
+                      "categorie": "FRUITS_LEGUMES",
+                      "prixP": 320,
+                      "estimatedSubtotal": 398.4
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get latest weight reading for current client caddie",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/iot/cart/add-product-cv": {
+      "post": {
+        "operationId": "IotController_addProductCv",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddProductCvDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Product added",
+                    "data": {
+                      "product": {
+                        "idProduit": "cmprod123",
+                        "nomProduit": "Lait Candia 1L",
+                        "prixP": 150,
+                        "imageP": "https://...",
+                        "barcode": "3033710074617"
+                      },
+                      "allergenAlert": {
+                        "hasAllergen": true,
+                        "allergens": [
+                          "lactose"
+                        ],
+                        "message": "⚠️ ATTENTION: Ce produit contient LACTOSE"
+                      },
+                      "cartTotal": 1500,
+                      "itemCount": 5,
+                      "cvConfidence": 0.92,
+                      "detectionMethod": "CAMERA"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Manually add product to cart via CV result (app-side)",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/iot/cart/report-cv-error": {
+      "post": {
+        "operationId": "IotController_reportCvError",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCvErrorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Error report received",
+                    "data": {
+                      "reportId": "err_abc123",
+                      "status": "QUEUED_FOR_RETRAINING",
+                      "detectedProduct": "cmprod123",
+                      "actualProduct": {
+                        "idProduit": "cmprod456",
+                        "nomProduit": "Yaourt Danone",
+                        "barcode": "3033710099999"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report CV detection error for model improvement",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/iot/cart/{idPanier}/status": {
+      "get": {
+        "operationId": "IotController_getCartStatus",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Operation successful",
+                    "data": {
+                      "idPanier": "cmpan123",
+                      "items": [
+                        {
+                          "idProduit": "cmprod123",
+                          "nomProduit": "Lait Candia 1L",
+                          "qte": 2,
+                          "prixUnitaire": 150,
+                          "subtotal": 300,
+                          "imageP": "https://..."
+                        }
+                      ],
+                      "itemCount": 5,
+                      "subtotal": 1500,
+                      "discounts": 0,
+                      "total": 1500,
+                      "expectedWeight": 1200
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current cart status for IoT display",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/iot/caddie/{idCaddie}/active-panier": {
+      "get": {
+        "operationId": "IotController_getActivePanier",
+        "parameters": [
+          {
+            "name": "idCaddie",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "data": {
+                      "panierId": "cmpan123"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active panier for this caddie"
+          }
+        },
+        "summary": "Get the active panierId for a caddie (called by ESP32 on boot)",
+        "tags": [
+          "IoT"
+        ]
+      }
+    },
+    "/devices/events/walkout": {
+      "post": {
+        "operationId": "WalkoutController_handleWalkout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkoutEventDto"
+              },
+              "examples": {
+                "default": {
+                  "summary": "Walkout event",
+                  "value": {
+                    "idCaddie": "cmcaddie123"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Walkout payment processed",
+                    "data": {
+                      "orderId": "cmorder123",
+                      "idPanier": "cmpan123",
+                      "idRecu": "cmrecu123",
+                      "total": 1250,
+                      "remainingSolde": 3750,
+                      "recuUrl": "/recus/panier/cmpan123",
+                      "recuEmailUrl": "/recus/panier/cmpan123/email"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trigger walkout payment from ESP32 gate",
+        "tags": [
+          "IoT Walkout"
+        ]
+      }
+    },
+    "/payments/checkout": {
+      "post": {
+        "operationId": "PaymentsController_createCheckout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCheckoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Checkout created",
+                    "data": {
+                      "orderId": "cm123abc",
+                      "checkoutUrl": "https://pay.chargily.dz/test/checkouts/xxx/pay",
+                      "checkoutId": "chk_xxx",
+                      "montant": 5000,
+                      "message": "Open checkoutUrl in your browser to complete payment"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create Chargily checkout and return checkoutUrl",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/wallet/topup": {
+      "post": {
+        "operationId": "PaymentsController_walletTopUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "amount": 2000
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Checkout created",
+                    "data": {
+                      "checkoutUrl": "https://pay.chargily.dz/test/checkouts/xxx/pay",
+                      "checkoutId": "chk_abc",
+                      "montant": 2000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Top up user wallet using Chargily",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments": {
+      "get": {
+        "operationId": "PaymentsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List my orders",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/{id}": {
+      "get": {
+        "operationId": "PaymentsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get one order by id",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/return/success": {
+      "get": {
+        "operationId": "PaymentsPublicController_paymentSuccess",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public success return route for Chargily",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/return/failure": {
+      "get": {
+        "operationId": "PaymentsPublicController_paymentFailure",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public failure return route for Chargily",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/payments/webhook": {
+      "post": {
+        "operationId": "PaymentsPublicController_handleWebhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public Chargily webhook endpoint",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/cv/scan/{idPanier}": {
+      "post": {
+        "description": "ESP32 sends every captured frame here. NestJS runs a stability gate (4 consecutive similar frames) then dispatches 7 frames in parallel to HuggingFace. Result is pushed to the tablet via WebSocket — not returned here.",
+        "operationId": "CvController_receiveFrame",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Raw JPEG frame"
+                  }
+                },
+                "required": [
+                  "image"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "waiting"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Receive a JPEG frame from ESP32-CAM for CV product detection",
+        "tags": [
+          "CV"
+        ]
+      }
+    },
+    "/cv/session/{idPanier}": {
+      "delete": {
+        "operationId": "CvController_clearSession",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Clear CV session state when customer finishes shopping",
+        "tags": [
+          "CV"
+        ]
+      }
+    },
+    "/recommandations/trigger": {
+      "post": {
+        "operationId": "RecommandationsController_trigger",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationTriggerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Fresh top-k recommendations for the current client session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trigger recommendations on client open/connect and basket add/remove",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations/{client_id}": {
+      "get": {
+        "operationId": "RecommandationsController_getClientRecommendations",
+        "parameters": [
+          {
+            "name": "client_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "basket_ids",
+            "required": false,
+            "in": "query",
+            "description": "CSV list of basket product IDs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "active_event",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "ramadan",
+              "type": "string",
+              "enum": [
+                "normal",
+                "vendredi",
+                "ramadan",
+                "aid"
+              ]
+            }
+          },
+          {
+            "name": "active_season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "summer",
+              "type": "string",
+              "enum": [
+                "winter",
+                "summer",
+                "spring",
+                "fall"
+              ]
+            }
+          },
+          {
+            "name": "client_allergies",
+            "required": false,
+            "in": "query",
+            "description": "Optional CSV list. If omitted, service should fetch allergies from profile when available.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "recent_purchase_ids",
+            "required": false,
+            "in": "query",
+            "description": "Optional CSV list. If omitted, service should fetch recent purchases from orders when available.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "k",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 7,
+              "example": 7,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get cached or fresh recommendations for the authenticated client session",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations/me": {
+      "get": {
+        "operationId": "RecommandationsController_myRecs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister les recommandations du client connecté",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations": {
+      "get": {
+        "operationId": "RecommandationsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister toutes les recommandations (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "post": {
+        "operationId": "RecommandationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecommandationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Créer une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations/{id}": {
+      "get": {
+        "operationId": "RecommandationsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Récupérer une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "patch": {
+        "operationId": "RecommandationsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecommandationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mettre à jour une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "delete": {
+        "operationId": "RecommandationsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Supprimer une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations/{id}/products": {
+      "get": {
+        "operationId": "RecommandationsController_listProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister les produits d’une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "post": {
+        "operationId": "RecommandationsController_addProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommandationProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ajouter des produits (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "patch": {
+        "operationId": "RecommandationsController_replaceProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommandationProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remplacer les produits (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "delete": {
+        "operationId": "RecommandationsController_removeProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommandationProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer des produits (GERANT)",
+        "tags": [
+          "Recommandations"
         ]
       }
     },
@@ -4019,563 +5470,6 @@
         ]
       }
     },
-    "/recommandations/me": {
-      "get": {
-        "operationId": "RecommandationsController_myRecs",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Recommandations du client",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Operation successful",
-                    "data": [
-                      {
-                        "idRec": "cmrec123",
-                        "idClient": "cmclient123",
-                        "scoreAffinite": 0.86,
-                        "dateGeneration": "2026-03-26T00:00:00.000Z",
-                        "estConsulte": false,
-                        "summary": "Produits conseillés selon vos achats.",
-                        "produits": [
-                          {
-                            "idProduit": "cmprod123",
-                            "nomProduit": "Sardines Fraiches 1kg",
-                            "barcodeP": "6130010000103",
-                            "prixP": 500,
-                            "imageP": "https://res.cloudinary.com/xxx/sardines.png"
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Lister les recommandations du client connecté",
-        "tags": [
-          "Recommandations"
-        ]
-      }
-    },
-    "/recommandations": {
-      "get": {
-        "operationId": "RecommandationsController_findAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Liste des recommandations",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Operation successful",
-                    "data": [
-                      {
-                        "idRec": "cmrec123",
-                        "idClient": "cmclient123",
-                        "scoreAffinite": 0.86,
-                        "dateGeneration": "2026-03-26T00:00:00.000Z",
-                        "estConsulte": false,
-                        "summary": "Produits conseillés selon vos achats.",
-                        "produits": []
-                      }
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Lister toutes les recommandations (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "post": {
-        "operationId": "RecommandationsController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateRecommandationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Recommandation créée",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Recommandation created",
-                    "data": {
-                      "idRec": "cmrec123",
-                      "idClient": "cmclient123",
-                      "scoreAffinite": 0.86,
-                      "dateGeneration": "2026-03-26T00:00:00.000Z",
-                      "estConsulte": false,
-                      "summary": "Produits conseillés selon vos achats.",
-                      "produits": []
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Créer une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      }
-    },
-    "/recommandations/{id}": {
-      "get": {
-        "operationId": "RecommandationsController_findOne",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Recommandation trouvée",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Operation successful",
-                    "data": {
-                      "idRec": "cmrec123",
-                      "idClient": "cmclient123",
-                      "scoreAffinite": 0.86,
-                      "dateGeneration": "2026-03-26T00:00:00.000Z",
-                      "estConsulte": false,
-                      "summary": "Produits conseillés selon vos achats.",
-                      "produits": []
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Récupérer une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "patch": {
-        "operationId": "RecommandationsController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateRecommandationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Recommandation mise à jour",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Recommandation updated",
-                    "data": {
-                      "idRec": "cmrec123",
-                      "idClient": "cmclient123",
-                      "scoreAffinite": 0.92,
-                      "dateGeneration": "2026-03-26T00:00:00.000Z",
-                      "estConsulte": true,
-                      "summary": "Recommandation mise à jour.",
-                      "produits": []
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Mettre à jour une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "delete": {
-        "operationId": "RecommandationsController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Recommandation supprimée",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Recommandation deleted",
-                    "data": null
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Supprimer une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      }
-    },
-    "/recommandations/{id}/products": {
-      "get": {
-        "operationId": "RecommandationsController_listProducts",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Produits liés",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Operation successful",
-                    "data": [
-                      "cmprod123",
-                      "cmprod456"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Lister les produits d’une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "post": {
-        "operationId": "RecommandationsController_addProducts",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecommandationProductsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Produits ajoutés",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Products added",
-                    "data": [
-                      "cmprod123",
-                      "cmprod456"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Ajouter des produits (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "patch": {
-        "operationId": "RecommandationsController_replaceProducts",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecommandationProductsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Produits remplacés",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Products replaced",
-                    "data": [
-                      "cmprod123"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Remplacer les produits (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "delete": {
-        "operationId": "RecommandationsController_removeProducts",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecommandationProductsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Produits retirés",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Products removed",
-                    "data": [
-                      "cmprod123"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer des produits (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      }
-    },
-    "/fidelite/me": {
-      "get": {
-        "operationId": "FideliteController_getMySummary",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoyaltySummaryDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "My points + discount tiers",
-        "tags": [
-          "Fidelite"
-        ]
-      }
-    },
-    "/fidelite/history": {
-      "get": {
-        "operationId": "FideliteController_history",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "List my points transaction history",
-        "tags": [
-          "Fidelite"
-        ]
-      }
-    },
-    "/fidelite/apply-discount": {
-      "post": {
-        "operationId": "FideliteController_applyDiscount",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApplyDiscountDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DiscountResultDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Apply points discount to cart",
-        "tags": [
-          "Fidelite"
-        ]
-      }
-    },
     "/chat": {
       "post": {
         "operationId": "ChatController_send",
@@ -4701,702 +5595,6 @@
         "summary": "Delete session",
         "tags": [
           "Chat"
-        ]
-      }
-    },
-    "/payments/checkout": {
-      "post": {
-        "operationId": "PaymentsController_createCheckout",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCheckoutDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Checkout created",
-                    "data": {
-                      "orderId": "cm123abc",
-                      "checkoutUrl": "https://pay.chargily.dz/test/checkouts/xxx/pay",
-                      "checkoutId": "chk_xxx",
-                      "montant": 5000,
-                      "message": "Open checkoutUrl in your browser to complete payment"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Create Chargily checkout and return checkoutUrl",
-        "tags": [
-          "Payments"
-        ]
-      }
-    },
-    "/payments/wallet/topup": {
-      "post": {
-        "operationId": "PaymentsController_walletTopUp",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "example": {
-                  "amount": 2000
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Checkout created",
-                    "data": {
-                      "checkoutUrl": "https://pay.chargily.dz/test/checkouts/xxx/pay",
-                      "checkoutId": "chk_abc",
-                      "montant": 2000
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Top up user wallet using Chargily",
-        "tags": [
-          "Payments"
-        ]
-      }
-    },
-    "/payments": {
-      "get": {
-        "operationId": "PaymentsController_findAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "List my orders",
-        "tags": [
-          "Payments"
-        ]
-      }
-    },
-    "/payments/{id}": {
-      "get": {
-        "operationId": "PaymentsController_findOne",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get one order by id",
-        "tags": [
-          "Payments"
-        ]
-      }
-    },
-    "/payments/return/success": {
-      "get": {
-        "operationId": "PaymentsPublicController_paymentSuccess",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Public success return route for Chargily",
-        "tags": [
-          "Payments"
-        ]
-      }
-    },
-    "/payments/return/failure": {
-      "get": {
-        "operationId": "PaymentsPublicController_paymentFailure",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Public failure return route for Chargily",
-        "tags": [
-          "Payments"
-        ]
-      }
-    },
-    "/payments/webhook": {
-      "post": {
-        "operationId": "PaymentsPublicController_handleWebhook",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Public Chargily webhook endpoint",
-        "tags": [
-          "Payments"
-        ]
-      }
-    },
-    "/iot/auth/scan-qr": {
-      "post": {
-        "operationId": "IotController_authenticateCart",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AuthenticateCartDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Customer authenticated",
-                    "data": {
-                      "userId": "cmusr123",
-                      "clientId": "cmclt123",
-                      "panierId": "cmpan123",
-                      "customerName": "Ahmed Benali",
-                      "allergies": [
-                        "lactose",
-                        "sucre"
-                      ],
-                      "token": "jwt_token_here"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Authenticate customer via QR code scan (IoT)",
-        "tags": [
-          "IoT"
-        ]
-      }
-    },
-    "/iot/weight/readings": {
-      "post": {
-        "operationId": "IotController_recordWeight",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordWeightDto"
-              },
-              "examples": {
-                "default": {
-                  "summary": "Weight reading",
-                  "value": {
-                    "idCaddie": "cmcaddie123",
-                    "weight": 1.245,
-                    "unit": "kg",
-                    "isStable": true
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Weight reading received",
-                    "data": {
-                      "idWeightReading": "cmweight123",
-                      "idCaddie": "cmcaddie123",
-                      "weightKg": 1.245,
-                      "weightGrams": 1245,
-                      "isStable": true,
-                      "capturedAt": "2026-04-24T17:35:00.000Z"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Receive weight reading from ESP32 weight sensor",
-        "tags": [
-          "IoT"
-        ]
-      }
-    },
-    "/iot/weight/{idCaddie}": {
-      "get": {
-        "operationId": "IotController_getLatestWeight",
-        "parameters": [
-          {
-            "name": "idCaddie",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "idProduit",
-            "required": false,
-            "in": "query",
-            "description": "Optional product id. If provided, backend validates FRUITS_LEGUMES.",
-            "schema": {
-              "example": "cmprod123",
-              "type": "string"
-            }
-          },
-          {
-            "name": "stableOnly",
-            "required": false,
-            "in": "query",
-            "description": "Return only stable readings by default",
-            "schema": {
-              "example": true,
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Latest weight reading",
-                    "data": {
-                      "idWeightReading": "cmweight123",
-                      "idCaddie": "cmcaddie123",
-                      "weightKg": 1.245,
-                      "weightGrams": 1245,
-                      "isStable": true,
-                      "capturedAt": "2026-04-24T17:35:00.000Z",
-                      "idProduit": "cmprod123",
-                      "nomProduit": "Pommes Golden",
-                      "categorie": "FRUITS_LEGUMES",
-                      "prixP": 320,
-                      "estimatedSubtotal": 398.4
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get latest weight reading for current client caddie",
-        "tags": [
-          "IoT"
-        ]
-      }
-    },
-    "/iot/cart/add-product-cv": {
-      "post": {
-        "operationId": "IotController_addProductCv",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddProductCvDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Product added",
-                    "data": {
-                      "product": {
-                        "idProduit": "cmprod123",
-                        "nomProduit": "Lait Candia 1L",
-                        "prixP": 150,
-                        "imageP": "https://...",
-                        "barcode": "3033710074617"
-                      },
-                      "allergenAlert": {
-                        "hasAllergen": true,
-                        "allergens": [
-                          "lactose"
-                        ],
-                        "message": "⚠️ ATTENTION: Ce produit contient LACTOSE"
-                      },
-                      "cartTotal": 1500,
-                      "itemCount": 5,
-                      "cvConfidence": 0.92,
-                      "detectionMethod": "CAMERA"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Manually add product to cart via CV result (app-side)",
-        "tags": [
-          "IoT"
-        ]
-      }
-    },
-    "/iot/cart/report-cv-error": {
-      "post": {
-        "operationId": "IotController_reportCvError",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReportCvErrorDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Error report received",
-                    "data": {
-                      "reportId": "err_abc123",
-                      "status": "QUEUED_FOR_RETRAINING",
-                      "detectedProduct": "cmprod123",
-                      "actualProduct": {
-                        "idProduit": "cmprod456",
-                        "nomProduit": "Yaourt Danone",
-                        "barcode": "3033710099999"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Report CV detection error for model improvement",
-        "tags": [
-          "IoT"
-        ]
-      }
-    },
-    "/iot/cart/{idPanier}/status": {
-      "get": {
-        "operationId": "IotController_getCartStatus",
-        "parameters": [
-          {
-            "name": "idPanier",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Operation successful",
-                    "data": {
-                      "idPanier": "cmpan123",
-                      "items": [
-                        {
-                          "idProduit": "cmprod123",
-                          "nomProduit": "Lait Candia 1L",
-                          "qte": 2,
-                          "prixUnitaire": 150,
-                          "subtotal": 300,
-                          "imageP": "https://..."
-                        }
-                      ],
-                      "itemCount": 5,
-                      "subtotal": 1500,
-                      "discounts": 0,
-                      "total": 1500,
-                      "expectedWeight": 1200
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get current cart status for IoT display",
-        "tags": [
-          "IoT"
-        ]
-      }
-    },
-    "/iot/caddie/{idCaddie}/active-panier": {
-      "get": {
-        "operationId": "IotController_getActivePanier",
-        "parameters": [
-          {
-            "name": "idCaddie",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "data": {
-                      "panierId": "cmpan123"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No active panier for this caddie"
-          }
-        },
-        "summary": "Get the active panierId for a caddie (called by ESP32 on boot)",
-        "tags": [
-          "IoT"
-        ]
-      }
-    },
-    "/devices/events/walkout": {
-      "post": {
-        "operationId": "WalkoutController_handleWalkout",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WalkoutEventDto"
-              },
-              "examples": {
-                "default": {
-                  "summary": "Walkout event",
-                  "value": {
-                    "idCaddie": "cmcaddie123"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "message": "Walkout payment processed",
-                    "data": {
-                      "orderId": "cmorder123",
-                      "idPanier": "cmpan123",
-                      "idRecu": "cmrecu123",
-                      "total": 1250,
-                      "remainingSolde": 3750,
-                      "recuUrl": "/recus/panier/cmpan123",
-                      "recuEmailUrl": "/recus/panier/cmpan123/email"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Trigger walkout payment from ESP32 gate",
-        "tags": [
-          "IoT Walkout"
-        ]
-      }
-    },
-    "/cv/scan/{idPanier}": {
-      "post": {
-        "description": "ESP32 sends every captured frame here. NestJS runs a stability gate (4 consecutive similar frames) then dispatches 7 frames in parallel to HuggingFace. Result is pushed to the tablet via WebSocket — not returned here.",
-        "operationId": "CvController_receiveFrame",
-        "parameters": [
-          {
-            "name": "idPanier",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "image": {
-                    "type": "string",
-                    "format": "binary",
-                    "description": "Raw JPEG frame"
-                  }
-                },
-                "required": [
-                  "image"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "status": "waiting"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Receive a JPEG frame from ESP32-CAM for CV product detection",
-        "tags": [
-          "CV"
-        ]
-      }
-    },
-    "/cv/session/{idPanier}": {
-      "delete": {
-        "operationId": "CvController_clearSession",
-        "parameters": [
-          {
-            "name": "idPanier",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Clear CV session state when customer finishes shopping",
-        "tags": [
-          "CV"
         ]
       }
     }
@@ -5915,6 +6113,465 @@
           "qteOffre"
         ]
       },
+      "LoyaltySummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalPoints": {
+            "type": "number",
+            "example": 10000
+          },
+          "currentDiscount": {
+            "type": "number",
+            "example": 5,
+            "description": "Current discount percentage available"
+          },
+          "nextTierPoints": {
+            "type": "object",
+            "example": 20000,
+            "nullable": true
+          },
+          "pointsNeeded": {
+            "type": "object",
+            "example": 10000,
+            "nullable": true
+          },
+          "discountTiers": {
+            "example": [
+              {
+                "points": 10000,
+                "discount": 5
+              },
+              {
+                "points": 20000,
+                "discount": 10
+              },
+              {
+                "points": 30000,
+                "discount": 15
+              },
+              {
+                "points": 40000,
+                "discount": 20
+              },
+              {
+                "points": 50000,
+                "discount": 25
+              },
+              {
+                "points": 60000,
+                "discount": 30
+              }
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "totalPoints",
+          "currentDiscount",
+          "nextTierPoints",
+          "pointsNeeded",
+          "discountTiers"
+        ]
+      },
+      "ApplyDiscountDto": {
+        "type": "object",
+        "properties": {
+          "pointsToUse": {
+            "type": "number",
+            "example": 10000
+          },
+          "idPanier": {
+            "type": "string",
+            "example": "cmpan123",
+            "description": "Panier ID"
+          }
+        },
+        "required": [
+          "pointsToUse",
+          "idPanier"
+        ]
+      },
+      "DiscountResultDto": {
+        "type": "object",
+        "properties": {
+          "pointsSpent": {
+            "type": "number",
+            "example": 10000,
+            "description": "Points that were spent"
+          },
+          "discountPercent": {
+            "type": "number",
+            "example": 5,
+            "description": "Discount percentage applied"
+          },
+          "remainingPoints": {
+            "type": "number",
+            "example": 0,
+            "description": "Remaining points after deduction"
+          }
+        },
+        "required": [
+          "pointsSpent",
+          "discountPercent",
+          "remainingPoints"
+        ]
+      },
+      "AuthenticateCartDto": {
+        "type": "object",
+        "properties": {
+          "qrCode": {
+            "type": "string",
+            "example": "7ANOUTY:USER:cmusr123:1681769600:signature",
+            "description": "QR code scanned from customer phone"
+          },
+          "cartDeviceId": {
+            "type": "string",
+            "example": "CART-001",
+            "description": "Physical cart device identifier"
+          }
+        },
+        "required": [
+          "qrCode",
+          "cartDeviceId"
+        ]
+      },
+      "RecordWeightDto": {
+        "type": "object",
+        "properties": {
+          "idCaddie": {
+            "type": "string",
+            "example": "cmcaddie123"
+          },
+          "weight": {
+            "type": "number",
+            "example": 1.245,
+            "description": "Measured weight value from the sensor"
+          },
+          "unit": {
+            "type": "string",
+            "example": "kg",
+            "enum": [
+              "kg",
+              "g"
+            ],
+            "description": "Unit sent by the sensor. Backend normalizes to kg."
+          },
+          "isStable": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "idCaddie",
+          "weight"
+        ]
+      },
+      "AddProductCvDto": {
+        "type": "object",
+        "properties": {
+          "idProduit": {
+            "type": "string",
+            "example": "cmprod12345",
+            "description": "Product ID detected by CV"
+          },
+          "idPanier": {
+            "type": "string",
+            "example": "cmpan123",
+            "description": "Panier ID"
+          },
+          "qte": {
+            "type": "number",
+            "example": 1,
+            "description": "Quantity to add"
+          },
+          "confidence": {
+            "type": "number",
+            "example": 0.92,
+            "description": "CV detection confidence (0-1)"
+          },
+          "detectionMethod": {
+            "type": "string",
+            "enum": [
+              "CAMERA",
+              "BARCODE"
+            ],
+            "example": "CAMERA"
+          },
+          "currentWeight": {
+            "type": "number",
+            "example": 1250.5,
+            "description": "Current cart weight in grams"
+          }
+        },
+        "required": [
+          "idProduit",
+          "idPanier",
+          "qte",
+          "confidence",
+          "detectionMethod"
+        ]
+      },
+      "ReportCvErrorDto": {
+        "type": "object",
+        "properties": {
+          "detectedProductId": {
+            "type": "string",
+            "example": "cmprod12345",
+            "description": "Product ID that CV detected (wrong)"
+          },
+          "actualBarcode": {
+            "type": "string",
+            "example": "3033710099999",
+            "description": "Actual barcode scanned by user"
+          },
+          "actualProductId": {
+            "type": "string",
+            "example": "cmprod67890",
+            "description": "Actual product ID"
+          },
+          "idPanier": {
+            "type": "string",
+            "example": "cmpan123",
+            "description": "Panier ID"
+          },
+          "confidence": {
+            "type": "number",
+            "example": 0.92,
+            "description": "CV confidence when it made the mistake"
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-05-02T10:30:00Z"
+          }
+        },
+        "required": [
+          "detectedProductId",
+          "actualBarcode",
+          "idPanier",
+          "confidence"
+        ]
+      },
+      "WalkoutEventDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateCheckoutDto": {
+        "type": "object",
+        "properties": {
+          "idPanier": {
+            "type": "string",
+            "example": "cmpan123"
+          },
+          "description": {
+            "type": "string",
+            "example": "Commande 7anouty"
+          }
+        },
+        "required": [
+          "idPanier"
+        ]
+      },
+      "RecommendationTriggerDto": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "example": "cmclient123",
+            "description": "Client ID. In production, prefer extracting this from token/session and ignore client_id from body."
+          },
+          "basket_ids": {
+            "example": [
+              "cmprod100",
+              "cmprod200"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "active_event": {
+            "type": "string",
+            "example": "ramadan",
+            "enum": [
+              "normal",
+              "vendredi",
+              "ramadan",
+              "aid"
+            ]
+          },
+          "active_season": {
+            "type": "string",
+            "example": "summer",
+            "enum": [
+              "winter",
+              "summer",
+              "spring",
+              "fall"
+            ]
+          },
+          "client_allergies": {
+            "example": [
+              "gluten",
+              "lactose"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recent_purchase_ids": {
+            "example": [
+              "cmprod010",
+              "cmprod011"
+            ],
+            "description": "Products bought by the client in the last 7 days.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "k": {
+            "type": "number",
+            "example": 7,
+            "default": 7
+          }
+        },
+        "required": [
+          "client_id"
+        ]
+      },
+      "RecommendationScoreDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "example": "cmprod123"
+          },
+          "score": {
+            "type": "number",
+            "example": 0.873421
+          }
+        },
+        "required": [
+          "productId",
+          "score"
+        ]
+      },
+      "RecommendationResultDto": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "example": "cmclient123"
+          },
+          "productIds": {
+            "example": [
+              "cmprod123",
+              "cmprod456",
+              "cmprod789"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecommendationScoreDto"
+            }
+          },
+          "cached": {
+            "type": "boolean",
+            "example": false
+          },
+          "generatedAt": {
+            "type": "string",
+            "example": "2026-05-15T17:00:00.000Z"
+          }
+        },
+        "required": [
+          "clientId",
+          "productIds",
+          "scores",
+          "cached",
+          "generatedAt"
+        ]
+      },
+      "CreateRecommandationDto": {
+        "type": "object",
+        "properties": {
+          "idClient": {
+            "type": "string",
+            "example": "cmclient123"
+          },
+          "scoreAffinite": {
+            "type": "number",
+            "example": 0.86
+          },
+          "dateGeneration": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-26T00:00:00.000Z"
+          },
+          "estConsulte": {
+            "type": "boolean",
+            "example": false
+          },
+          "summary": {
+            "type": "string",
+            "example": "Produits conseillés selon vos achats."
+          }
+        },
+        "required": [
+          "idClient",
+          "scoreAffinite"
+        ]
+      },
+      "UpdateRecommandationDto": {
+        "type": "object",
+        "properties": {
+          "scoreAffinite": {
+            "type": "number",
+            "example": 0.92
+          },
+          "dateGeneration": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-26T00:00:00.000Z"
+          },
+          "estConsulte": {
+            "type": "boolean",
+            "example": true
+          },
+          "summary": {
+            "type": "string",
+            "example": "Recommandation mise à jour."
+          }
+        }
+      },
+      "RecommandationProductsDto": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "example": [
+              "cmprod123",
+              "cmprod456"
+            ],
+            "description": "IDs des produits à lier",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "productIds"
+        ]
+      },
       "SendRecuEmailDto": {
         "type": "object",
         "properties": {
@@ -6107,183 +6764,6 @@
           }
         }
       },
-      "CreateRecommandationDto": {
-        "type": "object",
-        "properties": {
-          "idClient": {
-            "type": "string",
-            "example": "cmclient123"
-          },
-          "scoreAffinite": {
-            "type": "number",
-            "example": 0.86
-          },
-          "dateGeneration": {
-            "format": "date-time",
-            "type": "string",
-            "example": "2026-03-26T00:00:00.000Z"
-          },
-          "estConsulte": {
-            "type": "boolean",
-            "example": false
-          },
-          "summary": {
-            "type": "string",
-            "example": "Produits conseillés selon vos achats."
-          }
-        },
-        "required": [
-          "idClient",
-          "scoreAffinite"
-        ]
-      },
-      "UpdateRecommandationDto": {
-        "type": "object",
-        "properties": {
-          "scoreAffinite": {
-            "type": "number",
-            "example": 0.92
-          },
-          "dateGeneration": {
-            "format": "date-time",
-            "type": "string",
-            "example": "2026-03-26T00:00:00.000Z"
-          },
-          "estConsulte": {
-            "type": "boolean",
-            "example": true
-          },
-          "summary": {
-            "type": "string",
-            "example": "Recommandation mise à jour."
-          }
-        }
-      },
-      "RecommandationProductsDto": {
-        "type": "object",
-        "properties": {
-          "productIds": {
-            "example": [
-              "cmprod123",
-              "cmprod456"
-            ],
-            "description": "IDs des produits à lier",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "productIds"
-        ]
-      },
-      "LoyaltySummaryDto": {
-        "type": "object",
-        "properties": {
-          "totalPoints": {
-            "type": "number",
-            "example": 10000
-          },
-          "currentDiscount": {
-            "type": "number",
-            "example": 5,
-            "description": "Current discount percentage available"
-          },
-          "nextTierPoints": {
-            "type": "object",
-            "example": 20000,
-            "nullable": true
-          },
-          "pointsNeeded": {
-            "type": "object",
-            "example": 10000,
-            "nullable": true
-          },
-          "discountTiers": {
-            "example": [
-              {
-                "points": 10000,
-                "discount": 5
-              },
-              {
-                "points": 20000,
-                "discount": 10
-              },
-              {
-                "points": 30000,
-                "discount": 15
-              },
-              {
-                "points": 40000,
-                "discount": 20
-              },
-              {
-                "points": 50000,
-                "discount": 25
-              },
-              {
-                "points": 60000,
-                "discount": 30
-              }
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "totalPoints",
-          "currentDiscount",
-          "nextTierPoints",
-          "pointsNeeded",
-          "discountTiers"
-        ]
-      },
-      "ApplyDiscountDto": {
-        "type": "object",
-        "properties": {
-          "pointsToUse": {
-            "type": "number",
-            "example": 10000
-          },
-          "idPanier": {
-            "type": "string",
-            "example": "cmpan123",
-            "description": "Panier ID"
-          }
-        },
-        "required": [
-          "pointsToUse",
-          "idPanier"
-        ]
-      },
-      "DiscountResultDto": {
-        "type": "object",
-        "properties": {
-          "pointsSpent": {
-            "type": "number",
-            "example": 10000,
-            "description": "Points that were spent"
-          },
-          "discountPercent": {
-            "type": "number",
-            "example": 5,
-            "description": "Discount percentage applied"
-          },
-          "remainingPoints": {
-            "type": "number",
-            "example": 0,
-            "description": "Remaining points after deduction"
-          }
-        },
-        "required": [
-          "pointsSpent",
-          "discountPercent",
-          "remainingPoints"
-        ]
-      },
       "SendChatDto": {
         "type": "object",
         "properties": {
@@ -6299,161 +6779,6 @@
         "required": [
           "message"
         ]
-      },
-      "CreateCheckoutDto": {
-        "type": "object",
-        "properties": {
-          "idPanier": {
-            "type": "string",
-            "example": "cmpan123"
-          },
-          "description": {
-            "type": "string",
-            "example": "Commande 7anouty"
-          }
-        },
-        "required": [
-          "idPanier"
-        ]
-      },
-      "AuthenticateCartDto": {
-        "type": "object",
-        "properties": {
-          "qrCode": {
-            "type": "string",
-            "example": "7ANOUTY:USER:cmusr123:1681769600:signature",
-            "description": "QR code scanned from customer phone"
-          },
-          "cartDeviceId": {
-            "type": "string",
-            "example": "CART-001",
-            "description": "Physical cart device identifier"
-          }
-        },
-        "required": [
-          "qrCode",
-          "cartDeviceId"
-        ]
-      },
-      "RecordWeightDto": {
-        "type": "object",
-        "properties": {
-          "idCaddie": {
-            "type": "string",
-            "example": "cmcaddie123"
-          },
-          "weight": {
-            "type": "number",
-            "example": 1.245,
-            "description": "Measured weight value from the sensor"
-          },
-          "unit": {
-            "type": "string",
-            "example": "kg",
-            "enum": [
-              "kg",
-              "g"
-            ],
-            "description": "Unit sent by the sensor. Backend normalizes to kg."
-          },
-          "isStable": {
-            "type": "boolean",
-            "example": true
-          }
-        },
-        "required": [
-          "idCaddie",
-          "weight"
-        ]
-      },
-      "AddProductCvDto": {
-        "type": "object",
-        "properties": {
-          "idProduit": {
-            "type": "string",
-            "example": "cmprod12345",
-            "description": "Product ID detected by CV"
-          },
-          "idPanier": {
-            "type": "string",
-            "example": "cmpan123",
-            "description": "Panier ID"
-          },
-          "qte": {
-            "type": "number",
-            "example": 1,
-            "description": "Quantity to add"
-          },
-          "confidence": {
-            "type": "number",
-            "example": 0.92,
-            "description": "CV detection confidence (0-1)"
-          },
-          "detectionMethod": {
-            "type": "string",
-            "enum": [
-              "CAMERA",
-              "BARCODE"
-            ],
-            "example": "CAMERA"
-          },
-          "currentWeight": {
-            "type": "number",
-            "example": 1250.5,
-            "description": "Current cart weight in grams"
-          }
-        },
-        "required": [
-          "idProduit",
-          "idPanier",
-          "qte",
-          "confidence",
-          "detectionMethod"
-        ]
-      },
-      "ReportCvErrorDto": {
-        "type": "object",
-        "properties": {
-          "detectedProductId": {
-            "type": "string",
-            "example": "cmprod12345",
-            "description": "Product ID that CV detected (wrong)"
-          },
-          "actualBarcode": {
-            "type": "string",
-            "example": "3033710099999",
-            "description": "Actual barcode scanned by user"
-          },
-          "actualProductId": {
-            "type": "string",
-            "example": "cmprod67890",
-            "description": "Actual product ID"
-          },
-          "idPanier": {
-            "type": "string",
-            "example": "cmpan123",
-            "description": "Panier ID"
-          },
-          "confidence": {
-            "type": "number",
-            "example": 0.92,
-            "description": "CV confidence when it made the mistake"
-          },
-          "timestamp": {
-            "type": "string",
-            "example": "2026-05-02T10:30:00Z"
-          }
-        },
-        "required": [
-          "detectedProductId",
-          "actualBarcode",
-          "idPanier",
-          "confidence"
-        ]
-      },
-      "WalkoutEventDto": {
-        "type": "object",
-        "properties": {}
       }
     }
   }

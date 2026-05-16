@@ -10,6 +10,7 @@ import {
   UseGuards,
   Res,
   HttpStatus,
+  Query,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import {
@@ -28,6 +29,7 @@ import { sendResponse } from '../utils/response';
 import { SkipThrottle } from '@nestjs/throttler';
 import { AddOffrePanierDto } from './dto/add-offre-panier.dto';
 import { CheckoutPanierDto } from './dto/checkout-panier.dto';
+import { RecommendationQueryDto } from '../recommandations/dto/recommendation-query.dto';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -152,12 +154,14 @@ export class PaniersController {
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Body() dto: AddProduitPanierDto,
+    @Query() query: RecommendationQueryDto,
     @Res() res: Response,
   ) {
     const data = await this.paniersService.addProduitToPanier(
       req.user.sub,
       id,
       dto,
+      query
     );
     return sendResponse(res, HttpStatus.OK, true, data, 'Item added');
   }
@@ -170,6 +174,7 @@ export class PaniersController {
     @Param('id') id: string,
     @Param('idProduit') idProduit: string,
     @Body() dto: UpdateProduitPanierDto,
+    @Query() query: RecommendationQueryDto,
     @Res() res: Response,
   ) {
     const data = await this.paniersService.updateProduitInPanier(
@@ -177,6 +182,7 @@ export class PaniersController {
       id,
       idProduit,
       dto,
+      query
     );
     return sendResponse(res, HttpStatus.OK, true, data, 'Item updated');
   }
@@ -188,12 +194,14 @@ export class PaniersController {
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Param('idProduit') idProduit: string,
+    @Query() query: RecommendationQueryDto,
     @Res() res: Response,
   ) {
     const data = await this.paniersService.removeProduitFromPanier(
       req.user.sub,
       id,
       idProduit,
+      query
     );
     return sendResponse(res, HttpStatus.OK, true, data, 'Item removed');
   }

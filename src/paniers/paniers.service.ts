@@ -21,6 +21,8 @@ import { JwtService } from '@nestjs/jwt';
 import { ProduitPanierResponseDto } from './dto/produit-panier-response.dto';
 import { WalkoutGateway } from '../iot/walkout/walkout.gateway';
 import { PaymentsService } from '../payments/payments.service';
+import { RecommandationsService } from '../recommandations/recommandations.service';
+import { RecommendationQueryDto } from '../recommandations/dto/recommendation-query.dto';
 
 type PanierItemResponse =
   | { type: 'PRODUIT'; data: ProduitPanierResponseDto }
@@ -33,6 +35,7 @@ export class PaniersService {
     private readonly jwtService: JwtService,
     private readonly walkoutGateway: WalkoutGateway,
     private readonly paymentsService: PaymentsService,
+    private readonly recommandationsService: RecommandationsService,
   ) {}
   async create(userId: string, dto: CreatePanierDto) {
     const idClient = await this.ensureClient(userId);
@@ -177,6 +180,7 @@ export class PaniersService {
     userId: string,
     idPanier: string,
     dto: AddProduitPanierDto,
+    query: RecommendationQueryDto
   ) {
     const idClient = await this.ensureClient(userId);
 
@@ -219,7 +223,19 @@ export class PaniersService {
       });
     }
 
-    return this.recomputePanierTotals(idPanier);
+    const panierUpdated = await this.recomputePanierTotals(idPanier);
+
+    const recommendations =
+      await this.recommandationsService.buildTriggeredRecommendationForPanier(
+        userId,
+        idPanier,
+        query
+      );
+
+    return {
+      panier: panierUpdated,
+      recommendations,
+    };
   }
 
   async updateProduitInPanier(
@@ -227,6 +243,7 @@ export class PaniersService {
     idPanier: string,
     idProduit: string,
     dto: UpdateProduitPanierDto,
+    query: RecommendationQueryDto
   ) {
     const idClient = await this.ensureClient(userId);
 
@@ -259,13 +276,26 @@ export class PaniersService {
       },
     });
 
-    return this.recomputePanierTotals(idPanier);
+    const panierUpdated = await this.recomputePanierTotals(idPanier);
+
+    const recommendations =
+      await this.recommandationsService.buildTriggeredRecommendationForPanier(
+        userId,
+        idPanier,
+        query
+      );
+
+    return {
+      panier: panierUpdated,
+      recommendations,
+    };
   }
 
   async removeProduitFromPanier(
     userId: string,
     idPanier: string,
     idProduit: string,
+    query: RecommendationQueryDto
   ) {
     const idClient = await this.ensureClient(userId);
 
@@ -280,7 +310,19 @@ export class PaniersService {
       where: { idProduit_idPanier: { idProduit, idPanier } },
     });
 
-    return this.recomputePanierTotals(idPanier);
+    const panierUpdated = await this.recomputePanierTotals(idPanier);
+
+    const recommendations =
+      await this.recommandationsService.buildTriggeredRecommendationForPanier(
+        userId,
+        idPanier,
+        query 
+      );
+
+    return {
+      panier: panierUpdated,
+      recommendations,
+    };
   }
 
   async removeOffreFromPanier(

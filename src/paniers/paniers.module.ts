@@ -1,16 +1,22 @@
-import { Module } from '@nestjs/common';
-import { PaniersService } from './paniers.service';
+import { Module, forwardRef } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
 import { PaniersController } from './paniers.controller';
-import { AuthModule } from '../auth/auth.module';
-import { FideliteService } from '../fidelite/fidelite.service';
-import { JwtService } from '@nestjs/jwt';
-import { WalkoutGateway } from '../iot/walkout/walkout.gateway';
-import { PaymentsService } from '../payments/payments.service';
-import { ConfigService } from '@nestjs/config';
+import { PaniersService } from './paniers.service';
+import { FideliteModule } from '../fidelite/fidelite.module';
+import { IotModule } from '../iot/iot.module';
+import { PaymentsModule } from '../payments/payments.module';
+import { RecommandationsModule } from '../recommandations/recommandations.module';
 
 @Module({
-  imports: [AuthModule],
-  providers: [PaniersService, FideliteService, JwtService, WalkoutGateway, PaymentsService, ConfigService],
-  controllers: [PaniersController]
+  imports: [
+    JwtModule,
+    FideliteModule,
+    IotModule,
+    PaymentsModule,
+    forwardRef(() => RecommandationsModule),
+  ],
+  controllers: [PaniersController],
+  providers: [PaniersService],
+  exports: [PaniersService],
 })
 export class PaniersModule {}
