@@ -180,7 +180,7 @@ export class PaniersService {
     userId: string,
     idPanier: string,
     dto: AddProduitPanierDto,
-    query: RecommendationQueryDto
+    query: RecommendationQueryDto,
   ) {
     const idClient = await this.ensureClient(userId);
 
@@ -229,7 +229,7 @@ export class PaniersService {
       await this.recommandationsService.buildTriggeredRecommendationForPanier(
         userId,
         idPanier,
-        query
+        query,
       );
 
     return {
@@ -243,7 +243,7 @@ export class PaniersService {
     idPanier: string,
     idProduit: string,
     dto: UpdateProduitPanierDto,
-    query: RecommendationQueryDto
+    query: RecommendationQueryDto,
   ) {
     const idClient = await this.ensureClient(userId);
 
@@ -282,7 +282,7 @@ export class PaniersService {
       await this.recommandationsService.buildTriggeredRecommendationForPanier(
         userId,
         idPanier,
-        query
+        query,
       );
 
     return {
@@ -295,7 +295,7 @@ export class PaniersService {
     userId: string,
     idPanier: string,
     idProduit: string,
-    query: RecommendationQueryDto
+    query: RecommendationQueryDto,
   ) {
     const idClient = await this.ensureClient(userId);
 
@@ -316,7 +316,7 @@ export class PaniersService {
       await this.recommandationsService.buildTriggeredRecommendationForPanier(
         userId,
         idPanier,
-        query 
+        query,
       );
 
     return {
@@ -569,6 +569,15 @@ export class PaniersService {
           checkedOutRole: user.role,
         },
       });
+    }
+
+    try {
+      await this.recommandationsService.buildTriggeredRecommendationForPanier(
+        userId,
+        idPanier,
+      );
+    } catch (error) {
+      console.error('Failed to trigger recommendations after checkout:', error);
     }
 
     return {

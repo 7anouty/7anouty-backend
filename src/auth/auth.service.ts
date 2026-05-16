@@ -1,8 +1,10 @@
 import {
+  Inject,
   Injectable,
   UnauthorizedException,
   ConflictException,
   BadRequestException,
+  forwardRef,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { RegisterDto } from './dto/register.dto';
@@ -13,6 +15,7 @@ import { prisma } from '../prisma.client';
 import { randomBytes } from 'crypto';
 import { MailService } from './mail.service';
 import { toUserResponse } from '../users/mappers/user.mapper';
+import { RecommandationsService } from '../recommandations/recommandations.service';
 
 type JwtPayload = {
   sub: string;
@@ -28,6 +31,8 @@ export class AuthService {
   constructor(
     private readonly jwtService: JwtService,
     private readonly mailService: MailService,
+    @Inject(forwardRef(() => RecommandationsService))
+    private readonly recommandationsService: RecommandationsService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -94,7 +99,7 @@ export class AuthService {
             favoris: {
               select: {
                 idProduit: true,
-                nomProduit: true
+                nomProduit: true,
               },
             },
             _count: {
@@ -124,6 +129,30 @@ export class AuthService {
       user.role,
       dto.rememberMe ?? false,
     );
+    if (user.role === RoleUtilisateur.CLIENT && user.client) {
+      try {
+        const panier = await this.prisma.panier.findFirst({
+          where: {
+            idClient: user.client.idClient,
+          },
+          include: {
+            produitPaniers: true,
+          },
+          orderBy: {
+            dateCreation: 'desc',
+          },
+        });
+
+        if (panier) {
+          await this.recommandationsService.buildTriggeredRecommendationForPanier(
+            user.idUtilisateur,
+            panier.idPanier,
+          );
+        }
+      } catch (error) {
+        console.error('Failed to trigger recommendations on login:', error);
+      }
+    }
 
     return {
       user: toUserResponse(user),

@@ -2,6 +2,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, RoleUtilisateur } from '@prisma/client';
@@ -14,12 +15,17 @@ import { UploadedImageFile } from '../types/uploadFile.type';
 import { Parser } from 'json2csv';
 import ExcelJS from 'exceljs';
 import { toProductResponse } from './mappers/products.mapper';
+import { RecommandationsService } from '../recommandations/recommandations.service';
 
 @Injectable()
 export class ProductsService {
   private readonly prisma = prisma;
+  private readonly logger = new Logger(ProductsService.name);
 
-  constructor(private readonly cloudinaryService: CloudinaryService) {}
+  constructor(
+    private readonly cloudinaryService: CloudinaryService,
+    private readonly recommandationsService: RecommandationsService,
+  ) {}
 
   async create(
     gerantUserId: string,
@@ -339,13 +345,52 @@ export class ProductsService {
       _count: { note: true },
     });
 
-    return this.prisma.produit.update({
+    const updatedProduct = await this.prisma.produit.update({
       where: { idProduit },
       data: {
         noteGenerale: agg._avg.note ?? 0,
         nombreAvis: agg._count.note,
       },
     });
+
+    await this.refreshRecommendationsAfterRating(idUtilisateur, idClient);
+
+    return updatedProduct;
+  }
+
+  private async refreshRecommendationsAfterRating(
+    userId: string,
+    clientId: string,
+  ): Promise<void> {
+    try {
+      const activePanier = await this.prisma.panier.findFirst({
+        where: { idClient: clientId, status: 'ACTIVE' },
+        include: { produitPaniers: true },
+        orderBy: { dateCreation: 'desc' },
+      });
+
+      if (activePanier) {
+        await this.recommandationsService.buildTriggeredRecommendationForPanier(
+          userId,
+          activePanier.idPanier,
+        );
+        return;
+      }
+
+      await this.recommandationsService.getClientRecommendations(
+        userId,
+        clientId,
+        {
+          basket_ids: [],
+          k: 7,
+        },
+      );
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Failed to refresh recommendations after rating for client ${clientId}: ${detail}`,
+      );
+    }
   }
 
   async findByBarcode(barcode: string) {

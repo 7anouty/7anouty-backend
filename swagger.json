@@ -382,6 +382,449 @@
         ]
       }
     },
+    "/recommandations/trigger": {
+      "post": {
+        "operationId": "RecommandationsController_trigger",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationTriggerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Fresh top-k recommendations for the current client session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trigger recommendations on client open/connect and basket add/remove",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations/{client_id}": {
+      "get": {
+        "operationId": "RecommandationsController_getClientRecommendations",
+        "parameters": [
+          {
+            "name": "client_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "basket_ids",
+            "required": false,
+            "in": "query",
+            "description": "CSV list of basket product IDs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "active_event",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "ramadan",
+              "type": "string",
+              "enum": [
+                "normal",
+                "vendredi",
+                "ramadan",
+                "aid"
+              ]
+            }
+          },
+          {
+            "name": "active_season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "summer",
+              "type": "string",
+              "enum": [
+                "winter",
+                "summer",
+                "spring",
+                "fall"
+              ]
+            }
+          },
+          {
+            "name": "client_allergies",
+            "required": false,
+            "in": "query",
+            "description": "Optional CSV list. If omitted, service should fetch allergies from profile when available.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "recent_purchase_ids",
+            "required": false,
+            "in": "query",
+            "description": "Optional CSV list. If omitted, service should fetch recent purchases from orders when available.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "k",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 7,
+              "example": 7,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get cached or fresh recommendations for the authenticated client session",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations/me": {
+      "get": {
+        "operationId": "RecommandationsController_myRecs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister les recommandations du client connecté",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations": {
+      "get": {
+        "operationId": "RecommandationsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister toutes les recommandations (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "post": {
+        "operationId": "RecommandationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecommandationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Créer une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations/{id}": {
+      "get": {
+        "operationId": "RecommandationsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Récupérer une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "patch": {
+        "operationId": "RecommandationsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecommandationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mettre à jour une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "delete": {
+        "operationId": "RecommandationsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Supprimer une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations/{id}/products": {
+      "get": {
+        "operationId": "RecommandationsController_listProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister les produits d’une recommandation (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "post": {
+        "operationId": "RecommandationsController_addProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommandationProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ajouter des produits (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "patch": {
+        "operationId": "RecommandationsController_replaceProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommandationProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remplacer les produits (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "delete": {
+        "operationId": "RecommandationsController_removeProducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommandationProductsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer des produits (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
     "/users/me": {
       "get": {
         "operationId": "UsersController_getMe",
@@ -3348,449 +3791,6 @@
         ]
       }
     },
-    "/recommandations/trigger": {
-      "post": {
-        "operationId": "RecommandationsController_trigger",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecommendationTriggerDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Fresh top-k recommendations for the current client session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RecommendationResultDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Trigger recommendations on client open/connect and basket add/remove",
-        "tags": [
-          "Recommandations"
-        ]
-      }
-    },
-    "/recommandations/{client_id}": {
-      "get": {
-        "operationId": "RecommandationsController_getClientRecommendations",
-        "parameters": [
-          {
-            "name": "client_id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "basket_ids",
-            "required": false,
-            "in": "query",
-            "description": "CSV list of basket product IDs.",
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          {
-            "name": "active_event",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": "ramadan",
-              "type": "string",
-              "enum": [
-                "normal",
-                "vendredi",
-                "ramadan",
-                "aid"
-              ]
-            }
-          },
-          {
-            "name": "active_season",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": "summer",
-              "type": "string",
-              "enum": [
-                "winter",
-                "summer",
-                "spring",
-                "fall"
-              ]
-            }
-          },
-          {
-            "name": "client_allergies",
-            "required": false,
-            "in": "query",
-            "description": "Optional CSV list. If omitted, service should fetch allergies from profile when available.",
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          {
-            "name": "recent_purchase_ids",
-            "required": false,
-            "in": "query",
-            "description": "Optional CSV list. If omitted, service should fetch recent purchases from orders when available.",
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          {
-            "name": "k",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": 7,
-              "example": 7,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get cached or fresh recommendations for the authenticated client session",
-        "tags": [
-          "Recommandations"
-        ]
-      }
-    },
-    "/recommandations/me": {
-      "get": {
-        "operationId": "RecommandationsController_myRecs",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Lister les recommandations du client connecté",
-        "tags": [
-          "Recommandations"
-        ]
-      }
-    },
-    "/recommandations": {
-      "get": {
-        "operationId": "RecommandationsController_findAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Lister toutes les recommandations (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "post": {
-        "operationId": "RecommandationsController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateRecommandationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Créer une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      }
-    },
-    "/recommandations/{id}": {
-      "get": {
-        "operationId": "RecommandationsController_findOne",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Récupérer une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "patch": {
-        "operationId": "RecommandationsController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateRecommandationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Mettre à jour une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "delete": {
-        "operationId": "RecommandationsController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Supprimer une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      }
-    },
-    "/recommandations/{id}/products": {
-      "get": {
-        "operationId": "RecommandationsController_listProducts",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Lister les produits d’une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "post": {
-        "operationId": "RecommandationsController_addProducts",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecommandationProductsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Ajouter des produits (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "patch": {
-        "operationId": "RecommandationsController_replaceProducts",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecommandationProductsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Remplacer les produits (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "delete": {
-        "operationId": "RecommandationsController_removeProducts",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecommandationProductsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer des produits (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      }
-    },
     "/recus": {
       "get": {
         "operationId": "RecusController_findAll",
@@ -5749,6 +5749,204 @@
           "email"
         ]
       },
+      "RecommendationTriggerDto": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "example": "cmclient123",
+            "description": "Client ID. In production, prefer extracting this from token/session and ignore client_id from body."
+          },
+          "basket_ids": {
+            "example": [
+              "cmprod100",
+              "cmprod200"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "active_event": {
+            "type": "string",
+            "example": "ramadan",
+            "enum": [
+              "normal",
+              "vendredi",
+              "ramadan",
+              "aid"
+            ]
+          },
+          "active_season": {
+            "type": "string",
+            "example": "summer",
+            "enum": [
+              "winter",
+              "summer",
+              "spring",
+              "fall"
+            ]
+          },
+          "client_allergies": {
+            "example": [
+              "gluten",
+              "lactose"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recent_purchase_ids": {
+            "example": [
+              "cmprod010",
+              "cmprod011"
+            ],
+            "description": "Products bought by the client in the last 7 days.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "k": {
+            "type": "number",
+            "example": 7,
+            "default": 7
+          }
+        },
+        "required": [
+          "client_id"
+        ]
+      },
+      "RecommendationScoreDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "example": "cmprod123"
+          },
+          "score": {
+            "type": "number",
+            "example": 0.873421
+          }
+        },
+        "required": [
+          "productId",
+          "score"
+        ]
+      },
+      "RecommendationResultDto": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "example": "cmclient123"
+          },
+          "productIds": {
+            "example": [
+              "cmprod123",
+              "cmprod456",
+              "cmprod789"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecommendationScoreDto"
+            }
+          },
+          "cached": {
+            "type": "boolean",
+            "example": false
+          },
+          "generatedAt": {
+            "type": "string",
+            "example": "2026-05-15T17:00:00.000Z"
+          }
+        },
+        "required": [
+          "clientId",
+          "productIds",
+          "scores",
+          "cached",
+          "generatedAt"
+        ]
+      },
+      "CreateRecommandationDto": {
+        "type": "object",
+        "properties": {
+          "idClient": {
+            "type": "string",
+            "example": "cmclient123"
+          },
+          "scoreAffinite": {
+            "type": "number",
+            "example": 0.86
+          },
+          "dateGeneration": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-26T00:00:00.000Z"
+          },
+          "estConsulte": {
+            "type": "boolean",
+            "example": false
+          },
+          "summary": {
+            "type": "string",
+            "example": "Produits conseillés selon vos achats."
+          }
+        },
+        "required": [
+          "idClient",
+          "scoreAffinite"
+        ]
+      },
+      "UpdateRecommandationDto": {
+        "type": "object",
+        "properties": {
+          "scoreAffinite": {
+            "type": "number",
+            "example": 0.92
+          },
+          "dateGeneration": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-26T00:00:00.000Z"
+          },
+          "estConsulte": {
+            "type": "boolean",
+            "example": true
+          },
+          "summary": {
+            "type": "string",
+            "example": "Recommandation mise à jour."
+          }
+        }
+      },
+      "RecommandationProductsDto": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "example": [
+              "cmprod123",
+              "cmprod456"
+            ],
+            "description": "IDs des produits à lier",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "productIds"
+        ]
+      },
       "UpdateProfileDto": {
         "type": "object",
         "properties": {
@@ -6372,204 +6570,6 @@
         },
         "required": [
           "idPanier"
-        ]
-      },
-      "RecommendationTriggerDto": {
-        "type": "object",
-        "properties": {
-          "client_id": {
-            "type": "string",
-            "example": "cmclient123",
-            "description": "Client ID. In production, prefer extracting this from token/session and ignore client_id from body."
-          },
-          "basket_ids": {
-            "example": [
-              "cmprod100",
-              "cmprod200"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "active_event": {
-            "type": "string",
-            "example": "ramadan",
-            "enum": [
-              "normal",
-              "vendredi",
-              "ramadan",
-              "aid"
-            ]
-          },
-          "active_season": {
-            "type": "string",
-            "example": "summer",
-            "enum": [
-              "winter",
-              "summer",
-              "spring",
-              "fall"
-            ]
-          },
-          "client_allergies": {
-            "example": [
-              "gluten",
-              "lactose"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "recent_purchase_ids": {
-            "example": [
-              "cmprod010",
-              "cmprod011"
-            ],
-            "description": "Products bought by the client in the last 7 days.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "k": {
-            "type": "number",
-            "example": 7,
-            "default": 7
-          }
-        },
-        "required": [
-          "client_id"
-        ]
-      },
-      "RecommendationScoreDto": {
-        "type": "object",
-        "properties": {
-          "productId": {
-            "type": "string",
-            "example": "cmprod123"
-          },
-          "score": {
-            "type": "number",
-            "example": 0.873421
-          }
-        },
-        "required": [
-          "productId",
-          "score"
-        ]
-      },
-      "RecommendationResultDto": {
-        "type": "object",
-        "properties": {
-          "clientId": {
-            "type": "string",
-            "example": "cmclient123"
-          },
-          "productIds": {
-            "example": [
-              "cmprod123",
-              "cmprod456",
-              "cmprod789"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "scores": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecommendationScoreDto"
-            }
-          },
-          "cached": {
-            "type": "boolean",
-            "example": false
-          },
-          "generatedAt": {
-            "type": "string",
-            "example": "2026-05-15T17:00:00.000Z"
-          }
-        },
-        "required": [
-          "clientId",
-          "productIds",
-          "scores",
-          "cached",
-          "generatedAt"
-        ]
-      },
-      "CreateRecommandationDto": {
-        "type": "object",
-        "properties": {
-          "idClient": {
-            "type": "string",
-            "example": "cmclient123"
-          },
-          "scoreAffinite": {
-            "type": "number",
-            "example": 0.86
-          },
-          "dateGeneration": {
-            "format": "date-time",
-            "type": "string",
-            "example": "2026-03-26T00:00:00.000Z"
-          },
-          "estConsulte": {
-            "type": "boolean",
-            "example": false
-          },
-          "summary": {
-            "type": "string",
-            "example": "Produits conseillés selon vos achats."
-          }
-        },
-        "required": [
-          "idClient",
-          "scoreAffinite"
-        ]
-      },
-      "UpdateRecommandationDto": {
-        "type": "object",
-        "properties": {
-          "scoreAffinite": {
-            "type": "number",
-            "example": 0.92
-          },
-          "dateGeneration": {
-            "format": "date-time",
-            "type": "string",
-            "example": "2026-03-26T00:00:00.000Z"
-          },
-          "estConsulte": {
-            "type": "boolean",
-            "example": true
-          },
-          "summary": {
-            "type": "string",
-            "example": "Recommandation mise à jour."
-          }
-        }
-      },
-      "RecommandationProductsDto": {
-        "type": "object",
-        "properties": {
-          "productIds": {
-            "example": [
-              "cmprod123",
-              "cmprod456"
-            ],
-            "description": "IDs des produits à lier",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "productIds"
         ]
       },
       "SendRecuEmailDto": {

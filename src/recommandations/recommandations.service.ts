@@ -843,35 +843,168 @@ export class RecommandationsService implements OnModuleInit {
   async buildTriggeredRecommendationForPanier(
     userId: string,
     idPanier: string,
-    query: RecommendationQueryDto,
-  ) {
-    const idClient = await this.ensureClient(userId);
+    query: Pick<
+      RecommendationQueryDto,
+      | 'active_event'
+      | 'active_season'
+      | 'client_allergies'
+      | 'recent_purchase_ids'
+      | 'k'
+    > = {},
+  ): Promise<RecommendationResult> {
+    // 1. Verify client
+    const clientId = await this.ensureClient(userId);
 
+    // 2. Get panier with products
     const panier = await this.prisma.panier.findFirst({
-      where: {
-        idPanier,
-        idClient,
-      },
-      include: {
-        produitPaniers: true,
-        client: true,
-      },
+      where: { idPanier, idClient: clientId },
+      include: { produitPaniers: true },
     });
 
     if (!panier) {
       throw new NotFoundException('Panier not found');
     }
 
-    const basketIds = panier.produitPaniers.map((p) => p.idProduit);
+    // 3. Extract basket product IDs
+    const basketIds = panier.produitPaniers.map((item) => item.idProduit);
 
-    const dto: RecommendationTriggerDto = {
-      client_id: idClient,
-      basket_ids: basketIds,
-      client_allergies: [],
-      recent_purchase_ids: [],
-      k: 7,
-    };
+    // 4. Get client profile data
+    const client = await this.prisma.client.findUnique({
+      where: { idClient: clientId },
+      select: { allergies: true },
+    });
 
-    return this.triggerRecommendation(userId, dto);
+    if (!client) {
+      throw new NotFoundException('Client not found');
+    }
+
+    // 5. Get recent purchases (last 7 days)
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const recentRecus = await this.prisma.recu.findMany({
+      where: {
+        dateR: { gte: sevenDaysAgo },
+        recuPaniers: {
+          some: {
+            panier: {
+              idClient: clientId,
+            },
+          },
+        },
+      },
+      select: {
+        recuPaniers: {
+          select: {
+            panier: {
+              select: {
+                produitPaniers: {
+                  select: { idProduit: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const recentPurchaseIds =
+      query.recent_purchase_ids !== undefined
+        ? [...new Set(query.recent_purchase_ids)]
+        : [
+            ...new Set(
+              recentRecus.flatMap((recu) =>
+                recu.recuPaniers.flatMap((recuPanier) =>
+                  recuPanier.panier.produitPaniers.map(
+                    (item) => item.idProduit,
+                  ),
+                ),
+              ),
+            ),
+          ];
+
+    // 6. Normalize allergies from profile
+    const clientAllergies =
+      query.client_allergies !== undefined
+        ? this.normalizeIngredients(query.client_allergies)
+        : this.normalizeIngredients(
+            (client.allergies ?? []).map((allergy) => String(allergy)),
+          );
+
+    // 7. Determine current season/event
+    // This is your business logic — adjust as needed
+    const currentContext = this.getCurrentSeasonAndEvent();
+    const activeEvent = query.active_event || currentContext.activeEvent;
+    const activeSeason = query.active_season || currentContext.activeSeason;
+    const k = query.k ?? 7;
+
+    // 8. Call recommendation engine
+    const allProducts = await this.getAllProducts();
+    const result = await this.recommend(
+      clientId,
+      basketIds,
+      activeEvent,
+      activeSeason,
+      clientAllergies,
+      allProducts,
+      recentPurchaseIds,
+      k,
+    );
+
+    // 9. Cache the result
+    const cacheKey = this.buildSessionCacheKey({
+      clientId,
+      basketIds,
+      activeEvent,
+      activeSeason,
+      clientAllergies,
+      recentPurchaseIds,
+      k,
+    });
+    this.sessionCache.set(cacheKey, result);
+
+    return result;
+  }
+
+  private getCurrentSeasonAndEvent(): {
+    activeEvent?: string;
+    activeSeason?: string;
+  } {
+    const now = new Date();
+    const month = now.getMonth();
+    const day = now.getDate();
+    const dayOfWeek = now.getDay();
+
+    // Determine season (adjust for your region)
+    let activeSeason: string | undefined;
+    if (month >= 2 && month <= 4) {
+      activeSeason = 'spring';
+    } else if (month >= 5 && month <= 7) {
+      activeSeason = 'summer';
+    } else if (month >= 8 && month <= 10) {
+      activeSeason = 'fall';
+    } else {
+      activeSeason = 'winter';
+    }
+
+    // Determine event
+    let activeEvent: string | undefined = 'normal';
+
+    // Friday check
+    if (dayOfWeek === 5) {
+      activeEvent = 'vendredi';
+    }
+
+    // Ramadan (approximate: March 28 - April 27 in 2025)
+    if (month === 2 || month === 3) {
+      activeEvent = 'ramadan';
+    }
+
+    // Eid (approximate: April 10 in 2025)
+    if (month === 3 && day >= 8 && day <= 12) {
+      activeEvent = 'aid';
+    }
+
+    return { activeEvent, activeSeason };
   }
 }
