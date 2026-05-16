@@ -23,7 +23,7 @@ import { RecommendationQueryDto } from './dto/recommendation-query.dto';
 type ProductRecord = {
   idProduit: string;
   ingredients: string[];
-  instock: 'EN_STOCK' | 'RUPTURE' | "STOCK_FAIBLE" | null;
+  instock: 'EN_STOCK' | 'RUPTURE' | 'STOCK_FAIBLE' | null;
 };
 
 type EmbeddingMap = Record<string, number[]>;
@@ -985,7 +985,7 @@ export class RecommandationsService implements OnModuleInit {
 
     // 3. Extract basket product IDs
     const basketIds = panier.produitPaniers.map((item) => item.idProduit);
-
+    this.clearClientCache(clientId);
     // 4. Reuse centralized hydration logic
     const normalized = await this.hydrateRecommendationContext(clientId, {
       basketIds,
@@ -1068,5 +1068,27 @@ export class RecommandationsService implements OnModuleInit {
     }
 
     return { activeEvent, activeSeason };
+  }
+
+  private clearClientCache(clientId: string): void {
+    const keysToDelete: string[] = [];
+    for (const key of this.sessionCache.keys()) {
+      try {
+        const parsed = JSON.parse(key);
+        if (parsed.clientId === clientId) {
+          keysToDelete.push(key);
+        }
+      } catch {
+        // skip
+      }
+    }
+    for (const key of keysToDelete) {
+      this.sessionCache.delete(key);
+    }
+    if (keysToDelete.length > 0) {
+      this.logger.log(
+        `✅ Cleared ${keysToDelete.length} cache entries for client ${clientId}`,
+      );
+    }
   }
 }
