@@ -4,10 +4,10 @@ import { WalkoutGateway } from '../walkout/walkout.gateway';
 import { IotService } from '../iot.service';
 import { DetectionMethod } from '../dto/add-product-cv.dto';
 import { Cron } from '@nestjs/schedule'; 
-const CONFIDENCE_THRESHOLD = 0.6;
+const CONFIDENCE_THRESHOLD = 0.45;
 const COOLDOWN_MS = 10000; // 10s lock after a scan fires
 const DEDUP_WINDOW_MS = 10000; // ignore same product within 10s
-const FRAMES_TO_SEND = 3;
+const FRAMES_TO_SEND = 2;
 const DIFF_THRESHOLD = 20;
 
 interface SessionState {
@@ -43,50 +43,32 @@ export class CvService {
 
   
   async handleFrame(
-    idPanier: string,
-    imageBuffer: Buffer,
-  ): Promise<{ status: string }> {
-    const state = this.getOrCreateSession(idPanier);
-    const now = Date.now();
+  idPanier: string,
+  imageBuffer: Buffer,
+): Promise<{ status: string }> {
+  const state = this.getOrCreateSession(idPanier);
+  const now = Date.now();
 
-    // 1. Cooldown after last successful scan
-    if (now - state.lastSentTime < COOLDOWN_MS) {
-      return { status: 'cooldown' };
-    }
-
-    // 2. Stability check
-    const isStable = state.lastFrame
-      ? this.areFramesSimilar(state.lastFrame, imageBuffer)
-      : false;
-
-    if (isStable) {
-      state.stableCount++;
-      state.frameBuffer.push(imageBuffer);
-    } else {
-      state.stableCount = 0;
-      state.frameBuffer = [];
-    }
-
-    state.lastFrame = imageBuffer;
-
-    // 3. Not enough stable frames yet
-    if (state.stableCount < FRAMES_TO_SEND) {
-      return { status: 'waiting' };
-    }
-
-    // 4. Stable — grab last 7 frames and dispatch
-    state.stableCount = 0;
-    state.lastSentTime = now;
-
-    const framesToDispatch = [state.frameBuffer[state.frameBuffer.length - 1]];
-    state.frameBuffer = [];
-
-    this.dispatchFrames(idPanier, framesToDispatch).catch((err) =>
-      this.logger.error(`dispatchFrames error for panier ${idPanier}: ${err}`),
-    );
-
-    return { status: 'processing' };
+  if (now - state.lastSentTime < COOLDOWN_MS) {
+    return { status: 'cooldown' };
   }
+
+  state.frameBuffer.push(imageBuffer);
+
+  if (state.frameBuffer.length < FRAMES_TO_SEND) {
+    return { status: 'waiting' };
+  }
+
+  const framesToDispatch = [...state.frameBuffer];
+  state.frameBuffer = [];
+  state.lastSentTime = now;
+
+  this.dispatchFrames(idPanier, framesToDispatch).catch((err) =>
+    this.logger.error(`dispatchFrames error for panier ${idPanier}: ${err}`),
+  );
+
+  return { status: 'processing' };
+}
 
   // ─── Send all frames in parallel, pick best confidence ──────────────────────
 
@@ -203,20 +185,11 @@ export class CvService {
   // ─── Stability helper ────────────────────────────────────────────────────────
 
   private areFramesSimilar(a: Buffer, b: Buffer): boolean {
-    const len = Math.min(a.length, b.length);
-    if (len === 0) return false;
+  if (a.length === 0 || b.length === 0) return false;
 
-    let totalDiff = 0;
-    const step = 10;
-    let samples = 0;
-
-    for (let i = 0; i < len; i += step) {
-      totalDiff += Math.abs(a[i] - b[i]);
-      samples++;
-    }
-
-    return totalDiff / samples < DIFF_THRESHOLD;
-  }
+  const ratio = Math.min(a.length, b.length) / Math.max(a.length, b.length);
+  return ratio > 0.92;
+}
 
   // ─── Session management ──────────────────────────────────────────────────────
 
