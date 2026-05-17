@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { AiClientService } from '../ai-client.service';
 import { WalkoutGateway } from '../walkout/walkout.gateway';
 import { IotService } from '../iot.service';
@@ -7,7 +7,7 @@ import { Cron } from '@nestjs/schedule';
 const CONFIDENCE_THRESHOLD = 0.45;
 const COOLDOWN_MS = 10000; // 10s lock after a scan fires
 const DEDUP_WINDOW_MS = 10000; // ignore same product within 10s
-const FRAMES_TO_SEND = 2;
+const FRAMES_TO_SEND = 1;
 const DIFF_THRESHOLD = 20;
 
 interface SessionState {
@@ -20,7 +20,7 @@ interface SessionState {
 }
 
 @Injectable()
-export class CvService {
+export class CvService implements OnModuleInit {
   private readonly logger = new Logger(CvService.name);
   private readonly sessions = new Map<string, SessionState>();
 
@@ -30,7 +30,7 @@ export class CvService {
     private readonly iotService: IotService,
   ) {}
 
-  @Cron('*/2 * * * *')
+  @Cron('*/1 * * * *')
   async keepAlive() {
     try {
       await this.aiClient.checkHealth();
@@ -39,6 +39,12 @@ export class CvService {
       this.logger.warn(`HuggingFace ping failed: ${err}`);
     }
   }
+
+  async onModuleInit() {
+  await this.aiClient.checkHealth();
+  this.logger.log('HuggingFace warmed on startup');
+}
+
   // ─── Called by CvController on every frame from ESP32 ───────────────────────
 
   
