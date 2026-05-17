@@ -4,6 +4,7 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import FormData from 'form-data';
 import { toCvDetectionResponse } from './mappers/cv-detection.mapper';
+import sharp from 'sharp';
 
 @Injectable()
 export class AiClientService {
@@ -20,19 +21,25 @@ export class AiClientService {
       'AI_SERVICE_URL',
       'http://localhost:8000',
     );
-    this.timeout = this.configService.get<number>('AI_SERVICE_TIMEOUT', 15000);
+    this.timeout = this.configService.get<number>('AI_SERVICE_TIMEOUT', 5000);
     this.hfToken = this.configService.get<string>('HF_TOKEN', '');
     console.log(this.hfToken);
     
   }
 
-  async detectProduct(imageBuffer: Buffer, cartId?: string) {
-    try {
-      const formData = new FormData();
-      formData.append('file', imageBuffer, {   // ← was 'image', FastAPI expects 'file'
-        filename: 'product.jpg',
-        contentType: 'image/jpeg',
-      });
+ async detectProduct(imageBuffer: Buffer, cartId?: string) {
+  try{
+  // Resize to 320x320 before sending — YOLOv8 works fine at this resolution
+  const resized = await sharp(imageBuffer)
+    .resize(320, 320, { fit: 'contain', background: { r: 0, g: 0, b: 0 } })
+    .jpeg({ quality: 80 })
+    .toBuffer();
+
+  const formData = new FormData();
+  formData.append('file', resized, { 
+    filename: 'product.jpg',
+    contentType: 'image/jpeg',
+  });
 
       if (cartId) {
         formData.append('cart_id', cartId);
