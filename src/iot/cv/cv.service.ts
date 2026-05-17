@@ -30,7 +30,7 @@ export class CvService {
     private readonly iotService: IotService,
   ) {}
 
-  @Cron('*/4 * * * *')
+  @Cron('*/2 * * * *')
   async keepAlive() {
     try {
       await this.aiClient.checkHealth();

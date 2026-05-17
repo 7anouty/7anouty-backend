@@ -9,9 +9,11 @@ import { WalkoutGateway } from './walkout/walkout.gateway';
 import { HttpModule } from '@nestjs/axios';
 import { ConfigModule } from '@nestjs/config';
 import { CvModule } from './cv/cv.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     PaymentsModule,
     ConfigModule,
     HttpModule,
