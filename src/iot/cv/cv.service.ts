@@ -202,20 +202,11 @@ export class CvService {
   // ─── Stability helper ────────────────────────────────────────────────────────
 
   private areFramesSimilar(a: Buffer, b: Buffer): boolean {
-    const len = Math.min(a.length, b.length);
-    if (len === 0) return false;
+  if (a.length === 0 || b.length === 0) return false;
 
-    let totalDiff = 0;
-    const step = 10;
-    let samples = 0;
-
-    for (let i = 0; i < len; i += step) {
-      totalDiff += Math.abs(a[i] - b[i]);
-      samples++;
-    }
-
-    return totalDiff / samples < DIFF_THRESHOLD;
-  }
+  const ratio = Math.min(a.length, b.length) / Math.max(a.length, b.length);
+  return ratio > 0.92;
+}
 
   // ─── Session management ──────────────────────────────────────────────────────
 
