@@ -337,6 +337,7 @@ export class RecommandationsController {
     return sendResponse(res, StatusCodes.OK, true, data, 'Products removed');
   }
 
+  @SkipThrottle()
   @Get('trigger/panier/:idPanier')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
