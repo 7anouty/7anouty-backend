@@ -4,14 +4,13 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import FormData from 'form-data';
 import { toCvDetectionResponse } from './mappers/cv-detection.mapper';
-import sharp from 'sharp';
-
+import { Client } from '@gradio/client';
 @Injectable()
 export class AiClientService {
   private readonly logger = new Logger(AiClientService.name);
   private readonly aiServiceUrl: string;
   private readonly timeout: number;
-  private readonly hfToken: string;          // ← add this
+  private readonly hfToken: string; // ← add this
 
   constructor(
     private configService: ConfigService,
@@ -24,62 +23,29 @@ export class AiClientService {
     this.timeout = this.configService.get<number>('AI_SERVICE_TIMEOUT', 15000);
     this.hfToken = this.configService.get<string>('HF_TOKEN', '');
     console.log(this.hfToken);
-    
   }
 
- async detectProduct(imageBuffer: Buffer, cartId?: string) {
-  try{
-  const formData = new FormData();
-  formData.append('file', imageBuffer, { 
-    filename: 'product.jpg',
-    contentType: 'image/jpeg',
-  });
+  async detectProduct(imageBuffer: Buffer, cartId?: string) {
+    try {
+      const client = await Client.connect('ImadNait/7anouty');
 
-      if (cartId) {
-        formData.append('cart_id', cartId);
-      }
+      const uint8Array = new Uint8Array(imageBuffer);
 
-      this.logger.log(
-        `Sending image to AI service: ${this.aiServiceUrl}/classify`,
-      );
+      const blob = new Blob([uint8Array], {
+        type: 'image/jpeg',
+      });
 
-      const response = await firstValueFrom(
-        this.httpService.post(
-          `${this.aiServiceUrl}/classify`,
-          formData,
-          {
-            timeout: this.timeout,
-            headers: {
-              ...formData.getHeaders(),
-              ...(this.hfToken ? { Authorization: `Bearer ${this.hfToken}` } : {}), // ← add this
-            },
-          },
-        ),
-      );
+      const result = await client.predict('/predict', {
+        image: blob,
+      });
 
-      this.logger.log(
-        `AI service response: ${JSON.stringify(response.data)}`,
-      );
+      const data = JSON.parse(result.data[0] as string);
 
-      return toCvDetectionResponse(response.data);
+      this.logger.log(`AI service response: ${JSON.stringify(data)}`);
+
+      return toCvDetectionResponse(data);
     } catch (error: any) {
       this.logger.error('AI service error:', error.message);
-
-      if (error.response?.status === 404) {
-        return {
-          success: false,
-          error: 'NO_PRODUCT_DETECTED',
-          message: 'No product detected with sufficient confidence',
-          suggestedAction: 'USE_BARCODE_SCANNER',
-        };
-      }
-
-      if (error.code === 'ECONNREFUSED') {
-        throw new BadRequestException(
-          'AI service unavailable - please use barcode scanner',
-        );
-      }
-
       throw new BadRequestException('Failed to detect product from image');
     }
   }
@@ -90,7 +56,9 @@ export class AiClientService {
         this.httpService.get(`${this.aiServiceUrl}/health`, {
           timeout: 2000,
           headers: {
-            ...(this.hfToken ? { Authorization: `Bearer ${this.hfToken}` } : {}), // ← add this
+            ...(this.hfToken
+              ? { Authorization: `Bearer ${this.hfToken}` }
+              : {}), // ← add this
           },
         }),
       );
