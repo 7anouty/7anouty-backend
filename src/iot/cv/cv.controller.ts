@@ -9,7 +9,13 @@ import {
   Body,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { CvService } from './cv.service';
 
@@ -27,17 +33,17 @@ export class CvController {
   @Post('scan/:idPanier')
   @UseInterceptors(
     FileInterceptor('image', {
-      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max per frame
+      // ← was 'file', now 'image'
+      limits: { fileSize: 5 * 1024 * 1024 },
       fileFilter: (_req, file, cb) => {
-  // Accept image/jpeg, image/jpg, and application/octet-stream
-  // ESP32 HTTPClient sends octet-stream even for JPEG parts
-  const accepted = /^image\/(jpeg|jpg)$/.test(file.mimetype) 
-    || file.mimetype === 'application/octet-stream';
-  if (!accepted) {
-    return cb(new BadRequestException('Only JPEG images are accepted'), false);
-  }
-  cb(null, true);
-},
+        if (!file.mimetype.match(/^image\/(jpeg|jpg)$/)) {
+          return cb(
+            new BadRequestException('Only JPEG images are accepted'),
+            false,
+          );
+        }
+        cb(null, true);
+      },
     }),
   )
   @ApiConsumes('multipart/form-data')
@@ -52,20 +58,38 @@ export class CvController {
     schema: {
       type: 'object',
       properties: {
-        image: { type: 'string', format: 'binary', description: 'Raw JPEG frame' },
+        image: {
+          type: 'string',
+          format: 'binary',
+          description: 'Raw JPEG frame',
+        },
       },
       required: ['image'],
     },
   })
-  
   @ApiResponse({
     status: 200,
     schema: {
       example: {
-        status: 'waiting',       // waiting | processing | cooldown
+        status: 'waiting', // waiting | processing | cooldown
       },
     },
   })
+  @UseInterceptors(
+    FileInterceptor('image', {
+      // ← was 'file', now 'image'
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (_req, file, cb) => {
+        if (!file.mimetype.match(/^image\/(jpeg|jpg)$/)) {
+          return cb(
+            new BadRequestException('Only JPEG images are accepted'),
+            false,
+          );
+        }
+        cb(null, true);
+      },
+    }),
+  )
   async receiveFrame(
     @Param('idPanier') idPanier: string,
     @UploadedFile() file: Express.Multer.File,
@@ -82,7 +106,9 @@ export class CvController {
    */
   @SkipThrottle()
   @Delete('session/:idPanier')
-  @ApiOperation({ summary: 'Clear CV session state when customer finishes shopping' })
+  @ApiOperation({
+    summary: 'Clear CV session state when customer finishes shopping',
+  })
   clearSession(@Param('idPanier') idPanier: string) {
     this.cvService.clearSession(idPanier);
     return { success: true, message: `Session cleared for panier ${idPanier}` };
