@@ -21,7 +21,7 @@ export class AiClientService {
       'AI_SERVICE_URL',
       'http://localhost:8000',
     );
-    this.timeout = this.configService.get<number>('AI_SERVICE_TIMEOUT', 5000);
+    this.timeout = this.configService.get<number>('AI_SERVICE_TIMEOUT', 15000);
     this.hfToken = this.configService.get<string>('HF_TOKEN', '');
     console.log(this.hfToken);
     
