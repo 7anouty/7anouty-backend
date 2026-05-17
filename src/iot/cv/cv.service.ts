@@ -42,50 +42,32 @@ export class CvService {
   // ─── Called by CvController on every frame from ESP32 ───────────────────────
 
   async handleFrame(
-    idPanier: string,
-    imageBuffer: Buffer,
-  ): Promise<{ status: string }> {
-    const state = this.getOrCreateSession(idPanier);
-    const now = Date.now();
+  idPanier: string,
+  imageBuffer: Buffer,
+): Promise<{ status: string }> {
+  const state = this.getOrCreateSession(idPanier);
+  const now = Date.now();
 
-    // 1. Cooldown after last successful scan
-    if (now - state.lastSentTime < COOLDOWN_MS) {
-      return { status: 'cooldown' };
-    }
-
-    // 2. Stability check
-    const isStable = state.lastFrame
-      ? this.areFramesSimilar(state.lastFrame, imageBuffer)
-      : false;
-
-    if (isStable) {
-      state.stableCount++;
-      state.frameBuffer.push(imageBuffer);
-    } else {
-      state.stableCount = 0;
-      state.frameBuffer = [];
-    }
-
-    state.lastFrame = imageBuffer;
-
-    // 3. Not enough stable frames yet
-    if (state.stableCount < FRAMES_TO_SEND) {
-      return { status: 'waiting' };
-    }
-
-    // 4. Stable — grab last 7 frames and dispatch
-    state.stableCount = 0;
-    state.lastSentTime = now;
-
-    const framesToDispatch = [state.frameBuffer[state.frameBuffer.length - 1]];
-    state.frameBuffer = [];
-
-    this.dispatchFrames(idPanier, framesToDispatch).catch((err) =>
-      this.logger.error(`dispatchFrames error for panier ${idPanier}: ${err}`),
-    );
-
-    return { status: 'processing' };
+  if (now - state.lastSentTime < COOLDOWN_MS) {
+    return { status: 'cooldown' };
   }
+
+  state.frameBuffer.push(imageBuffer);
+
+  if (state.frameBuffer.length < FRAMES_TO_SEND) {
+    return { status: 'waiting' };
+  }
+
+  const framesToDispatch = [...state.frameBuffer];
+  state.frameBuffer = [];
+  state.lastSentTime = now;
+
+  this.dispatchFrames(idPanier, framesToDispatch).catch((err) =>
+    this.logger.error(`dispatchFrames error for panier ${idPanier}: ${err}`),
+  );
+
+  return { status: 'processing' };
+}
 
   // ─── Send all frames in parallel, pick best confidence ──────────────────────
 
