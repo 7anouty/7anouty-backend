@@ -29,11 +29,15 @@ export class CvController {
     FileInterceptor('image', {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max per frame
       fileFilter: (_req, file, cb) => {
-        if (!file.mimetype.match(/^image\/(jpeg|jpg)$/)) {
-          return cb(new BadRequestException('Only JPEG images are accepted'), false);
-        }
-        cb(null, true);
-      },
+  // Accept image/jpeg, image/jpg, and application/octet-stream
+  // ESP32 HTTPClient sends octet-stream even for JPEG parts
+  const accepted = /^image\/(jpeg|jpg)$/.test(file.mimetype) 
+    || file.mimetype === 'application/octet-stream';
+  if (!accepted) {
+    return cb(new BadRequestException('Only JPEG images are accepted'), false);
+  }
+  cb(null, true);
+},
     }),
   )
   @ApiConsumes('multipart/form-data')
