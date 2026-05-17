@@ -9,6 +9,7 @@ export function toCvDetectionResponse(data: any): CvDetectionResponseDto {
     confidence: data.confidence ?? data.data?.confidence,
     error: data.error,
     message: data.message,
+    
     suggestedAction: data.suggestedAction ?? data.data?.suggestedAction,
     processingTime: data.processingTime ?? data.data?.processingTime,
   };

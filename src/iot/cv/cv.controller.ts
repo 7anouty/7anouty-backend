@@ -53,6 +53,7 @@ export class CvController {
       required: ['image'],
     },
   })
+  
   @ApiResponse({
     status: 200,
     schema: {

@@ -41,6 +41,7 @@ export class CvService {
   }
   // ─── Called by CvController on every frame from ESP32 ───────────────────────
 
+  
   async handleFrame(
     idPanier: string,
     imageBuffer: Buffer,
