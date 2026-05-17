@@ -29,14 +29,8 @@ export class AiClientService {
 
  async detectProduct(imageBuffer: Buffer, cartId?: string) {
   try{
-  // Resize to 320x320 before sending — YOLOv8 works fine at this resolution
-  const resized = await sharp(imageBuffer)
-    .resize(320, 320, { fit: 'contain', background: { r: 0, g: 0, b: 0 } })
-    .jpeg({ quality: 80 })
-    .toBuffer();
-
   const formData = new FormData();
-  formData.append('file', resized, { 
+  formData.append('file', imageBuffer, { 
     filename: 'product.jpg',
     contentType: 'image/jpeg',
   });
