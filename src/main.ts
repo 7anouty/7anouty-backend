@@ -20,7 +20,7 @@ async function bootstrap() {
     }),
   );
   app.enableCors({
-    origin: ['http://localhost:3000', 'https://7anouty-gerant.vercel.app/'],
+    origin: ['http://localhost:3000', 'https://7anouty-gerant.vercel.app'],
     credentials: true,
   });
   app.useStaticAssets(join(process.cwd(), 'public'));
