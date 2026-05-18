@@ -65,6 +65,7 @@ export class ListAchatsService {
 
     const list = await this.prisma.listAchats.create({
       data: {
+        nameList: dto.nameList || '',
         produits:
           productIds.length > 0
             ? { connect: productIds.map((idProduit) => ({ idProduit })) }
@@ -105,18 +106,29 @@ export class ListAchatsService {
     const idClient = await this.ensureClient(userId);
     await this.findListForClient(idList, idClient);
 
-    if (!dto.productIds) {
+    // Build update data
+    const updateData: any = {};
+
+    if (dto.nameList !== undefined) {
+      updateData.nameList = dto.nameList;
+    }
+
+    if (dto.productIds) {
+      const productIds = await this.ensureProductsExist(dto.productIds);
+      updateData.produits = {
+        set: productIds.map((idProduit) => ({ idProduit })),
+      };
+    }
+
+    // If nothing to update, just return current list
+    if (Object.keys(updateData).length === 0) {
       const list = await this.findListForClient(idList, idClient);
       return toListAchatsResponse(list, idClient);
     }
 
-    const productIds = await this.ensureProductsExist(dto.productIds);
-
     const updated = await this.prisma.listAchats.update({
       where: { idList },
-      data: {
-        produits: { set: productIds.map((idProduit) => ({ idProduit })) },
-      },
+      data: updateData,
       include: { produits: true },
     });
 

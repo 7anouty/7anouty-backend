@@ -37,7 +37,7 @@ export class ListAchatsController {
 
   @SkipThrottle()
   @Post()
-  @ApiOperation({ summary: 'Créer une liste d’achats' })
+  @ApiOperation({ summary: "Créer une liste d'achats" })
   @ApiBody({ type: CreateListAchatsDto })
   @ApiResponse({
     status: StatusCodes.CREATED,
@@ -49,6 +49,9 @@ export class ListAchatsController {
         data: {
           idList: 'cmlist123',
           idClient: 'cmclient123',
+          nameList: 'Weekly Groceries', 
+          createdAt: '2026-05-18T10:30:00Z', 
+          updatedAt: '2026-05-18T10:30:00Z', 
           produits: [],
         },
       },

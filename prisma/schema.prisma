@@ -307,8 +307,11 @@ model PointsTransaction {
 
 model ListAchats {
   idList           String            @id @default(cuid())
+  nameList         String            @default("")
   clientListAchats ClientListAchats?
   produits         Produit[]         @relation("ListAchatsProduits")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @default(now()) @updatedAt
 
   @@map("LISTACHATS")
 }
