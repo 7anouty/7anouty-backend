@@ -4,9 +4,10 @@ import { WalkoutGateway } from '../walkout/walkout.gateway';
 import { IotService } from '../iot.service';
 import { DetectionMethod } from '../dto/add-product-cv.dto';
 import { Cron } from '@nestjs/schedule'; 
+
 const CONFIDENCE_THRESHOLD = 0.45;
-const COOLDOWN_MS = 1500; 
-const DEDUP_WINDOW_MS = 700; // ignore same product within 10s
+const COOLDOWN_MS = 5000; 
+const DEDUP_WINDOW_MS = 5000; // ignore same product within 10s
 const FRAMES_TO_SEND = 2;
 const DIFF_THRESHOLD = 20;
 
