@@ -7,7 +7,7 @@ import { Cron } from '@nestjs/schedule';
 const CONFIDENCE_THRESHOLD = 0.45;
 const COOLDOWN_MS = 10000; 
 const DEDUP_WINDOW_MS = 10000; // ignore same product within 10s
-const FRAMES_TO_SEND = 4;
+const FRAMES_TO_SEND = 3;
 const DIFF_THRESHOLD = 20;
 
 interface SessionState {
