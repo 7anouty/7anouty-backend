@@ -4890,6 +4890,9 @@
                     "data": {
                       "idList": "cmlist123",
                       "idClient": "cmclient123",
+                      "nameList": "Weekly Groceries",
+                      "createdAt": "2026-05-18T10:30:00Z",
+                      "updatedAt": "2026-05-18T10:30:00Z",
                       "produits": []
                     }
                   }
@@ -4903,7 +4906,7 @@
             "bearer": []
           }
         ],
-        "summary": "Créer une liste d’achats",
+        "summary": "Créer une liste d'achats",
         "tags": [
           "ListAchats"
         ]
@@ -6845,6 +6848,13 @@
       "CreateListAchatsDto": {
         "type": "object",
         "properties": {
+          "nameList": {
+            "type": "string",
+            "example": "Weekly Groceries",
+            "description": "Name of the shopping list",
+            "maxLength": 100,
+            "minLength": 1
+          },
           "productIds": {
             "example": [
               "cmprod123",
@@ -6879,6 +6889,13 @@
       "UpdateListAchatsDto": {
         "type": "object",
         "properties": {
+          "nameList": {
+            "type": "string",
+            "example": "Updated List Name",
+            "description": "Name of the shopping list",
+            "maxLength": 100,
+            "minLength": 1
+          },
           "productIds": {
             "example": [
               "cmprod123",

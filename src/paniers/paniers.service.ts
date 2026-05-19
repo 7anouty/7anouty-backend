@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { RoleUtilisateur } from '@prisma/client';
+import { InteractionType, RoleUtilisateur } from '@prisma/client';
 import { prisma } from '../prisma.client';
 import { CreatePanierDto } from './dto/create-panier.dto';
 import { UpdatePanierDto } from './dto/update-panier.dto';
@@ -23,6 +23,7 @@ import { WalkoutGateway } from '../iot/walkout/walkout.gateway';
 import { PaymentsService } from '../payments/payments.service';
 import { RecommandationsService } from '../recommandations/recommandations.service';
 import { RecommendationQueryDto } from '../recommandations/dto/recommendation-query.dto';
+import { InteractionService } from '../recommandations/interaction/interaction.service';
 
 type PanierItemResponse =
   | { type: 'PRODUIT'; data: ProduitPanierResponseDto }
@@ -36,6 +37,7 @@ export class PaniersService {
     private readonly walkoutGateway: WalkoutGateway,
     private readonly paymentsService: PaymentsService,
     private readonly recommandationsService: RecommandationsService,
+    private readonly interactionService: InteractionService,
   ) {}
   async create(userId: string, dto: CreatePanierDto) {
     const idClient = await this.ensureClient(userId);
@@ -224,7 +226,12 @@ export class PaniersService {
     }
 
     const panierUpdated = await this.recomputePanierTotals(idPanier);
-
+    await this.interactionService.logInteraction(
+      idClient,
+      produit.idProduit,
+      InteractionType.CART_ADD,
+      2,
+    );
     const recommendations =
       await this.recommandationsService.buildTriggeredRecommendationForPanier(
         userId,
@@ -318,6 +325,13 @@ export class PaniersService {
         idPanier,
         query,
       );
+
+    await this.interactionService.logInteraction(
+      idClient,
+      idProduit,
+      InteractionType.CART_REMOVE,
+      -1,
+    );
 
     return {
       panier: panierUpdated,
@@ -553,6 +567,17 @@ export class PaniersService {
         clearCheckoutFields: true,
       },
     );
+    // ─────────────────────────────────────────────────────────
+    // NEW: Log PURCHASE interaction for each product
+    // ─────────────────────────────────────────────────────────
+    for (const item of produitItems) {
+      await this.interactionService.logInteraction(
+        idClient,
+        item.idProduit,
+        InteractionType.PURCHASE,
+        5,
+      );
+    }
 
     if (panier.idCaddie) {
       this.walkoutGateway.emitWalkoutSuccess(panier.idCaddie, {

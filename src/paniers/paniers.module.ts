@@ -13,7 +13,7 @@ import { RecommandationsModule } from '../recommandations/recommandations.module
     FideliteModule,
     IotModule,
     PaymentsModule,
-    forwardRef(() => RecommandationsModule),
+    RecommandationsModule,
   ],
   controllers: [PaniersController],
   providers: [PaniersService],
