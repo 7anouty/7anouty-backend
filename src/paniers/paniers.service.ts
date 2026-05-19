@@ -178,14 +178,84 @@ export class PaniersService {
     return user.client.idClient;
   }
 
+  private async ensureClientOrCaissier(userId: string): Promise<string> {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true, employe: true },
+    });
+
+    if (!user) throw new ForbiddenException('User not found');
+
+    if (user.role === RoleUtilisateur.CLIENT && user.client) {
+      return user.client.idClient;
+    }
+
+    if (
+      user.role === RoleUtilisateur.EMPLOYE &&
+      user.employe?.poste === 'CAISSIER'
+    ) {
+      return user.idUtilisateur;
+    }
+
+    throw new ForbiddenException('Only CLIENT or CAISSIER allowed');
+  }
+
+  private async validateAccessAndGetClientId(
+    userId: string,
+    clientIdParam?: string,
+  ): Promise<string> {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true, employe: true },
+    });
+
+    if (!user) throw new ForbiddenException('User not found');
+
+    // CLIENT: use own client id
+    if (user.role === RoleUtilisateur.CLIENT) {
+      if (!user.client) throw new ForbiddenException('Client profile missing');
+      return user.client.idClient;
+    }
+
+    // CAISSIER: use provided client id
+    if (
+      user.role === RoleUtilisateur.EMPLOYE &&
+      user.employe?.poste === 'CAISSIER'
+    ) {
+      if (!clientIdParam) {
+        throw new BadRequestException(
+          'CAISSIER must provide clientId as query param',
+        );
+      }
+      const client = await this.prisma.client.findUnique({
+        where: { idClient: clientIdParam },
+      });
+      if (!client) throw new NotFoundException('Client not found');
+      return clientIdParam;
+    }
+
+    throw new ForbiddenException('Only CLIENT or CAISSIER allowed');
+  }
+
   async addProduitToPanier(
     userId: string,
     idPanier: string,
     dto: AddProduitPanierDto,
     query: RecommendationQueryDto,
+    clientIdParam?: string, // ← ADD THIS
   ) {
-    const idClient = await this.ensureClient(userId);
+    // Get user info to check role
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true, employe: true },
+    });
 
+    if (!user) throw new ForbiddenException('User not found');
+
+    const idClient = await this.validateAccessAndGetClientId(
+      userId,
+      clientIdParam,
+    );
     const panier = await this.prisma.panier.findFirst({
       where: { idPanier, idClient },
     });
@@ -303,9 +373,20 @@ export class PaniersService {
     idPanier: string,
     idProduit: string,
     query: RecommendationQueryDto,
+    clientIdParam?: string, // ← ADD THIS
   ) {
-    const idClient = await this.ensureClient(userId);
+    // Get user info to check role
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true, employe: true },
+    });
 
+    if (!user) throw new ForbiddenException('User not found');
+
+    const idClient = await this.validateAccessAndGetClientId(
+      userId,
+      clientIdParam,
+    );
     const panier = await this.prisma.panier.findFirst({
       where: { idPanier, idClient },
     });

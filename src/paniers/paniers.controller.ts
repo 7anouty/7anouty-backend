@@ -30,6 +30,10 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { AddOffrePanierDto } from './dto/add-offre-panier.dto';
 import { CheckoutPanierDto } from './dto/checkout-panier.dto';
 import { RecommendationQueryDto } from '../recommandations/dto/recommendation-query.dto';
+import { Public } from '../auth/decorators/public.decorator';
+import { RoleUtilisateur } from '@prisma/client';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -149,21 +153,23 @@ export class PaniersController {
 
   @SkipThrottle()
   @Post(':id/items')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiOperation({ summary: 'Add product to panier' })
-  async addItem(
+  @Roles(RoleUtilisateur.CLIENT, RoleUtilisateur.EMPLOYE)
+  async addProduitToPanier(
     @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
+    @Param('idPanier') idPanier: string,
     @Body() dto: AddProduitPanierDto,
     @Query() query: RecommendationQueryDto,
-    @Res() res: Response,
+    @Query('clientId') clientId?: string, // ← ADD THIS
   ) {
-    const data = await this.paniersService.addProduitToPanier(
+    return this.paniersService.addProduitToPanier(
       req.user.sub,
-      id,
+      idPanier,
       dto,
-      query
+      query,
+      clientId, // ← PASS THIS
     );
-    return sendResponse(res, HttpStatus.OK, true, data, 'Item added');
   }
 
   @SkipThrottle()
@@ -182,28 +188,30 @@ export class PaniersController {
       id,
       idProduit,
       dto,
-      query
+      query,
     );
     return sendResponse(res, HttpStatus.OK, true, data, 'Item updated');
   }
 
   @SkipThrottle()
   @Delete(':id/items/:idProduit')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiOperation({ summary: 'Remove product from panier' })
-  async removeItem(
+  @Roles(RoleUtilisateur.CLIENT, RoleUtilisateur.EMPLOYE)
+  async removeProduitFromPanier(
     @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
+    @Param('idPanier') idPanier: string,
     @Param('idProduit') idProduit: string,
     @Query() query: RecommendationQueryDto,
-    @Res() res: Response,
+    @Query('clientId') clientId?: string, // ← ADD THIS
   ) {
-    const data = await this.paniersService.removeProduitFromPanier(
+    return this.paniersService.removeProduitFromPanier(
       req.user.sub,
-      id,
+      idPanier,
       idProduit,
-      query
+      query,
+      clientId, // ← PASS THIS
     );
-    return sendResponse(res, HttpStatus.OK, true, data, 'Item removed');
   }
 
   @SkipThrottle()
@@ -233,6 +241,7 @@ export class PaniersController {
   }
 
   @SkipThrottle()
+  @Public()
   @Post('claim')
   @ApiOperation({ summary: 'Cashier claims a client panier via QR token' })
   async claimPanier(@Body() body: { token: string }, @Res() res: Response) {

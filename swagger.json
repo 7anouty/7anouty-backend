@@ -2544,10 +2544,10 @@
         ]
       },
       "post": {
-        "operationId": "PaniersController_addItem",
+        "operationId": "PaniersController_addProduitToPanier",
         "parameters": [
           {
-            "name": "id",
+            "name": "idPanier",
             "required": true,
             "in": "path",
             "schema": {
@@ -2628,6 +2628,14 @@
               "default": 7,
               "example": 7,
               "type": "number"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -2780,10 +2788,10 @@
         ]
       },
       "delete": {
-        "operationId": "PaniersController_removeItem",
+        "operationId": "PaniersController_removeProduitFromPanier",
         "parameters": [
           {
-            "name": "id",
+            "name": "idPanier",
             "required": true,
             "in": "path",
             "schema": {
@@ -2872,6 +2880,14 @@
               "default": 7,
               "example": 7,
               "type": "number"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
