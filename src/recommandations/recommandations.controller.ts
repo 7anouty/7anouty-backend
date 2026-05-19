@@ -341,15 +341,56 @@ export class RecommandationsController {
   @Get('trigger/panier/:idPanier')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: 'Get diverse recommendations for panier (1 similar + 4 diverse)',
+  })
+  @ApiQuery({
+    name: 'active_event',
+    required: false,
+    example: 'ramadan',
+  })
+  @ApiQuery({
+    name: 'active_season',
+    required: false,
+    example: 'summer',
+  })
+  @ApiQuery({
+    name: 'client_allergies',
+    required: false,
+    example: 'gluten,lactose',
+  })
+  @ApiQuery({
+    name: 'recent_purchase_ids',
+    required: false,
+    example: 'cmprod1,cmprod2',
+  })
+  @ApiQuery({
+    name: 'k',
+    required: false,
+    example: 30,
+  })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Carousel (5 diverse) + detail (20) recommendations',
+  })
   async triggerForPanier(
-    @Req() req,
+    @Req() req: AuthenticatedRequest,
     @Param('idPanier') idPanier: string,
     @Query() query: RecommendationQueryDto,
+    @Res() res: Response,
   ) {
-    return this.recService.buildTriggeredRecommendationForPanier(
+    const data = await this.recService.buildTriggeredRecommendationForPanier(
       req.user.sub,
       idPanier,
       query,
+    );
+
+    return sendResponse(
+      res,
+      StatusCodes.OK,
+      true,
+      data,
+      'Diverse recommendations generated',
     );
   }
 }

@@ -953,6 +953,170 @@ export class RecommandationsService implements OnModuleInit {
     return this.findOne(userId, idRec);
   }
 
+  private async filterDiverseProducts(
+    aiProductIds: string[],
+    basketIds: string[],
+    maxTotal: number = 28,
+    carouselSize: number = 5,
+  ): Promise<{
+    carousel: string[];
+    detail: string[];
+    filteredCount: number;
+  }> {
+    const basketProducts = await this.prisma.produit.findMany({
+      where: { idProduit: { in: basketIds } },
+      select: { idProduit: true, categorie: true, nomProduit: true },
+    });
+
+    const basketByCategory = new Map<string, Set<string>>();
+    const basketCategories = new Set<string>();
+
+    for (const p of basketProducts) {
+      basketCategories.add(p.categorie);
+      if (!basketByCategory.has(p.categorie)) {
+        basketByCategory.set(p.categorie, new Set());
+      }
+      basketByCategory.get(p.categorie)!.add(p.nomProduit.toLowerCase());
+    }
+
+    const productsMap = new Map<string, any>();
+    const allProds = await this.prisma.produit.findMany({
+      where: { idProduit: { in: aiProductIds } },
+      select: { idProduit: true, nomProduit: true, categorie: true },
+    });
+
+    for (const p of allProds) {
+      productsMap.set(p.idProduit, p);
+    }
+
+    const isSimilarName = (name1: string, name2: string): boolean => {
+      const a = name1.toLowerCase().trim();
+      const b = name2.toLowerCase().trim();
+
+      if (a === b || a.includes(b) || b.includes(a)) return true;
+
+      const chipKeywords = [
+        'pringles',
+        'lay',
+        'doritos',
+        'cheetos',
+        'frito',
+        'chips',
+        'crisp',
+        'snack',
+      ];
+      const chocolateKeywords = [
+        'snickers',
+        'mars',
+        'bounty',
+        'cadbury',
+        'milka',
+        'chocolate',
+        'twix',
+      ];
+      const drinkKeywords = [
+        'coca',
+        'pepsi',
+        'sprite',
+        'fanta',
+        'juice',
+        'drink',
+        'soda',
+        'cola',
+      ];
+
+      const allKeywords = [
+        ...chipKeywords,
+        ...chocolateKeywords,
+        ...drinkKeywords,
+      ];
+      const aKeywords = allKeywords.filter((k) => a.includes(k));
+      const bKeywords = allKeywords.filter((k) => b.includes(k));
+
+      if (aKeywords.length > 0 && bKeywords.length > 0) {
+        const overlap = aKeywords.filter((k) => bKeywords.includes(k));
+        return overlap.length > 0;
+      }
+
+      let match = 0;
+      const minLen = Math.min(a.length, b.length);
+      for (let i = 0; i < minLen; i++) {
+        if (a[i] === b[i]) match++;
+      }
+      const similarity = match / Math.max(a.length, b.length);
+      return similarity > 0.7;
+    };
+
+    let closestProductId: string | null = null;
+    let closestCategory: string | null = null;
+
+    for (const id of aiProductIds) {
+      const prod = productsMap.get(id);
+      if (!prod) continue;
+
+      const basketNamesInCategory = basketByCategory.get(prod.categorie);
+      if (basketNamesInCategory && basketNamesInCategory.size > 0) {
+        for (const basketName of basketNamesInCategory) {
+          if (isSimilarName(basketName, prod.nomProduit)) {
+            closestProductId = id;
+            closestCategory = prod.categorie;
+            break;
+          }
+        }
+      }
+
+      if (closestProductId) break;
+    }
+
+    const selected: string[] = [];
+    const usedCategories = new Set<string>();
+
+    if (closestProductId && closestCategory) {
+      selected.push(closestProductId);
+      usedCategories.add(closestCategory);
+    }
+
+    for (const id of aiProductIds) {
+      if (selected.length >= carouselSize) break;
+
+      if (id === closestProductId) continue;
+      if (basketIds.includes(id)) continue;
+
+      const prod = productsMap.get(id);
+      if (!prod) continue;
+
+      if (usedCategories.has(prod.categorie)) {
+        if (selected.length >= 3) continue;
+      }
+
+      if (basketByCategory.has(prod.categorie)) {
+        if (selected.length < carouselSize - 1) continue;
+      }
+
+      selected.push(id);
+      usedCategories.add(prod.categorie);
+    }
+
+    for (const id of aiProductIds) {
+      if (selected.length >= carouselSize) break;
+      if (selected.includes(id)) continue;
+      if (basketIds.includes(id)) continue;
+
+      const prod = productsMap.get(id);
+      if (!prod) continue;
+
+      if (!selected.includes(id)) {
+        selected.push(id);
+      }
+    }
+
+    const carousel = selected.slice(0, carouselSize);
+    const detail = selected.slice(0, 20);
+    const filteredCount = aiProductIds.length - selected.length;
+
+    return { carousel, detail, filteredCount };
+  }
+
   async buildTriggeredRecommendationForPanier(
     userId: string,
     idPanier: string,
@@ -964,11 +1128,15 @@ export class RecommandationsService implements OnModuleInit {
       | 'recent_purchase_ids'
       | 'k'
     > = {},
-  ): Promise<RecommendationResult> {
-    // 1. Verify authenticated client
+  ): Promise<{
+    productIds: string[];
+    detailProductIds: string[];
+    filteredCount: number;
+    cached: boolean;
+    generatedAt: string;
+  }> {
     const clientId = await this.ensureClient(userId);
 
-    // 2. Load panier
     const panier = await this.prisma.panier.findFirst({
       where: {
         idPanier,
@@ -983,32 +1151,34 @@ export class RecommandationsService implements OnModuleInit {
       throw new NotFoundException('Panier not found');
     }
 
-    // 3. Extract basket product IDs
     const basketIds = panier.produitPaniers.map((item) => item.idProduit);
     this.clearClientCache(clientId);
-    // 4. Reuse centralized hydration logic
+
     const normalized = await this.hydrateRecommendationContext(clientId, {
       basketIds,
       activeEvent: query.active_event,
       activeSeason: query.active_season,
       clientAllergies: query.client_allergies,
       recentPurchaseIds: query.recent_purchase_ids,
-      k: query.k,
+      k: query.k ?? 30,
     });
 
-    // 5. Cache lookup
     const cacheKey = this.buildSessionCacheKey(normalized);
-
     const cached = this.sessionCache.get(cacheKey);
 
     if (cached) {
+      const { carousel, detail, filteredCount } =
+        await this.filterDiverseProducts(cached.productIds, basketIds, 28, 5);
+
       return {
-        ...cached,
+        productIds: carousel,
+        detailProductIds: detail,
+        filteredCount,
         cached: true,
+        generatedAt: cached.generatedAt,
       };
     }
 
-    // 6. Generate fresh recommendations
     const allProducts = await this.getAllProducts();
 
     const fresh = await this.recommend(
@@ -1022,10 +1192,18 @@ export class RecommandationsService implements OnModuleInit {
       normalized.k,
     );
 
-    // 7. Cache result
+    const { carousel, detail, filteredCount } =
+      await this.filterDiverseProducts(fresh.productIds, basketIds, 28, 5);
+
     this.sessionCache.set(cacheKey, fresh);
 
-    return fresh;
+    return {
+      productIds: carousel,
+      detailProductIds: detail,
+      filteredCount,
+      cached: false,
+      generatedAt: fresh.generatedAt,
+    };
   }
 
   private getCurrentSeasonAndEvent(): {
