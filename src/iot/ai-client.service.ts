@@ -23,7 +23,8 @@ export class AiClientService implements OnModuleInit {
   }
 
   async onModuleInit() {
-    await this.connectGradio();
+    this.gradioClient = await Client.connect('ImadNait/7anouty');
+    this.logger.log('Gradio client connected');
   }
 
   private async connectGradio() {
@@ -40,7 +41,7 @@ export class AiClientService implements OnModuleInit {
   async detectProduct(imageBuffer: Buffer, cartId?: string) {
     try {
       if (!this.gradioClient) {
-        await this.connectGradio();
+      this.gradioClient = await Client.connect('ImadNait/7anouty');
       }
 
       const blob = new Blob([new Uint8Array(imageBuffer)], { type: 'image/jpeg' });
