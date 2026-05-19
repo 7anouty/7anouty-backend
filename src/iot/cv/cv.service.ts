@@ -4,8 +4,9 @@ import { WalkoutGateway } from '../walkout/walkout.gateway';
 import { IotService } from '../iot.service';
 import { DetectionMethod } from '../dto/add-product-cv.dto';
 import { Cron } from '@nestjs/schedule'; 
+
 const CONFIDENCE_THRESHOLD = 0.45;
-const COOLDOWN_MS = 5000; 
+const COOLDOWN_MS = 1700; 
 const DEDUP_WINDOW_MS = 5000; // ignore same product within 10s
 const FRAMES_TO_SEND = 1;
 const DIFF_THRESHOLD = 20;
@@ -121,7 +122,7 @@ export class CvService implements OnModuleInit {
     const state = this.sessions.get(idPanier);
     const now = Date.now();
 
-    // ── Deduplication — ignore same product scanned within DEDUP_WINDOW_MS ──
+    
     if (
       state &&
       state.lastScannedProduct === best.productName &&
