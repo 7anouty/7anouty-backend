@@ -572,12 +572,16 @@ export class PaniersService {
     }
 
     try {
-      await this.recommandationsService.buildTriggeredRecommendationForPanier(
+      await this.recommandationsService.getClientRecommendations(
         userId,
-        idPanier,
+        idClient,
+        {
+          basket_ids: [],
+          k: 7,
+        },
       );
     } catch (error) {
-      console.error('Failed to trigger recommendations after checkout:', error);
+      console.error('Failed to refresh profile recommendations:', error);
     }
 
     return {
