@@ -17,9 +17,11 @@ import { FideliteModule } from './fidelite/fidelite.module';
 import { ChatModule } from './chat/chat.module';
 import { PaymentsModule } from './payments/payments.module';
 import { IotModule } from './iot/iot.module';
+import { CvModule } from './iot/cv/cv.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { PushModule } from './push/push.module';
-import { CvModule } from './iot/cv/cv.module';
+
+
 @Module({
   imports: [
     ScheduleModule.forRoot(),
@@ -43,8 +45,8 @@ import { CvModule } from './iot/cv/cv.module';
     ChatModule,
     PaymentsModule,
     IotModule,
-    PushModule,
-    CvModule
+    CvModule,
+    PushModule
   ],
   controllers: [AppController],
   providers: [
