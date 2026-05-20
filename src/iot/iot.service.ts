@@ -314,6 +314,7 @@ export class IotService {
         imageP: produit.imageP,
         barcode: produit.barcodeP,
         poids: produit.poids,
+        categorie: produit.categorie,
       },
       allergenAlert,
       cartTotal: cartStatus.total,
