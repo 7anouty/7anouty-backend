@@ -10,8 +10,10 @@ import {
   WebSocketServer,
   WsException,
 } from '@nestjs/websockets';
-
+import { RoleUtilisateur } from '@prisma/client';
 import { Server, Socket } from 'socket.io';
+// hello
+import { prisma } from '../../prisma.client';
 import { SubscribeWalkoutDto } from './dto/subscribe-walkout.dto';
 
 type JwtPayload = {
