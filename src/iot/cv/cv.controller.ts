@@ -72,6 +72,15 @@ export class CvController {
     return this.cvService.handleFrame(idPanier, file.buffer);
   }
 
+
+  @SkipThrottle()
+@Post('result/:idPanier')
+async receiveResult(
+  @Param('idPanier') idPanier: string,
+  @Body() body: { productName: string; confidence: number },
+) {
+  return this.cvService.handleDirectResult(idPanier, body.productName, body.confidence);
+}
   /**
    * Called when a shopping session ends to free memory.
    */

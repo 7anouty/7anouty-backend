@@ -217,4 +217,37 @@ export class CvService implements OnModuleInit {
     this.sessions.delete(idPanier);
     this.logger.log(`Session cleared for panier ${idPanier}`);
   }
+  async handleDirectResult(
+  idPanier: string,
+  productName: string,
+  confidence: number,
+): Promise<{ status: string }> {
+  const state = this.getOrCreateSession(idPanier);
+  const now = Date.now();
+
+  if (now - state.lastSentTime < COOLDOWN_MS) {
+    return { status: 'cooldown' };
+  }
+
+  state.lastSentTime = now;
+
+  // Dedup check
+  if (
+    state.lastScannedProduct === productName &&
+    now - state.lastScannedTime < DEDUP_WINDOW_MS
+  ) {
+    this.logger.log(`Duplicate ignored: "${productName}"`);
+    return { status: 'duplicate' };
+  }
+
+  state.lastScannedProduct = productName;
+  state.lastScannedTime = now;
+
+  // Fire and forget — same as before
+  this.addDetectedProduct(idPanier, productName, confidence).catch((err) =>
+    this.logger.error(`addDetectedProduct error: ${err}`),
+  );
+
+  return { status: 'processing' };
+}
 }
