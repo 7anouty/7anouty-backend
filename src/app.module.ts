@@ -19,6 +19,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { IotModule } from './iot/iot.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { PushModule } from './push/push.module';
+import { CvModule } from './iot/cv/cv.module';
 
 
 @Module({
@@ -44,7 +45,8 @@ import { PushModule } from './push/push.module';
     ChatModule,
     PaymentsModule,
     IotModule,
-    PushModule
+    PushModule,
+    CvModule
   ],
   controllers: [AppController],
   providers: [
