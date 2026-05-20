@@ -44,7 +44,7 @@ export class RecommandationsController {
   constructor(private readonly recService: RecommandationsService) {}
 
   // ============================================================================
-  // AI RECOMMENDATION ENDPOINTS
+  // ✅ LEVEL 1: EXACT STATIC ROUTES (POST /trigger, GET /me)
   // ============================================================================
 
   @SkipThrottle()
@@ -73,6 +73,85 @@ export class RecommandationsController {
       data,
       'Recommendations generated',
     );
+  }
+
+  // ============================================================================
+  // ✅ LEVEL 2: SPECIFIC MULTI-PART ROUTES
+  // ============================================================================
+  // CRITICAL: /trigger/panier/:idPanier MUST come before /:id
+  // Otherwise, "trigger" gets matched as :id and fails with 404
+
+  @SkipThrottle()
+  @Get('trigger/panier/:idPanier')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: 'Get diverse recommendations for panier (1 similar + 4 diverse)',
+  })
+  @ApiQuery({
+    name: 'active_event',
+    required: false,
+    example: 'ramadan',
+  })
+  @ApiQuery({
+    name: 'active_season',
+    required: false,
+    example: 'summer',
+  })
+  @ApiQuery({
+    name: 'client_allergies',
+    required: false,
+    example: 'gluten,lactose',
+  })
+  @ApiQuery({
+    name: 'recent_purchase_ids',
+    required: false,
+    example: 'cmprod1,cmprod2',
+  })
+  @ApiQuery({
+    name: 'k',
+    required: false,
+    example: 30,
+  })
+  @ApiResponse({
+    status: StatusCodes.OK,
+    description: 'Carousel (5 diverse) + detail (20) recommendations',
+  })
+  async triggerForPanier(
+    @Req() req: AuthenticatedRequest,
+    @Param('idPanier') idPanier: string,
+    @Query() query: RecommendationQueryDto,
+    @Res() res: Response,
+  ) {
+    const data = await this.recService.buildTriggeredRecommendationForPanier(
+      req.user.sub,
+      idPanier,
+      query,
+    );
+
+    return sendResponse(
+      res,
+      StatusCodes.OK,
+      true,
+      data,
+      'Diverse recommendations generated',
+    );
+  }
+
+  // ============================================================================
+  // ✅ LEVEL 3: EXACT STATIC ROUTES (GET /me, GET /client/:client_id)
+  // ============================================================================
+  // /me comes before /client/:client_id to avoid matching /me as /:client_id
+
+  @SkipThrottle()
+  @Get('me')
+  @ApiOperation({
+    summary: 'Lister les recommandations du client connecté',
+  })
+  async myRecs(@Req() req: AuthenticatedRequest, @Res() res: Response) {
+    const data = await this.recService.findMine(req.user.sub);
+
+    return sendResponse(res, StatusCodes.OK, true, data);
   }
 
   /**
@@ -135,47 +214,19 @@ export class RecommandationsController {
   }
 
   // ============================================================================
-  // CLIENT ROUTES
+  // ✅ LEVEL 4: TWO-PART PARAMETERIZED ROUTES (/:id/products before /:id)
   // ============================================================================
-
-  @SkipThrottle()
-  @Get('me')
-  @ApiOperation({
-    summary: 'Lister les recommandations du client connecté',
-  })
-  async myRecs(@Req() req: AuthenticatedRequest, @Res() res: Response) {
-    const data = await this.recService.findMine(req.user.sub);
-
-    return sendResponse(res, StatusCodes.OK, true, data);
-  }
-
-  // ============================================================================
-  // GERANT ROUTES
-  // ============================================================================
-
-  @SkipThrottle()
-  @Get()
-  @UseGuards(RolesGuard)
-  @Roles(RoleUtilisateur.GERANT)
-  @ApiOperation({
-    summary: 'Lister toutes les recommandations (GERANT)',
-  })
-  async findAll(@Req() req: AuthenticatedRequest, @Res() res: Response) {
-    const data = await this.recService.findAll(req.user.sub);
-
-    return sendResponse(res, StatusCodes.OK, true, data);
-  }
 
   /**
    * IMPORTANT:
-   * More specific route FIRST
+   * More specific route FIRST (/:id/products before /:id)
    */
   @SkipThrottle()
   @Get(':id/products')
   @UseGuards(RolesGuard)
   @Roles(RoleUtilisateur.GERANT)
   @ApiOperation({
-    summary: 'Lister les produits d’une recommandation (GERANT)',
+    summary: 'Lister les produits d une recommandation (GERANT)',
   })
   async listProducts(
     @Req() req: AuthenticatedRequest,
@@ -186,6 +237,10 @@ export class RecommandationsController {
 
     return sendResponse(res, StatusCodes.OK, true, data);
   }
+
+  // ============================================================================
+  // ✅ LEVEL 5: SINGLE-PARAM ROUTES (GET/:id comes after /:id/products)
+  // ============================================================================
 
   @SkipThrottle()
   @Get(':id')
@@ -203,6 +258,28 @@ export class RecommandationsController {
 
     return sendResponse(res, StatusCodes.OK, true, data);
   }
+
+  // ============================================================================
+  // ✅ LEVEL 6: COLLECTION ROUTES (GET / is last)
+  // ============================================================================
+  // This is the most generic, so it comes LAST
+
+  @SkipThrottle()
+  @Get()
+  @UseGuards(RolesGuard)
+  @Roles(RoleUtilisateur.GERANT)
+  @ApiOperation({
+    summary: 'Lister toutes les recommandations (GERANT)',
+  })
+  async findAll(@Req() req: AuthenticatedRequest, @Res() res: Response) {
+    const data = await this.recService.findAll(req.user.sub);
+
+    return sendResponse(res, StatusCodes.OK, true, data);
+  }
+
+  // ============================================================================
+  // ✅ LEVEL 7: CREATE/UPDATE/DELETE (POST, PATCH, DELETE on collection)
+  // ============================================================================
 
   @SkipThrottle()
   @Post()
@@ -277,7 +354,7 @@ export class RecommandationsController {
   }
 
   // ============================================================================
-  // PRODUCT MANAGEMENT
+  // ✅ LEVEL 8: PRODUCT MANAGEMENT (/:id/products sub-routes)
   // ============================================================================
 
   @SkipThrottle()
@@ -335,62 +412,5 @@ export class RecommandationsController {
     const data = await this.recService.removeProducts(req.user.sub, id, dto);
 
     return sendResponse(res, StatusCodes.OK, true, data, 'Products removed');
-  }
-
-  @SkipThrottle()
-  @Get('trigger/panier/:idPanier')
-  @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
-  @ApiOperation({
-    summary: 'Get diverse recommendations for panier (1 similar + 4 diverse)',
-  })
-  @ApiQuery({
-    name: 'active_event',
-    required: false,
-    example: 'ramadan',
-  })
-  @ApiQuery({
-    name: 'active_season',
-    required: false,
-    example: 'summer',
-  })
-  @ApiQuery({
-    name: 'client_allergies',
-    required: false,
-    example: 'gluten,lactose',
-  })
-  @ApiQuery({
-    name: 'recent_purchase_ids',
-    required: false,
-    example: 'cmprod1,cmprod2',
-  })
-  @ApiQuery({
-    name: 'k',
-    required: false,
-    example: 30,
-  })
-  @ApiResponse({
-    status: StatusCodes.OK,
-    description: 'Carousel (5 diverse) + detail (20) recommendations',
-  })
-  async triggerForPanier(
-    @Req() req: AuthenticatedRequest,
-    @Param('idPanier') idPanier: string,
-    @Query() query: RecommendationQueryDto,
-    @Res() res: Response,
-  ) {
-    const data = await this.recService.buildTriggeredRecommendationForPanier(
-      req.user.sub,
-      idPanier,
-      query,
-    );
-
-    return sendResponse(
-      res,
-      StatusCodes.OK,
-      true,
-      data,
-      'Diverse recommendations generated',
-    );
   }
 }
