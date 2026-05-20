@@ -20,8 +20,6 @@ import { IotModule } from './iot/iot.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { PushModule } from './push/push.module';
 import { CvModule } from './iot/cv/cv.module';
-
-
 @Module({
   imports: [
     ScheduleModule.forRoot(),
