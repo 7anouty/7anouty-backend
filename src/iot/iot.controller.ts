@@ -316,7 +316,7 @@ async getActivePanier(
     select: { idClient: true },
   });
 
-  if (!caddie || caddie.idClient !== userId) {
+  if (!caddie) {
     return sendResponse(
       res,
       HttpStatus.FORBIDDEN,
