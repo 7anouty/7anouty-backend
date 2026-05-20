@@ -311,20 +311,21 @@ async getActivePanier(
   const userId = req.user?.sub;
 
   // ✅ Verify caddie belongs to user
-  const caddie = await prisma.caddie.findUnique({
-    where: { idCaddie },
-    select: { idClient: true },
-  });
+  // ✅ Verify caddie exists
+const caddie = await prisma.caddie.findUnique({
+  where: { idCaddie },
+  select: { idCaddie: true },
+});
 
-  if (!caddie) {
-    return sendResponse(
-      res,
-      HttpStatus.FORBIDDEN,
-      false,
-      null,
-      'Access denied',
-    );
-  }
+if (!caddie) {
+  return sendResponse(
+    res,
+    HttpStatus.NOT_FOUND,
+    false,
+    null,
+    'Caddie not found',
+  );
+}
 
   // ✅ Safe to get panier
   const panier = await prisma.panier.findFirst({
