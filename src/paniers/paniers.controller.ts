@@ -48,6 +48,10 @@ type AuthenticatedRequest = Request & {
 export class PaniersController {
   constructor(private readonly paniersService: PaniersService) {}
 
+  // ============================================================================
+  // ✅ LEVEL 1: EXACT STATIC ROUTES (POST /, GET /)
+  // ============================================================================
+
   @SkipThrottle()
   @Post()
   @ApiOperation({ summary: 'Create a panier' })
@@ -102,42 +106,23 @@ export class PaniersController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
+  // ============================================================================
+  // ✅ LEVEL 2: EXACT STATIC SUB-ROUTES (claim, etc.)
+  // ============================================================================
+
   @SkipThrottle()
-  @Get(':id')
-  @ApiOperation({ summary: 'Get panier by id' })
-  async findOne(
-    @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Res() res: Response,
-  ) {
-    const data = await this.paniersService.findOne(req.user.sub, id);
+  @Public()
+  @Post('claim')
+  @ApiOperation({ summary: 'Cashier claims a client panier via QR token' })
+  async claimPanier(@Body() body: { token: string }, @Res() res: Response) {
+    const data = await this.paniersService.claimPanier(body.token);
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
-  @SkipThrottle()
-  @Patch(':id')
-  @ApiOperation({ summary: 'Update panier by id' })
-  async update(
-    @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Body() dto: UpdatePanierDto,
-    @Res() res: Response,
-  ) {
-    const data = await this.paniersService.update(req.user.sub, id, dto);
-    return sendResponse(res, HttpStatus.OK, true, data, 'Panier updated');
-  }
-
-  @SkipThrottle()
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete panier by id' })
-  async remove(
-    @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Res() res: Response,
-  ) {
-    const data = await this.paniersService.remove(req.user.sub, id);
-    return sendResponse(res, HttpStatus.OK, true, data, 'Panier deleted');
-  }
+  // ============================================================================
+  // ✅ LEVEL 3: TWO-PART PARAMETERIZED ROUTES (/:id/X before /:id)
+  // ============================================================================
+  // CRITICAL: These MUST come before GET /:id otherwise they never match!
 
   @SkipThrottle()
   @Get(':id/items')
@@ -158,17 +143,17 @@ export class PaniersController {
   @Roles(RoleUtilisateur.CLIENT, RoleUtilisateur.EMPLOYE)
   async addProduitToPanier(
     @Req() req: AuthenticatedRequest,
-    @Param('idPanier') idPanier: string,
+    @Param('id') id: string, // ✅ Fixed: was 'idPanier', route is ':id'
     @Body() dto: AddProduitPanierDto,
     @Query() query: RecommendationQueryDto,
-    @Query('clientId') clientId?: string, // ← ADD THIS
+    @Query('clientId') clientId?: string,
   ) {
     return this.paniersService.addProduitToPanier(
       req.user.sub,
-      idPanier,
+      id,
       dto,
       query,
-      clientId, // ← PASS THIS
+      clientId,
     );
   }
 
@@ -200,17 +185,17 @@ export class PaniersController {
   @Roles(RoleUtilisateur.CLIENT, RoleUtilisateur.EMPLOYE)
   async removeProduitFromPanier(
     @Req() req: AuthenticatedRequest,
-    @Param('idPanier') idPanier: string,
+    @Param('id') id: string, // ✅ Fixed: was 'idPanier', route is ':id'
     @Param('idProduit') idProduit: string,
     @Query() query: RecommendationQueryDto,
-    @Query('clientId') clientId?: string, // ← ADD THIS
+    @Query('clientId') clientId?: string,
   ) {
     return this.paniersService.removeProduitFromPanier(
       req.user.sub,
-      idPanier,
+      id,
       idProduit,
       query,
-      clientId, // ← PASS THIS
+      clientId,
     );
   }
 
@@ -241,12 +226,27 @@ export class PaniersController {
   }
 
   @SkipThrottle()
-  @Public()
-  @Post('claim')
-  @ApiOperation({ summary: 'Cashier claims a client panier via QR token' })
-  async claimPanier(@Body() body: { token: string }, @Res() res: Response) {
-    const data = await this.paniersService.claimPanier(body.token);
-    return sendResponse(res, HttpStatus.OK, true, data);
+  @Get(':id/validation-preview')
+  @ApiOperation({
+    summary: 'Get panier validation preview',
+  })
+  async getValidationPreview(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.paniersService.getValidationPreview(
+      req.user.sub,
+      id,
+    );
+
+    return sendResponse(
+      res,
+      HttpStatus.OK,
+      true,
+      data,
+      'Validation preview fetched successfully',
+    );
   }
 
   @SkipThrottle()
@@ -318,26 +318,45 @@ export class PaniersController {
     return sendResponse(res, HttpStatus.OK, true, data, 'Panier checked out');
   }
 
-  @Get(':id/validation-preview')
-  @ApiOperation({
-    summary: 'Get panier validation preview',
-  })
-  async getValidationPreview(
+  // ============================================================================
+  // ✅ LEVEL 4: SINGLE-PARAM ROUTES (GET/:id, PATCH/:id, DELETE/:id)
+  // ============================================================================
+  // These MUST come LAST because they match ANY :id
+
+  @SkipThrottle()
+  @Get(':id')
+  @ApiOperation({ summary: 'Get panier by id' })
+  async findOne(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Res() res: Response,
   ) {
-    const data = await this.paniersService.getValidationPreview(
-      req.user.sub,
-      id,
-    );
+    const data = await this.paniersService.findOne(req.user.sub, id);
+    return sendResponse(res, HttpStatus.OK, true, data);
+  }
 
-    return sendResponse(
-      res,
-      HttpStatus.OK,
-      true,
-      data,
-      'Validation preview fetched successfully',
-    );
+  @SkipThrottle()
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update panier by id' })
+  async update(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() dto: UpdatePanierDto,
+    @Res() res: Response,
+  ) {
+    const data = await this.paniersService.update(req.user.sub, id, dto);
+    return sendResponse(res, HttpStatus.OK, true, data, 'Panier updated');
+  }
+
+  @SkipThrottle()
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete panier by id' })
+  async remove(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    const data = await this.paniersService.remove(req.user.sub, id);
+    return sendResponse(res, HttpStatus.OK, true, data, 'Panier deleted');
   }
 }
