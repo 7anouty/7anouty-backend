@@ -158,9 +158,9 @@ export class PaymentsPublicController {
 
     if (frontendUrl) {
       const base = frontendUrl.replace(/\/$/, '');
-      return res.redirect(
-        `${base}/payment-result?status=success&order_id=${encodeURIComponent(orderId)}`,
-      );
+return res.redirect(
+  `7anouty://payment-result?status=success&order_id=${encodeURIComponent(orderId)}`,
+);
     }
 
     return res.status(HttpStatus.OK).json({
@@ -179,9 +179,9 @@ export class PaymentsPublicController {
 
     if (frontendUrl) {
       const base = frontendUrl.replace(/\/$/, '');
-      return res.redirect(
-        `${base}/payment-result?status=failure&order_id=${encodeURIComponent(orderId)}`,
-      );
+return res.redirect(
+  `7anouty://payment-result?status=failure&order_id=${encodeURIComponent(orderId)}`,
+);
     }
 
     return res.status(HttpStatus.OK).json({
