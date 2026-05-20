@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { RoleUtilisateur } from '@prisma/client';
+import { InteractionType, RoleUtilisateur } from '@prisma/client';
 import { prisma } from '../prisma.client';
 import { CreatePanierDto } from './dto/create-panier.dto';
 import { UpdatePanierDto } from './dto/update-panier.dto';
@@ -23,6 +23,7 @@ import { WalkoutGateway } from '../iot/walkout/walkout.gateway';
 import { PaymentsService } from '../payments/payments.service';
 import { RecommandationsService } from '../recommandations/recommandations.service';
 import { RecommendationQueryDto } from '../recommandations/dto/recommendation-query.dto';
+import { InteractionService } from '../recommandations/interaction/interaction.service';
 
 type PanierItemResponse =
   | { type: 'PRODUIT'; data: ProduitPanierResponseDto }
@@ -36,6 +37,7 @@ export class PaniersService {
     private readonly walkoutGateway: WalkoutGateway,
     private readonly paymentsService: PaymentsService,
     private readonly recommandationsService: RecommandationsService,
+    private readonly interactionService: InteractionService,
   ) {}
   async create(userId: string, dto: CreatePanierDto) {
     const idClient = await this.ensureClient(userId);
@@ -176,14 +178,84 @@ export class PaniersService {
     return user.client.idClient;
   }
 
+  private async ensureClientOrCaissier(userId: string): Promise<string> {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true, employe: true },
+    });
+
+    if (!user) throw new ForbiddenException('User not found');
+
+    if (user.role === RoleUtilisateur.CLIENT && user.client) {
+      return user.client.idClient;
+    }
+
+    if (
+      user.role === RoleUtilisateur.EMPLOYE &&
+      user.employe?.poste === 'CAISSIER'
+    ) {
+      return user.idUtilisateur;
+    }
+
+    throw new ForbiddenException('Only CLIENT or CAISSIER allowed');
+  }
+
+  private async validateAccessAndGetClientId(
+    userId: string,
+    clientIdParam?: string,
+  ): Promise<string> {
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true, employe: true },
+    });
+
+    if (!user) throw new ForbiddenException('User not found');
+
+    // CLIENT: use own client id
+    if (user.role === RoleUtilisateur.CLIENT) {
+      if (!user.client) throw new ForbiddenException('Client profile missing');
+      return user.client.idClient;
+    }
+
+    // CAISSIER: use provided client id
+    if (
+      user.role === RoleUtilisateur.EMPLOYE &&
+      user.employe?.poste === 'CAISSIER'
+    ) {
+      if (!clientIdParam) {
+        throw new BadRequestException(
+          'CAISSIER must provide clientId as query param',
+        );
+      }
+      const client = await this.prisma.client.findUnique({
+        where: { idClient: clientIdParam },
+      });
+      if (!client) throw new NotFoundException('Client not found');
+      return clientIdParam;
+    }
+
+    throw new ForbiddenException('Only CLIENT or CAISSIER allowed');
+  }
+
   async addProduitToPanier(
     userId: string,
     idPanier: string,
     dto: AddProduitPanierDto,
     query: RecommendationQueryDto,
+    clientIdParam?: string, // ← ADD THIS
   ) {
-    const idClient = await this.ensureClient(userId);
+    // Get user info to check role
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true, employe: true },
+    });
 
+    if (!user) throw new ForbiddenException('User not found');
+
+    const idClient = await this.validateAccessAndGetClientId(
+      userId,
+      clientIdParam,
+    );
     const panier = await this.prisma.panier.findFirst({
       where: { idPanier, idClient },
     });
@@ -224,7 +296,12 @@ export class PaniersService {
     }
 
     const panierUpdated = await this.recomputePanierTotals(idPanier);
-
+    await this.interactionService.logInteraction(
+      idClient,
+      produit.idProduit,
+      InteractionType.CART_ADD,
+      2,
+    );
     const recommendations =
       await this.recommandationsService.buildTriggeredRecommendationForPanier(
         userId,
@@ -296,9 +373,20 @@ export class PaniersService {
     idPanier: string,
     idProduit: string,
     query: RecommendationQueryDto,
+    clientIdParam?: string, // ← ADD THIS
   ) {
-    const idClient = await this.ensureClient(userId);
+    // Get user info to check role
+    const user = await this.prisma.utilisateur.findUnique({
+      where: { idUtilisateur: userId },
+      include: { client: true, employe: true },
+    });
 
+    if (!user) throw new ForbiddenException('User not found');
+
+    const idClient = await this.validateAccessAndGetClientId(
+      userId,
+      clientIdParam,
+    );
     const panier = await this.prisma.panier.findFirst({
       where: { idPanier, idClient },
     });
@@ -318,6 +406,13 @@ export class PaniersService {
         idPanier,
         query,
       );
+
+    await this.interactionService.logInteraction(
+      idClient,
+      idProduit,
+      InteractionType.CART_REMOVE,
+      -1,
+    );
 
     return {
       panier: panierUpdated,
@@ -553,6 +648,17 @@ export class PaniersService {
         clearCheckoutFields: true,
       },
     );
+    // ─────────────────────────────────────────────────────────
+    // NEW: Log PURCHASE interaction for each product
+    // ─────────────────────────────────────────────────────────
+    for (const item of produitItems) {
+      await this.interactionService.logInteraction(
+        idClient,
+        item.idProduit,
+        InteractionType.PURCHASE,
+        5,
+      );
+    }
 
     if (panier.idCaddie) {
       this.walkoutGateway.emitWalkoutSuccess(panier.idCaddie, {
@@ -572,12 +678,16 @@ export class PaniersService {
     }
 
     try {
-      await this.recommandationsService.buildTriggeredRecommendationForPanier(
+      await this.recommandationsService.getClientRecommendations(
         userId,
-        idPanier,
+        idClient,
+        {
+          basket_ids: [],
+          k: 7,
+        },
       );
     } catch (error) {
-      console.error('Failed to trigger recommendations after checkout:', error);
+      console.error('Failed to refresh profile recommendations:', error);
     }
 
     return {

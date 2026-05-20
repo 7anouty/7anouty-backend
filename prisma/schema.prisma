@@ -48,6 +48,7 @@ model Client {
   recommandations         Recommandation[]
   orders                  Order[]
   produitsPreferences     Produit[]               @relation("ClientPreferences")
+  interactions            Interaction[]
 
   @@map("CLIENT")
 }
@@ -103,6 +104,7 @@ model Produit {
   listesAchats           ListAchats[]            @relation("ListAchatsProduits")
   client                 Client?                 @relation(fields: [clientIdClient], references: [idClient])
   clientIdClient         String?
+  interactions           Interaction[]
 
   @@map("PRODUIT")
 }
@@ -391,6 +393,21 @@ model WeightReading {
   @@map("WEIGHT_READING")
 }
 
+model Interaction {
+  idInteraction String @id @default(cuid())
+
+  idClient  String
+  idProduit String
+
+  type  InteractionType
+  score Float
+
+  createdAt DateTime @default(now())
+
+  client  Client  @relation(fields: [idClient], references: [idClient])
+  produit Produit @relation(fields: [idProduit], references: [idProduit])
+}
+
 enum RoleUtilisateur {
   CLIENT  @map("Client")
   GERANT  @map("Gerant")
@@ -412,6 +429,13 @@ enum Emplacement {
   C6
   C7
   C8
+}
+
+enum InteractionType {
+  CART_ADD
+  CART_REMOVE
+  PURCHASE
+  RATING
 }
 
 enum Statut {

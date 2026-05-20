@@ -2544,10 +2544,10 @@
         ]
       },
       "post": {
-        "operationId": "PaniersController_addItem",
+        "operationId": "PaniersController_addProduitToPanier",
         "parameters": [
           {
-            "name": "id",
+            "name": "idPanier",
             "required": true,
             "in": "path",
             "schema": {
@@ -2628,6 +2628,14 @@
               "default": 7,
               "example": 7,
               "type": "number"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -2780,10 +2788,10 @@
         ]
       },
       "delete": {
-        "operationId": "PaniersController_removeItem",
+        "operationId": "PaniersController_removeProduitFromPanier",
         "parameters": [
           {
-            "name": "id",
+            "name": "idPanier",
             "required": true,
             "in": "path",
             "schema": {
@@ -2872,6 +2880,14 @@
               "default": 7,
               "example": 7,
               "type": "number"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -4890,6 +4906,9 @@
                     "data": {
                       "idList": "cmlist123",
                       "idClient": "cmclient123",
+                      "nameList": "Weekly Groceries",
+                      "createdAt": "2026-05-18T10:30:00Z",
+                      "updatedAt": "2026-05-18T10:30:00Z",
                       "produits": []
                     }
                   }
@@ -4903,7 +4922,7 @@
             "bearer": []
           }
         ],
-        "summary": "Créer une liste d’achats",
+        "summary": "Créer une liste d'achats",
         "tags": [
           "ListAchats"
         ]
@@ -6845,6 +6864,13 @@
       "CreateListAchatsDto": {
         "type": "object",
         "properties": {
+          "nameList": {
+            "type": "string",
+            "example": "Weekly Groceries",
+            "description": "Name of the shopping list",
+            "maxLength": 100,
+            "minLength": 1
+          },
           "productIds": {
             "example": [
               "cmprod123",
@@ -6879,6 +6905,13 @@
       "UpdateListAchatsDto": {
         "type": "object",
         "properties": {
+          "nameList": {
+            "type": "string",
+            "example": "Updated List Name",
+            "description": "Name of the shopping list",
+            "maxLength": 100,
+            "minLength": 1
+          },
           "productIds": {
             "example": [
               "cmprod123",

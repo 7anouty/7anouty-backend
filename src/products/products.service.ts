@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, RoleUtilisateur } from '@prisma/client';
+import { InteractionType, Prisma, RoleUtilisateur } from '@prisma/client';
 import { prisma } from '../prisma.client';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -16,6 +16,7 @@ import { Parser } from 'json2csv';
 import ExcelJS from 'exceljs';
 import { toProductResponse } from './mappers/products.mapper';
 import { RecommandationsService } from '../recommandations/recommandations.service';
+import { InteractionService } from '../recommandations/interaction/interaction.service';
 
 @Injectable()
 export class ProductsService {
@@ -25,6 +26,7 @@ export class ProductsService {
   constructor(
     private readonly cloudinaryService: CloudinaryService,
     private readonly recommandationsService: RecommandationsService,
+    private readonly interactionService: InteractionService,
   ) {}
 
   async create(
@@ -321,7 +323,6 @@ export class ProductsService {
       where: { idUtilisateur },
       include: { client: true },
     });
-
     if (!user?.client) {
       throw new ForbiddenException('Only clients can rate products');
     }
@@ -352,6 +353,16 @@ export class ProductsService {
         nombreAvis: agg._count.note,
       },
     });
+
+    // ─────────────────────────────────────────────────────────
+    // NEW: Log RATING interaction
+    // ─────────────────────────────────────────────────────────
+    await this.interactionService.logInteraction(
+      idClient,
+      idProduit,
+      InteractionType.RATING,
+      Math.min(note, 5),
+    );
 
     await this.refreshRecommendationsAfterRating(idUtilisateur, idClient);
 
