@@ -1069,11 +1069,11 @@ export class RecommandationsService implements OnModuleInit {
     }
 
     const selected: string[] = [];
-    const usedCategories = new Set<string>();
+    const usedCategories = new Map<string, number>();
 
     if (closestProductId && closestCategory) {
       selected.push(closestProductId);
-      usedCategories.add(closestCategory);
+      usedCategories.set(closestCategory, 1);
     }
 
     for (const id of aiProductIds) {
@@ -1085,16 +1085,16 @@ export class RecommandationsService implements OnModuleInit {
       const prod = productsMap.get(id);
       if (!prod) continue;
 
-      if (usedCategories.has(prod.categorie)) {
-        if (selected.length >= 3) continue;
-      }
+      const categoryCount = usedCategories.get(prod.categorie) ?? 0;
+
+      if (categoryCount >= 2) continue;
 
       if (basketByCategory.has(prod.categorie)) {
         if (selected.length < carouselSize - 1) continue;
       }
 
       selected.push(id);
-      usedCategories.add(prod.categorie);
+      usedCategories.set(prod.categorie, categoryCount + 1);
     }
 
     for (const id of aiProductIds) {
@@ -1105,8 +1105,12 @@ export class RecommandationsService implements OnModuleInit {
       const prod = productsMap.get(id);
       if (!prod) continue;
 
+      const categoryCount = usedCategories.get(prod.categorie) ?? 0;
+      if (categoryCount >= 3) continue;
+
       if (!selected.includes(id)) {
         selected.push(id);
+        usedCategories.set(prod.categorie, categoryCount + 1);
       }
     }
 
