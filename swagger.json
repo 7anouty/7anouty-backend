@@ -439,6 +439,134 @@
         ]
       }
     },
+    "/recommandations/trigger/panier/{idPanier}": {
+      "get": {
+        "operationId": "RecommandationsController_triggerForPanier",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "basket_ids",
+            "required": false,
+            "in": "query",
+            "description": "CSV list of basket product IDs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "active_event",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "ramadan",
+              "type": "string",
+              "enum": [
+                "normal",
+                "vendredi",
+                "ramadan",
+                "aid"
+              ]
+            }
+          },
+          {
+            "name": "active_season",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "summer",
+              "type": "string",
+              "enum": [
+                "winter",
+                "summer",
+                "spring",
+                "fall"
+              ]
+            }
+          },
+          {
+            "name": "client_allergies",
+            "required": false,
+            "in": "query",
+            "description": "Optional CSV list. If omitted, service should fetch allergies from profile when available.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "recent_purchase_ids",
+            "required": false,
+            "in": "query",
+            "description": "Optional CSV list. If omitted, service should fetch recent purchases from orders when available.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "k",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 7,
+              "example": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Carousel (5 diverse) + detail (20) recommendations"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get diverse recommendations for panier (1 similar + 4 diverse)",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
+    "/recommandations/me": {
+      "get": {
+        "operationId": "RecommandationsController_myRecs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lister les recommandations du client connecté",
+        "tags": [
+          "Recommandations"
+        ]
+      }
+    },
     "/recommandations/client/{client_id}": {
       "get": {
         "operationId": "RecommandationsController_getClientRecommendations",
@@ -544,74 +672,6 @@
         ]
       }
     },
-    "/recommandations/me": {
-      "get": {
-        "operationId": "RecommandationsController_myRecs",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Lister les recommandations du client connecté",
-        "tags": [
-          "Recommandations"
-        ]
-      }
-    },
-    "/recommandations": {
-      "get": {
-        "operationId": "RecommandationsController_findAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Lister toutes les recommandations (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      },
-      "post": {
-        "operationId": "RecommandationsController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateRecommandationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Créer une recommandation (GERANT)",
-        "tags": [
-          "Recommandations"
-        ]
-      }
-    },
     "/recommandations/{id}/products": {
       "get": {
         "operationId": "RecommandationsController_listProducts",
@@ -635,7 +695,7 @@
             "bearer": []
           }
         ],
-        "summary": "Lister les produits d’une recommandation (GERANT)",
+        "summary": "Lister les produits d une recommandation (GERANT)",
         "tags": [
           "Recommandations"
         ]
@@ -845,95 +905,10 @@
         ]
       }
     },
-    "/recommandations/trigger/panier/{idPanier}": {
+    "/recommandations": {
       "get": {
-        "operationId": "RecommandationsController_triggerForPanier",
-        "parameters": [
-          {
-            "name": "idPanier",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "basket_ids",
-            "required": false,
-            "in": "query",
-            "description": "CSV list of basket product IDs.",
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          {
-            "name": "active_event",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": "ramadan",
-              "type": "string",
-              "enum": [
-                "normal",
-                "vendredi",
-                "ramadan",
-                "aid"
-              ]
-            }
-          },
-          {
-            "name": "active_season",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": "summer",
-              "type": "string",
-              "enum": [
-                "winter",
-                "summer",
-                "spring",
-                "fall"
-              ]
-            }
-          },
-          {
-            "name": "client_allergies",
-            "required": false,
-            "in": "query",
-            "description": "Optional CSV list. If omitted, service should fetch allergies from profile when available.",
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          {
-            "name": "recent_purchase_ids",
-            "required": false,
-            "in": "query",
-            "description": "Optional CSV list. If omitted, service should fetch recent purchases from orders when available.",
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          {
-            "name": "k",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": 7,
-              "example": 7,
-              "type": "number"
-            }
-          }
-        ],
+        "operationId": "RecommandationsController_findAll",
+        "parameters": [],
         "responses": {
           "200": {
             "description": ""
@@ -942,11 +917,37 @@
         "security": [
           {
             "bearer": []
-          },
+          }
+        ],
+        "summary": "Lister toutes les recommandations (GERANT)",
+        "tags": [
+          "Recommandations"
+        ]
+      },
+      "post": {
+        "operationId": "RecommandationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecommandationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
           {
             "bearer": []
           }
         ],
+        "summary": "Créer une recommandation (GERANT)",
         "tags": [
           "Recommandations"
         ]
@@ -2422,21 +2423,12 @@
         ]
       }
     },
-    "/paniers/{id}": {
-      "get": {
-        "operationId": "PaniersController_findOne",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+    "/paniers/claim": {
+      "post": {
+        "operationId": "PaniersController_claimPanier",
+        "parameters": [],
         "responses": {
-          "200": {
+          "201": {
             "description": ""
           }
         },
@@ -2445,71 +2437,7 @@
             "bearer": []
           }
         ],
-        "summary": "Get panier by id",
-        "tags": [
-          "Paniers"
-        ]
-      },
-      "patch": {
-        "operationId": "PaniersController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdatePanierDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Update panier by id",
-        "tags": [
-          "Paniers"
-        ]
-      },
-      "delete": {
-        "operationId": "PaniersController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Delete panier by id",
+        "summary": "Cashier claims a client panier via QR token",
         "tags": [
           "Paniers"
         ]
@@ -2547,7 +2475,7 @@
         "operationId": "PaniersController_addProduitToPanier",
         "parameters": [
           {
-            "name": "idPanier",
+            "name": "id",
             "required": true,
             "in": "path",
             "schema": {
@@ -2791,7 +2719,7 @@
         "operationId": "PaniersController_removeProduitFromPanier",
         "parameters": [
           {
-            "name": "idPanier",
+            "name": "id",
             "required": true,
             "in": "path",
             "schema": {
@@ -2965,12 +2893,21 @@
         ]
       }
     },
-    "/paniers/claim": {
-      "post": {
-        "operationId": "PaniersController_claimPanier",
-        "parameters": [],
+    "/paniers/{id}/validation-preview": {
+      "get": {
+        "operationId": "PaniersController_getValidationPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -2979,7 +2916,7 @@
             "bearer": []
           }
         ],
-        "summary": "Cashier claims a client panier via QR token",
+        "summary": "Get panier validation preview",
         "tags": [
           "Paniers"
         ]
@@ -3125,9 +3062,9 @@
         ]
       }
     },
-    "/paniers/{id}/validation-preview": {
+    "/paniers/{id}": {
       "get": {
-        "operationId": "PaniersController_getValidationPreview",
+        "operationId": "PaniersController_findOne",
         "parameters": [
           {
             "name": "id",
@@ -3148,7 +3085,71 @@
             "bearer": []
           }
         ],
-        "summary": "Get panier validation preview",
+        "summary": "Get panier by id",
+        "tags": [
+          "Paniers"
+        ]
+      },
+      "patch": {
+        "operationId": "PaniersController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePanierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update panier by id",
+        "tags": [
+          "Paniers"
+        ]
+      },
+      "delete": {
+        "operationId": "PaniersController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete panier by id",
         "tags": [
           "Paniers"
         ]
@@ -3592,22 +3593,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "success": true,
-                    "data": {
-                      "panierId": "cmpan123"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No active panier for this caddie"
+            "description": ""
           }
         },
         "summary": "Get the active panierId for a caddie (called by ESP32 on boot)",
@@ -3844,7 +3830,16 @@
     "/payments/webhook": {
       "post": {
         "operationId": "PaymentsPublicController_handleWebhook",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "signature",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -3905,6 +3900,30 @@
           }
         },
         "summary": "Receive a JPEG frame from ESP32-CAM for CV product detection",
+        "tags": [
+          "CV"
+        ]
+      }
+    },
+    "/cv/result/{idPanier}": {
+      "post": {
+        "operationId": "CvController_receiveResult",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Receive direct CV result for a panier",
         "tags": [
           "CV"
         ]
@@ -6401,19 +6420,6 @@
           }
         }
       },
-      "UpdatePanierDto": {
-        "type": "object",
-        "properties": {
-          "poidsTotale": {
-            "type": "number",
-            "example": 500
-          },
-          "idCaddie": {
-            "type": "string",
-            "example": "cmcaddie123"
-          }
-        }
-      },
       "AddProduitPanierDto": {
         "type": "object",
         "properties": {
@@ -6456,6 +6462,19 @@
           "idOffre",
           "qteOffre"
         ]
+      },
+      "UpdatePanierDto": {
+        "type": "object",
+        "properties": {
+          "poidsTotale": {
+            "type": "number",
+            "example": 500
+          },
+          "idCaddie": {
+            "type": "string",
+            "example": "cmcaddie123"
+          }
+        }
       },
       "LoyaltySummaryDto": {
         "type": "object",
