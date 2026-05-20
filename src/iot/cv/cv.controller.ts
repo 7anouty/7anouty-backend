@@ -18,16 +18,11 @@ import { CvService } from './cv.service';
 export class CvController {
   constructor(private readonly cvService: CvService) {}
 
-  /**
-   * Called by ESP32-CAM on every captured frame.
-   * Accepts raw JPEG as multipart/form-data.
-   * The stability gate inside CvService decides whether to forward to HuggingFace.
-   */
   @SkipThrottle()
   @Post('scan/:idPanier')
   @UseInterceptors(
     FileInterceptor('image', {
-      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max per frame
+      limits: { fileSize: 5 * 1024 * 1024 },
       fileFilter: (_req, file, cb) => {
         if (!file.mimetype.match(/^image\/(jpeg|jpg)$/)) {
           return cb(new BadRequestException('Only JPEG images are accepted'), false);
@@ -57,7 +52,7 @@ export class CvController {
     status: 200,
     schema: {
       example: {
-        status: 'waiting',       // waiting | processing | cooldown
+        status: 'waiting',
       },
     },
   })
@@ -68,22 +63,19 @@ export class CvController {
     if (!file) {
       throw new BadRequestException('No image file provided');
     }
-
     return this.cvService.handleFrame(idPanier, file.buffer);
   }
 
-
   @SkipThrottle()
-@Post('result/:idPanier')
-async receiveResult(
-  @Param('idPanier') idPanier: string,
-  @Body() body: { productName: string; confidence: number },
-) {
-  return this.cvService.handleDirectResult(idPanier, body.productName, body.confidence);
-}
-  /**
-   * Called when a shopping session ends to free memory.
-   */
+  @Post('result/:idPanier')
+  @ApiOperation({ summary: 'Receive direct CV result for a panier' })
+  async receiveResult(
+    @Param('idPanier') idPanier: string,
+    @Body() body: { productName: string; confidence: number },
+  ) {
+    return this.cvService.handleDirectResult(idPanier, body.productName, body.confidence);
+  }
+
   @SkipThrottle()
   @Delete('session/:idPanier')
   @ApiOperation({ summary: 'Clear CV session state when customer finishes shopping' })
