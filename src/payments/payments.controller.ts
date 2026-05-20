@@ -191,19 +191,45 @@ export class PaymentsPublicController {
     });
   }
 
-  @SkipThrottle()
-  @Post('webhook')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Public Chargily webhook endpoint' })
-  async handleWebhook(@Req() req: RawBodyRequest<Request>) {
-    const rawBody = req.rawBody?.toString('utf8');
+@SkipThrottle()
+@Post('webhook')
+@HttpCode(HttpStatus.OK)
+@ApiOperation({ summary: 'Public Chargily webhook endpoint' })
+async handleWebhook(
+  @Req() req: RawBodyRequest<Request>,
+  @Headers('signature') signature: string,
+) {
+  const rawBody = req.rawBody?.toString('utf8');
 
-    if (!rawBody) {
-      throw new BadRequestException('Missing signature or raw body');
-    }
-    const event = JSON.parse(rawBody);
-    await this.paymentsService.handleWebhook(event);
-
-    return { received: true };
+  if (!rawBody) {
+    console.error('❌ Missing raw body');
+    throw new BadRequestException('Missing raw body');
   }
+
+  if (!signature) {
+    console.error('❌ Missing signature header');
+    throw new BadRequestException('Missing signature header');
+  }
+
+  console.log('📨 Webhook received with signature:', signature.substring(0, 20) + '...');
+
+  // ✅ VERIFY SIGNATURE
+  const isValid = this.paymentsService.verifyWebhookSignature(rawBody, signature);
+  if (!isValid) {
+    console.error('❌ Signature verification failed!');
+    console.error('   Raw body:', rawBody.substring(0, 100));
+    console.error('   Signature:', signature);
+    throw new BadRequestException('Invalid signature');
+  }
+
+  console.log('✅ Signature verified');
+
+  // ✅ PROCESS WEBHOOK
+  const event = JSON.parse(rawBody);
+  console.log('📥 Processing event:', event.type);
+  
+  await this.paymentsService.handleWebhook(event);
+
+  return { received: true };
+}
 }
