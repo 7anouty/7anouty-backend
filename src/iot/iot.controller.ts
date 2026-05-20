@@ -297,42 +297,57 @@ export class IotController {
     return sendResponse(res, HttpStatus.OK, true, data);
   }
 
-  @SkipThrottle()
-  @Get('caddie/:idCaddie/active-panier')
-  @ApiOperation({
-    summary: 'Get the active panierId for a caddie (called by ESP32 on boot)',
-  })
-  @ApiResponse({
-    status: 200,
-    schema: {
-      example: {
-        success: true,
-        data: { panierId: 'cmpan123' },
-      },
-    },
-  })
-  @ApiResponse({ status: 404, description: 'No active panier for this caddie' })
-  async getActivePanier(
-    @Param('idCaddie') idCaddie: string,
-    @Res() res: Response,
-  ) {
-    const panier = await prisma.panier.findFirst({
-      where: { idCaddie, status: 'ACTIVE' },
-      select: { idPanier: true }
-    });
+ @SkipThrottle()
+@Get('caddie/:idCaddie/active-panier')
+@UseGuards(JwtAuthGuard)  // ✅ ADD THIS
+@ApiOperation({
+  summary: 'Get the active panierId for a caddie (called by ESP32 on boot)',
+})
+async getActivePanier(
+  @Param('idCaddie') idCaddie: string,
+  @Req() req: AuthenticatedRequest,  // ✅ ADD THIS
+  @Res() res: Response,
+) {
+  const userId = req.user?.sub;
 
-    if (!panier) {
-      return sendResponse(
-        res,
-        HttpStatus.NOT_FOUND,
-        false,
-        null,
-        'No active panier for this caddie',
-      );
-    }
+  // ✅ Verify caddie belongs to user
+  const caddie = await prisma.caddie.findUnique({
+    where: { idCaddie },
+    select: { idClient: true },
+  });
 
-    return sendResponse(res, HttpStatus.OK, true, {
-      panierId: panier.idPanier,
-    });
+  if (!caddie || caddie.idClient !== userId) {
+    return sendResponse(
+      res,
+      HttpStatus.FORBIDDEN,
+      false,
+      null,
+      'Access denied',
+    );
   }
+
+  // ✅ Safe to get panier
+  const panier = await prisma.panier.findFirst({
+    where: { 
+      idCaddie, 
+      status: 'ACTIVE',
+      idClient: userId,  // ✅ Verify ownership
+    },
+    select: { idPanier: true }
+  });
+
+  if (!panier) {
+    return sendResponse(
+      res,
+      HttpStatus.NOT_FOUND,
+      false,
+      null,
+      'No active panier for this caddie',
+    );
+  }
+
+  return sendResponse(res, HttpStatus.OK, true, {
+    panierId: panier.idPanier,
+  });
+}
 }
