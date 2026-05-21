@@ -304,40 +304,51 @@ export class PaymentsPublicController {
   ) {
     const rawBody = req.rawBody?.toString('utf8');
 
+    // ============ VALIDATION ============
     if (!rawBody) {
-      console.error('❌ Missing raw body');
+      console.error('❌ Webhook: Missing raw body');
       throw new BadRequestException('Missing raw body');
     }
 
     if (!signature) {
-      console.error('❌ Missing signature header');
+      console.error('❌ Webhook: Missing signature header');
       throw new BadRequestException('Missing signature header');
     }
 
-    console.log(
-      '📨 Webhook received with signature:',
-      signature.substring(0, 20) + '...',
-    );
+    // ============ LOG RECEIVED ============
+    console.log('📨 Webhook received');
+    console.log('   Signature:', signature.substring(0, 20) + '...');
+    console.log('   Body size:', rawBody.length, 'bytes');
 
-    // ✅ VERIFY SIGNATURE
+    // ============ VERIFY SIGNATURE ============
     const isValid = this.paymentsService.verifyWebhookSignature(
       rawBody,
       signature,
     );
+
     if (!isValid) {
-      console.error('❌ Signature verification failed!');
-      console.error('   Raw body:', rawBody.substring(0, 100));
-      console.error('   Signature:', signature);
+      console.error('❌ SECURITY: Signature verification FAILED');
+      console.error('   Expected signature from:', 'CHARGILY_SECRET_KEY');
+      console.error('   Received signature:', signature);
+      console.error('   Body:', rawBody.substring(0, 200));
       throw new BadRequestException('Invalid signature');
     }
 
-    console.log('✅ Signature verified');
+    console.log('✅ Webhook: Signature verified successfully');
 
-    // ✅ PROCESS WEBHOOK
-    const event = JSON.parse(rawBody);
-    console.log('📥 Processing event:', event.type);
+    // ============ PROCESS EVENT ============
+    try {
+      const event = JSON.parse(rawBody);
+      console.log('📥 Processing event type:', event.type);
 
-    await this.paymentsService.handleWebhook(event);
+      await this.paymentsService.handleWebhook(event);
+
+      console.log('✅ Webhook: Event processed successfully');
+    } catch (error) {
+      console.error('❌ Webhook: Error processing event:', error);
+      // Still return 200 to acknowledge receipt
+      // Chargily will retry if we return error status
+    }
 
     return { received: true };
   }
