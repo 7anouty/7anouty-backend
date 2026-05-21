@@ -149,18 +149,20 @@ export class PaymentsPublicController {
     private readonly config: ConfigService,
   ) {}
 
-  @SkipThrottle()
-  @Get('return/success')
-  @ApiOperation({ summary: 'Public success return route for Chargily' })
-  paymentSuccess(@Req() req: Request, @Res() res: Response) {
-    const orderId = String((req.query as any).order_id ?? '');
-
-    console.log(`✅ Payment completed - Order: ${orderId}`);
-
-    const deepLink = `myapp://payment-success?order_id=${encodeURIComponent(orderId)}`;
-
-    // ✅ Return HTML that redirects to deep link
-    const html = `
+@SkipThrottle()
+@Get('return/success')
+@ApiOperation({ summary: 'Public success return route for Chargily' })
+paymentSuccess(@Req() req: Request, @Res() res: Response) {
+  const orderId = String((req.query as any).order_id ?? '');
+ 
+  console.log(`✅ Payment completed - Order: ${orderId}`);
+ 
+  // ✅ FIXED: Redirect to deep link instead of showing page
+  // This will close the WebBrowser and return control to the app
+  const deepLink = `myapp://payment-success?order_id=${encodeURIComponent(orderId)}`;
+ 
+  // ✅ Return HTML that redirects to deep link
+  const html = `
     <!DOCTYPE html>
     <html>
       <head>
@@ -228,23 +230,23 @@ export class PaymentsPublicController {
       </body>
     </html>
   `;
-
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    return res.send(html);
-  }
-
-  @SkipThrottle()
-  @Get('return/failure')
-  @ApiOperation({ summary: 'Public failure return route for Chargily' })
-  paymentFailure(@Req() req: Request, @Res() res: Response) {
-    const orderId = String((req.query as any).order_id ?? '');
-
-    console.log(`❌ Payment failed - Order: ${orderId}`);
-
-    const deepLink = `myapp://payment-failure?order_id=${encodeURIComponent(orderId)}`;
-
-    const html = `
+ 
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  return res.send(html);
+}
+ 
+@SkipThrottle()
+@Get('return/failure')
+@ApiOperation({ summary: 'Public failure return route for Chargily' })
+paymentFailure(@Req() req: Request, @Res() res: Response) {
+  const orderId = String((req.query as any).order_id ?? '');
+ 
+  console.log(`❌ Payment failed - Order: ${orderId}`);
+ 
+  const deepLink = `myapp://payment-failure?order_id=${encodeURIComponent(orderId)}`;
+ 
+  const html = `
     <!DOCTYPE html>
     <html>
       <head>
@@ -288,13 +290,12 @@ export class PaymentsPublicController {
       </body>
     </html>
   `;
-
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    return res.send(html);
-  }
-
-  @SkipThrottle()
+ 
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  return res.send(html);
+}
+ @SkipThrottle()
   @Post('webhook')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Public Chargily webhook endpoint' })
@@ -321,11 +322,8 @@ export class PaymentsPublicController {
     console.log('   Body size:', rawBody.length, 'bytes');
 
     // ============ VERIFY SIGNATURE ============
-    const isValid = this.paymentsService.verifyWebhookSignature(
-      rawBody,
-      signature,
-    );
-
+    const isValid = this.paymentsService.verifyWebhookSignature(rawBody, signature);
+    
     if (!isValid) {
       console.error('❌ SECURITY: Signature verification FAILED');
       console.error('   Expected signature from:', 'CHARGILY_SECRET_KEY');
@@ -340,9 +338,9 @@ export class PaymentsPublicController {
     try {
       const event = JSON.parse(rawBody);
       console.log('📥 Processing event type:', event.type);
-
+      
       await this.paymentsService.handleWebhook(event);
-
+      
       console.log('✅ Webhook: Event processed successfully');
     } catch (error) {
       console.error('❌ Webhook: Error processing event:', error);
