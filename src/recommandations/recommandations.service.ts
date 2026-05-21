@@ -1121,94 +1121,65 @@ export class RecommandationsService implements OnModuleInit {
     return { carousel, detail, filteredCount };
   }
 
-  async buildTriggeredRecommendationForPanier(
-    userId: string,
-    idPanier: string,
-    query: Pick<
-      RecommendationQueryDto,
-      | 'active_event'
-      | 'active_season'
-      | 'client_allergies'
-      | 'recent_purchase_ids'
-      | 'k'
-    > = {},
-  ): Promise<{
-    productIds: string[];
-    detailProductIds: string[];
-    filteredCount: number;
-    cached: boolean;
-    generatedAt: string;
-  }> {
-    const clientId = await this.ensureClient(userId);
+async buildTriggeredRecommendationForPanier(
+  userId: string,
+  idPanier: string,
+  query: Pick<
+    RecommendationQueryDto,
+    'active_event' | 'active_season' | 'client_allergies' | 'recent_purchase_ids' | 'k'
+   >= {},
+): Promise<{
+  productIds: string[];
+  detailProductIds: string[];
+  filteredCount: number;
+  cached: boolean;
+  generatedAt: string;
+}> {
+  const clientId = await this.ensureClient(userId);
 
-    const panier = await this.prisma.panier.findFirst({
-      where: {
-        idPanier,
-        idClient: clientId,
-      },
-      include: {
-        produitPaniers: true,
-      },
-    });
+  const panier = await this.prisma.panier.findFirst({
+    where: { idPanier, idClient: clientId },
+    include: { produitPaniers: true },
+  });
 
-    if (!panier) {
-      throw new NotFoundException('Panier not found');
-    }
-
-    const basketIds = panier.produitPaniers.map((item) => item.idProduit);
-    this.clearClientCache(clientId);
-
-    const normalized = await this.hydrateRecommendationContext(clientId, {
-      basketIds,
-      activeEvent: query.active_event,
-      activeSeason: query.active_season,
-      clientAllergies: query.client_allergies,
-      recentPurchaseIds: query.recent_purchase_ids,
-      k: query.k ?? 30,
-    });
-
-    const cacheKey = this.buildSessionCacheKey(normalized);
-    const cached = this.sessionCache.get(cacheKey);
-
-    if (cached) {
-      const { carousel, detail, filteredCount } =
-        await this.filterDiverseProducts(cached.productIds, basketIds, 28, 5);
-
-      return {
-        productIds: carousel,
-        detailProductIds: detail,
-        filteredCount,
-        cached: true,
-        generatedAt: cached.generatedAt,
-      };
-    }
-
-    const allProducts = await this.getAllProducts();
-
-    const fresh = await this.recommend(
-      normalized.clientId,
-      normalized.basketIds,
-      normalized.activeEvent,
-      normalized.activeSeason,
-      normalized.clientAllergies,
-      allProducts,
-      normalized.recentPurchaseIds,
-      normalized.k,
-    );
-
-    const { carousel, detail, filteredCount } =
-      await this.filterDiverseProducts(fresh.productIds, basketIds, 28, 5);
-
-    this.sessionCache.set(cacheKey, fresh);
-
-    return {
-      productIds: carousel,
-      detailProductIds: detail,
-      filteredCount,
-      cached: false,
-      generatedAt: fresh.generatedAt,
-    };
+  if (!panier) {
+    throw new NotFoundException('Panier not found');
   }
+
+  this.clearClientCache(clientId);
+
+  const normalized = await this.hydrateRecommendationContext(clientId, {
+    basketIds: panier.produitPaniers.map((item) => item.idProduit),
+    activeEvent: query.active_event,
+    activeSeason: query.active_season,
+    clientAllergies: query.client_allergies,
+    recentPurchaseIds: query.recent_purchase_ids,
+    k: query.k ?? 30,
+  });
+
+  const allProducts = await this.getAllProducts();
+
+  const fresh = await this.recommend(
+    normalized.clientId,
+    normalized.basketIds,
+    normalized.activeEvent,
+    normalized.activeSeason,
+    normalized.clientAllergies,
+    allProducts,
+    normalized.recentPurchaseIds,
+    normalized.k,
+  );
+
+  const productIds = fresh.productIds.slice(0, 30);
+
+  return {
+    productIds,
+    detailProductIds: productIds,
+    filteredCount: 0,
+    cached: false,
+    generatedAt: fresh.generatedAt,
+  };
+}
 
   private getCurrentSeasonAndEvent(): {
     activeEvent?: string;

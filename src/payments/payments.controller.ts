@@ -307,17 +307,17 @@ paymentFailure(@Req() req: Request, @Res() res: Response) {
 
     // ============ VALIDATION ============
     if (!rawBody) {
-      console.error('❌ Webhook: Missing raw body');
+      console.error('Webhook: Missing raw body');
       throw new BadRequestException('Missing raw body');
     }
 
     if (!signature) {
-      console.error('❌ Webhook: Missing signature header');
+      console.error('Webhook: Missing signature header');
       throw new BadRequestException('Missing signature header');
     }
 
     // ============ LOG RECEIVED ============
-    console.log('📨 Webhook received');
+    console.log('Webhook received');
     console.log('   Signature:', signature.substring(0, 20) + '...');
     console.log('   Body size:', rawBody.length, 'bytes');
 
@@ -325,7 +325,7 @@ paymentFailure(@Req() req: Request, @Res() res: Response) {
     const isValid = this.paymentsService.verifyWebhookSignature(rawBody, signature);
     
     if (!isValid) {
-      console.error('❌ SECURITY: Signature verification FAILED');
+      console.error('SECURITY: Signature verification FAILED');
       console.error('   Expected signature from:', 'CHARGILY_SECRET_KEY');
       console.error('   Received signature:', signature);
       console.error('   Body:', rawBody.substring(0, 200));
@@ -341,9 +341,9 @@ paymentFailure(@Req() req: Request, @Res() res: Response) {
       
       await this.paymentsService.handleWebhook(event);
       
-      console.log('✅ Webhook: Event processed successfully');
+      console.log('Webhook: Event processed successfully');
     } catch (error) {
-      console.error('❌ Webhook: Error processing event:', error);
+      console.error('Webhook: Error processing event:', error);
       // Still return 200 to acknowledge receipt
       // Chargily will retry if we return error status
     }
