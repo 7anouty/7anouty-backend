@@ -660,21 +660,46 @@ export class PaniersService {
       );
     }
 
-    if (panier.idCaddie) {
-      this.walkoutGateway.emitWalkoutSuccess(panier.idCaddie, {
-        message: 'Checkout completed',
-        data: {
-          idPanier,
-          idRecu: finalized.recuId,
-          total: finalPrice,
-          source:
-            user.role === RoleUtilisateur.CLIENT
-              ? 'CLIENT_CHECKOUT'
-              : 'CASHIER_CHECKOUT',
-          checkedOutBy: user.idUtilisateur,
-          checkedOutRole: user.role,
-        },
-      });
+    try {
+      if (panier.idCaddie) {
+        // Smart cart/walkout scenario
+        console.log(
+          `[CHECKOUT] Emitting to caddie room: walkout:${panier.idCaddie}`,
+        );
+        this.walkoutGateway.emitWalkoutSuccess(panier.idCaddie, {
+          message: 'Checkout completed',
+          data: {
+            idPanier,
+            idRecu: finalized.recuId,
+            total: finalPrice,
+            source:
+              user.role === RoleUtilisateur.CLIENT
+                ? 'CLIENT_CHECKOUT'
+                : 'CASHIER_CHECKOUT',
+            checkedOutBy: user.idUtilisateur,
+            checkedOutRole: user.role,
+          },
+        });
+      } else {
+        // Regular client checkout without smart caddie
+        console.log(
+          `[CHECKOUT] Emitting to checkout room: checkout:${idPanier}`,
+        );
+        this.walkoutGateway.emitCheckoutSuccess(idPanier, {
+          message: 'Checkout completed',
+          data: {
+            idPanier,
+            idRecu: finalized.recuId,
+            total: finalPrice,
+            source: 'CLIENT_CHECKOUT',
+            checkedOutBy: user.idUtilisateur,
+            checkedOutRole: user.role,
+          },
+        });
+      }
+    } catch (socketError) {
+      // Log but don't fail checkout if socket fails
+      console.error('[CHECKOUT] Socket emission failed:', socketError);
     }
 
     try {

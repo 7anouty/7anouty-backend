@@ -28,7 +28,9 @@ type JwtPayload = {
     origin: '*',
   },
 })
-export class WalkoutGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class WalkoutGateway
+  implements OnGatewayConnection, OnGatewayDisconnect
+{
   @WebSocketServer()
   server!: Server;
 
@@ -96,6 +98,31 @@ export class WalkoutGateway implements OnGatewayConnection, OnGatewayDisconnect 
       },
     };
   }
+  @SubscribeMessage('checkout.subscribe')
+  async subscribeToCheckout(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { idPanier: string },
+  ) {
+    if (!data?.idPanier) {
+      console.warn('[WS] checkout.subscribe missing idPanier');
+      return {
+        event: 'checkout.subscribed',
+        data: { error: 'Missing idPanier' },
+      };
+    }
+
+    const room = this.getPanierCheckoutRoom(data.idPanier);
+    await client.join(room);
+    console.log(`[WS] Client ${client.id} joined checkout room: ${room}`);
+
+    return {
+      event: 'checkout.subscribed',
+      data: {
+        idPanier: data.idPanier,
+        message: 'Subscribed to checkout notifications',
+      },
+    };
+  }
 
   // ─── Emit methods ─────────────────────────────────────────────────────────────
 
@@ -103,23 +130,44 @@ export class WalkoutGateway implements OnGatewayConnection, OnGatewayDisconnect 
     idCaddie: string,
     payload: { message: string; data: unknown },
   ) {
+    this.server.to(this.getCaddieRoom(idCaddie)).emit('walkout.result', {
+      status: 'success',
+      idCaddie,
+      message: payload.message,
+      data: payload.data,
+      emittedAt: new Date().toISOString(),
+    });
+  }
+
+  emitWalkoutFailure(idCaddie: string, message: string) {
+    this.server.to(this.getCaddieRoom(idCaddie)).emit('walkout.result', {
+      status: 'failed',
+      idCaddie,
+      message,
+      emittedAt: new Date().toISOString(),
+    });
+  }
+  emitCheckoutSuccess(
+    idPanier: string,
+    payload: { message: string; data: unknown },
+  ) {
     this.server
-      .to(this.getCaddieRoom(idCaddie))
+      .to(this.getPanierCheckoutRoom(idPanier))
       .emit('walkout.result', {
         status: 'success',
-        idCaddie,
+        idPanier,
         message: payload.message,
         data: payload.data,
         emittedAt: new Date().toISOString(),
       });
   }
 
-  emitWalkoutFailure(idCaddie: string, message: string) {
+  emitCheckoutFailure(idPanier: string, message: string) {
     this.server
-      .to(this.getCaddieRoom(idCaddie))
+      .to(this.getPanierCheckoutRoom(idPanier))
       .emit('walkout.result', {
         status: 'failed',
-        idCaddie,
+        idPanier,
         message,
         emittedAt: new Date().toISOString(),
       });
@@ -143,6 +191,10 @@ export class WalkoutGateway implements OnGatewayConnection, OnGatewayDisconnect 
     return `cv:${idPanier}`;
   }
 
+  private getPanierCheckoutRoom(idPanier: string) {
+    return `checkout:${idPanier}`;
+  }
+
   private extractPayload(client: Socket): JwtPayload {
     const rawToken =
       (client.handshake.auth?.token as string | undefined) ??
@@ -163,7 +215,9 @@ export class WalkoutGateway implements OnGatewayConnection, OnGatewayDisconnect 
 
   private getBearerToken(authorization?: string | string[]) {
     if (!authorization) return undefined;
-    const value = Array.isArray(authorization) ? authorization[0] : authorization;
+    const value = Array.isArray(authorization)
+      ? authorization[0]
+      : authorization;
     if (!value?.startsWith('Bearer ')) return undefined;
     return value.slice('Bearer '.length);
   }
