@@ -3806,7 +3806,7 @@
             "description": ""
           }
         },
-        "summary": "Payment success - return from Chargily",
+        "summary": "Public success return route for Chargily",
         "tags": [
           "Payments"
         ]
@@ -3821,7 +3821,7 @@
             "description": ""
           }
         },
-        "summary": "Payment failure - return from Chargily",
+        "summary": "Public failure return route for Chargily",
         "tags": [
           "Payments"
         ]
@@ -3948,6 +3948,30 @@
           }
         },
         "summary": "Clear CV session state when customer finishes shopping",
+        "tags": [
+          "CV"
+        ]
+      }
+    },
+    "/cv/remove/{idPanier}": {
+      "post": {
+        "operationId": "CvController_handleRemoveEvent",
+        "parameters": [
+          {
+            "name": "idPanier",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Handle removal from tracker",
         "tags": [
           "CV"
         ]
