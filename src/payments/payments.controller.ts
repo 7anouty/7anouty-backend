@@ -151,14 +151,15 @@ export class PaymentsPublicController {
 
   @SkipThrottle()
   @Get('return/success')
-  @ApiOperation({ summary: 'Payment success - return from Chargily' })
+  @ApiOperation({ summary: 'Public success return route for Chargily' })
   paymentSuccess(@Req() req: Request, @Res() res: Response) {
     const orderId = String((req.query as any).order_id ?? '');
-    const type = String((req.query as any).type ?? 'order');
 
-    console.log(`✅ Payment success - Order: ${orderId}, Type: ${type}`);
+    console.log(`✅ Payment completed - Order: ${orderId}`);
 
-    // ✅ Return HTML that closes the browser and shows success
+    const deepLink = `myapp://payment-success?order_id=${encodeURIComponent(orderId)}`;
+
+    // ✅ Return HTML that redirects to deep link
     const html = `
     <!DOCTYPE html>
     <html>
@@ -175,110 +176,54 @@ export class PaymentsPublicController {
             align-items: center;
             justify-content: center;
             min-height: 100vh;
-            padding: 20px;
+            color: white;
           }
           .container {
             text-align: center;
-            color: white;
-            max-width: 400px;
           }
           .checkmark {
             width: 80px;
             height: 80px;
-            margin: 0 auto 30px;
-            border: 3px solid white;
+            margin: 0 auto 20px;
+            border: 4px solid white;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 50px;
-            animation: scale 0.5s ease-in-out;
+            animation: scaleIn 0.5s ease;
           }
-          @keyframes scale {
-            0% { transform: scale(0); }
-            100% { transform: scale(1); }
+          @keyframes scaleIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
           }
-          h1 {
-            font-size: 28px;
-            font-weight: 900;
-            margin-bottom: 10px;
-            letter-spacing: 0.5px;
-          }
-          p {
-            font-size: 16px;
-            margin-bottom: 20px;
-            opacity: 0.95;
-            line-height: 1.5;
-          }
-          .order-id {
-            font-size: 12px;
-            opacity: 0.7;
-            margin-top: 30px;
-            padding-top: 20px;
-            border-top: 1px solid rgba(255,255,255,0.2);
-          }
-          .loading-text {
-            font-size: 12px;
-            opacity: 0.8;
-            margin-top: 20px;
-            animation: blink 1.5s infinite;
-          }
-          @keyframes blink {
-            0%, 100% { opacity: 0.8; }
-            50% { opacity: 0.3; }
-          }
+          h1 { margin: 0 0 10px; font-size: 28px; font-weight: 900; }
+          p { margin: 0; font-size: 14px; opacity: 0.9; }
         </style>
       </head>
       <body>
         <div class="container">
           <div class="checkmark">✓</div>
-          <h1>تم قبول الدفع</h1>
-          <h1>Payment Successful!</h1>
-          <p>يتم إرجاعك إلى التطبيق</p>
-          <p>Returning to app...</p>
-          <div class="order-id">
-            <div>Order ID: ${orderId || 'Processing...'}</div>
-          </div>
-          <div class="loading-text">Closing...</div>
+          <h1>تم قبول الدفع!</h1>
+          <p>Payment Successful</p>
+          <p style="margin-top: 20px; font-size: 12px;">Returning to app...</p>
         </div>
-
+ 
         <script>
-          // ✅ Close the browser after 1 second
-          window.addEventListener('load', function() {
-            setTimeout(function() {
-              try {
-                // Try to close the window
-                window.close();
-              } catch(e) {
-                console.log('Could not close window');
-              }
-            }, 1000);
-          });
-
-          // ✅ For iOS WebView
-          if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.close) {
+          // ✅ Redirect to deep link immediately (this closes WebBrowser)
+          setTimeout(() => {
+            // Try direct deep link redirect first
+            window.location.href = '${deepLink}';
+          }, 500);
+ 
+          // ✅ Fallback: If deep link doesn't work, try window.close()
+          setTimeout(() => {
             try {
-              window.webkit.messageHandlers.close.postMessage({
-                status: 'success',
-                orderId: '${orderId}',
-                type: '${type}'
-              });
-            } catch(e) {
-              console.log('webkit close failed');
+              window.close();
+            } catch (e) {
+              console.log('Close failed');
             }
-          }
-
-          // ✅ For React Native WebBrowser
-          if (window.RNWebView) {
-            try {
-              window.RNWebView.postMessage(JSON.stringify({
-                status: 'success',
-                orderId: '${orderId}'
-              }));
-            } catch(e) {
-              console.log('RNWebView message failed');
-            }
-          }
+          }, 2000);
         </script>
       </body>
     </html>
@@ -291,11 +236,13 @@ export class PaymentsPublicController {
 
   @SkipThrottle()
   @Get('return/failure')
-  @ApiOperation({ summary: 'Payment failure - return from Chargily' })
+  @ApiOperation({ summary: 'Public failure return route for Chargily' })
   paymentFailure(@Req() req: Request, @Res() res: Response) {
     const orderId = String((req.query as any).order_id ?? '');
 
     console.log(`❌ Payment failed - Order: ${orderId}`);
+
+    const deepLink = `myapp://payment-failure?order_id=${encodeURIComponent(orderId)}`;
 
     const html = `
     <!DOCTYPE html>
@@ -313,65 +260,37 @@ export class PaymentsPublicController {
             align-items: center;
             justify-content: center;
             min-height: 100vh;
-            padding: 20px;
-          }
-          .container {
-            text-align: center;
             color: white;
-            max-width: 400px;
           }
-          .icon {
-            width: 80px;
-            height: 80px;
-            margin: 0 auto 30px;
-            border: 3px solid white;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 50px;
-          }
-          h1 {
-            font-size: 28px;
-            font-weight: 900;
-            margin-bottom: 10px;
-          }
-          p {
-            font-size: 16px;
-            margin-bottom: 10px;
-            opacity: 0.95;
-          }
-          .hint {
-            font-size: 12px;
-            opacity: 0.8;
-            margin-top: 20px;
-          }
+          .container { text-align: center; }
+          .icon { font-size: 70px; margin-bottom: 20px; }
+          h1 { margin: 0 0 10px; font-size: 28px; font-weight: 900; }
+          p { margin: 0; font-size: 14px; opacity: 0.9; }
         </style>
       </head>
       <body>
         <div class="container">
           <div class="icon">✕</div>
           <h1>فشل الدفع</h1>
-          <h1>Payment Failed</h1>
-          <p>يرجى المحاولة مرة أخرى</p>
-          <p>Please try again</p>
-          <div class="hint">Closing...</div>
+          <p>Payment Failed</p>
+          <p style="margin-top: 20px; font-size: 12px;">Returning to app...</p>
         </div>
-
+ 
         <script>
-          window.addEventListener('load', function() {
-            setTimeout(function() {
-              try {
-                window.close();
-              } catch(e) {}
-            }, 2000);
-          });
+          setTimeout(() => {
+            window.location.href = '${deepLink}';
+          }, 500);
+ 
+          setTimeout(() => {
+            try { window.close(); } catch (e) {}
+          }, 2000);
         </script>
       </body>
     </html>
   `;
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     return res.send(html);
   }
 
