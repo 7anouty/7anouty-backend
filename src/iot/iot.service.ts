@@ -443,4 +443,55 @@ export class IotService {
       },
     });
   }
+
+  async removeProductCvInternal(dto: {
+    idPanier: string;
+    idProduit: string;
+  }): Promise<any> {
+    const { idPanier, idProduit } = dto;
+
+    const panier = await prisma.panier.findUnique({
+      where: { idPanier },
+    });
+
+    if (!panier || panier.status === 'CHECKED_OUT') {
+      throw new BadRequestException('Invalid panier');
+    }
+
+    const produitPanier = await prisma.produitPanier.findUnique({
+      where: { idProduit_idPanier: { idProduit, idPanier } },
+    });
+
+    if (!produitPanier) {
+      return { success: false, message: 'Product not in cart' };
+    }
+
+    if (produitPanier.qte > 1) {
+      await prisma.produitPanier.update({
+        where: { idProduit_idPanier: { idProduit, idPanier } },
+        data: { qte: produitPanier.qte - 1 },
+      });
+    } else {
+      await prisma.produitPanier.delete({
+        where: { idProduit_idPanier: { idProduit, idPanier } },
+      });
+    }
+
+    const updated = await prisma.panier.findUnique({
+      where: { idPanier },
+      include: { produitPaniers: { include: { produit: true } } },
+    });
+
+    const produit = await prisma.produit.findUnique({
+      where: { idProduit },
+    });
+
+    this.logger.log(`CV Remove: ${produit?.nomProduit} from ${idPanier}`);
+
+    return {
+      success: true,
+      product: { idProduit, nomProduit: produit?.nomProduit },
+      cartTotal: updated?.poidsTotale || 0,
+    };
+  }
 }

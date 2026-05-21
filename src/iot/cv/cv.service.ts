@@ -3,9 +3,10 @@ import { AiClientService } from '../ai-client.service';
 import { WalkoutGateway } from '../walkout/walkout.gateway';
 import { IotService } from '../iot.service';
 import { DetectionMethod } from '../dto/add-product-cv.dto';
-import { Cron } from '@nestjs/schedule'; 
+import { Cron } from '@nestjs/schedule';
+import { TrackingClientService } from './tracking-client.service';
 const CONFIDENCE_THRESHOLD = 0.45;
-const COOLDOWN_MS = 5000; 
+const COOLDOWN_MS = 5000;
 const DEDUP_WINDOW_MS = 5000; // ignore same product within 10s
 const FRAMES_TO_SEND = 1;
 const DIFF_THRESHOLD = 20;
@@ -28,6 +29,7 @@ export class CvService implements OnModuleInit {
     private readonly aiClient: AiClientService,
     private readonly walkoutGateway: WalkoutGateway,
     private readonly iotService: IotService,
+    private readonly trackingClient: TrackingClientService,
   ) {}
 
   @Cron('*/1 * * * *')
@@ -41,40 +43,39 @@ export class CvService implements OnModuleInit {
   }
 
   async onModuleInit() {
-  await this.aiClient.checkHealth();
-  this.logger.log('HuggingFace warmed on startup');
-}
+    await this.aiClient.checkHealth();
+    this.logger.log('HuggingFace warmed on startup');
+  }
 
   // ─── Called by CvController on every frame from ESP32 ───────────────────────
 
-  
   async handleFrame(
-  idPanier: string,
-  imageBuffer: Buffer,
-): Promise<{ status: string }> {
-  const state = this.getOrCreateSession(idPanier);
-  const now = Date.now();
+    idPanier: string,
+    imageBuffer: Buffer,
+  ): Promise<{ status: string }> {
+    const state = this.getOrCreateSession(idPanier);
+    const now = Date.now();
 
-  if (now - state.lastSentTime < COOLDOWN_MS) {
-    return { status: 'cooldown' };
+    if (now - state.lastSentTime < COOLDOWN_MS) {
+      return { status: 'cooldown' };
+    }
+
+    state.frameBuffer.push(imageBuffer);
+
+    if (state.frameBuffer.length < FRAMES_TO_SEND) {
+      return { status: 'waiting' };
+    }
+
+    const framesToDispatch = [...state.frameBuffer];
+    state.frameBuffer = [];
+    state.lastSentTime = now;
+
+    this.dispatchFrames(idPanier, framesToDispatch).catch((err) =>
+      this.logger.error(`dispatchFrames error for panier ${idPanier}: ${err}`),
+    );
+
+    return { status: 'processing' };
   }
-
-  state.frameBuffer.push(imageBuffer);
-
-  if (state.frameBuffer.length < FRAMES_TO_SEND) {
-    return { status: 'waiting' };
-  }
-
-  const framesToDispatch = [...state.frameBuffer];
-  state.frameBuffer = [];
-  state.lastSentTime = now;
-
-  this.dispatchFrames(idPanier, framesToDispatch).catch((err) =>
-    this.logger.error(`dispatchFrames error for panier ${idPanier}: ${err}`),
-  );
-
-  return { status: 'processing' };
-}
 
   // ─── Send all frames in parallel, pick best confidence ──────────────────────
 
@@ -191,11 +192,11 @@ export class CvService implements OnModuleInit {
   // ─── Stability helper ────────────────────────────────────────────────────────
 
   private areFramesSimilar(a: Buffer, b: Buffer): boolean {
-  if (a.length === 0 || b.length === 0) return false;
+    if (a.length === 0 || b.length === 0) return false;
 
-  const ratio = Math.min(a.length, b.length) / Math.max(a.length, b.length);
-  return ratio > 0.92;
-}
+    const ratio = Math.min(a.length, b.length) / Math.max(a.length, b.length);
+    return ratio > 0.92;
+  }
 
   // ─── Session management ──────────────────────────────────────────────────────
 
@@ -218,36 +219,69 @@ export class CvService implements OnModuleInit {
     this.logger.log(`Session cleared for panier ${idPanier}`);
   }
   async handleDirectResult(
-  idPanier: string,
-  productName: string,
-  confidence: number,
-): Promise<{ status: string }> {
-  const state = this.getOrCreateSession(idPanier);
-  const now = Date.now();
+    idPanier: string,
+    productName: string,
+    confidence: number,
+  ): Promise<{ status: string }> {
+    const state = this.getOrCreateSession(idPanier);
+    const now = Date.now();
 
-  if (now - state.lastSentTime < COOLDOWN_MS) {
-    return { status: 'cooldown' };
+    if (now - state.lastSentTime < COOLDOWN_MS) {
+      return { status: 'cooldown' };
+    }
+
+    state.lastSentTime = now;
+
+    // Dedup check
+    if (
+      state.lastScannedProduct === productName &&
+      now - state.lastScannedTime < DEDUP_WINDOW_MS
+    ) {
+      this.logger.log(`Duplicate ignored: "${productName}"`);
+      return { status: 'duplicate' };
+    }
+
+    state.lastScannedProduct = productName;
+    state.lastScannedTime = now;
+
+    // Fire and forget — same as before
+    this.addDetectedProduct(idPanier, productName, confidence).catch((err) =>
+      this.logger.error(`addDetectedProduct error: ${err}`),
+    );
+
+    return { status: 'processing' };
   }
 
-  state.lastSentTime = now;
+  async handleRemoveEvent(
+    idPanier: string,
+    productName: string,
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      const produit = await this.iotService.findProductByName(productName);
+      if (!produit) {
+        return { success: false, message: `Product not found` };
+      }
 
-  // Dedup check
-  if (
-    state.lastScannedProduct === productName &&
-    now - state.lastScannedTime < DEDUP_WINDOW_MS
-  ) {
-    this.logger.log(`Duplicate ignored: "${productName}"`);
-    return { status: 'duplicate' };
+      const result = await this.iotService.removeProductCvInternal({
+        idPanier,
+        idProduit: produit.idProduit,
+      });
+
+      if (result.success) {
+        this.walkoutGateway.emitProductDetected(idPanier, {
+          success: true,
+          event: 'remove',
+          data: result,
+        });
+        // Notify tracker of removal (so it doesn't re-fire)
+        this.trackingClient
+          .syncBasket(idPanier, productName, -1)
+          .catch(() => {});
+      }
+
+      return result;
+    } catch (error: any) {
+      return { success: false, message: error.message };
+    }
   }
-
-  state.lastScannedProduct = productName;
-  state.lastScannedTime = now;
-
-  // Fire and forget — same as before
-  this.addDetectedProduct(idPanier, productName, confidence).catch((err) =>
-    this.logger.error(`addDetectedProduct error: ${err}`),
-  );
-
-  return { status: 'processing' };
-}
 }

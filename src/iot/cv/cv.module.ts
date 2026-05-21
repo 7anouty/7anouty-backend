@@ -6,6 +6,7 @@ import { CvService } from './cv.service';
 import { AiClientService } from '../ai-client.service';
 import { IotModule } from '../iot.module';
 import { ConfigModule } from '@nestjs/config';
+import { TrackingClientService } from './tracking-client.service';
 
 @Module({
   imports: [
@@ -15,7 +16,7 @@ import { ConfigModule } from '@nestjs/config';
     forwardRef(() => IotModule),
   ],
   controllers: [CvController],
-  providers: [CvService, AiClientService],
+  providers: [CvService, AiClientService, TrackingClientService],
   exports: [CvService],
 })
 export class CvModule {}

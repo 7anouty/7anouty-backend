@@ -9,7 +9,13 @@ import {
   Body,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { CvService } from './cv.service';
 
@@ -25,7 +31,10 @@ export class CvController {
       limits: { fileSize: 5 * 1024 * 1024 },
       fileFilter: (_req, file, cb) => {
         if (!file.mimetype.match(/^image\/(jpeg|jpg)$/)) {
-          return cb(new BadRequestException('Only JPEG images are accepted'), false);
+          return cb(
+            new BadRequestException('Only JPEG images are accepted'),
+            false,
+          );
         }
         cb(null, true);
       },
@@ -43,7 +52,11 @@ export class CvController {
     schema: {
       type: 'object',
       properties: {
-        image: { type: 'string', format: 'binary', description: 'Raw JPEG frame' },
+        image: {
+          type: 'string',
+          format: 'binary',
+          description: 'Raw JPEG frame',
+        },
       },
       required: ['image'],
     },
@@ -73,14 +86,30 @@ export class CvController {
     @Param('idPanier') idPanier: string,
     @Body() body: { productName: string; confidence: number },
   ) {
-    return this.cvService.handleDirectResult(idPanier, body.productName, body.confidence);
+    return this.cvService.handleDirectResult(
+      idPanier,
+      body.productName,
+      body.confidence,
+    );
   }
 
   @SkipThrottle()
   @Delete('session/:idPanier')
-  @ApiOperation({ summary: 'Clear CV session state when customer finishes shopping' })
+  @ApiOperation({
+    summary: 'Clear CV session state when customer finishes shopping',
+  })
   clearSession(@Param('idPanier') idPanier: string) {
     this.cvService.clearSession(idPanier);
     return { success: true, message: `Session cleared for panier ${idPanier}` };
+  }
+
+  @SkipThrottle()
+  @Post('remove/:idPanier')
+  @ApiOperation({ summary: 'Handle removal from tracker' })
+  async handleRemoveEvent(
+    @Param('idPanier') idPanier: string,
+    @Body() body: { productName: string },
+  ) {
+    return this.cvService.handleRemoveEvent(idPanier, body.productName);
   }
 }
