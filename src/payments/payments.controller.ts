@@ -151,85 +151,275 @@ export class PaymentsPublicController {
 
   @SkipThrottle()
   @Get('return/success')
-  @ApiOperation({ summary: 'Public success return route for Chargily' })
+  @ApiOperation({ summary: 'Payment success - return from Chargily' })
   paymentSuccess(@Req() req: Request, @Res() res: Response) {
     const orderId = String((req.query as any).order_id ?? '');
-    const frontendUrl = this.config.get<string>('FRONTEND_URL');
+    const type = String((req.query as any).type ?? 'order');
 
-    if (frontendUrl) {
-      const base = frontendUrl.replace(/\/$/, '');
-return res.redirect(
-  `7anouty://payment-result?status=success&order_id=${encodeURIComponent(orderId)}`,
-);
-    }
+    console.log(`✅ Payment success - Order: ${orderId}, Type: ${type}`);
 
-    return res.status(HttpStatus.OK).json({
-      success: true,
-      message: 'Payment completed successfully',
-      orderId: orderId || null,
-    });
+    // ✅ Return HTML that closes the browser and shows success
+    const html = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Payment Success</title>
+        <style>
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+          }
+          .container {
+            text-align: center;
+            color: white;
+            max-width: 400px;
+          }
+          .checkmark {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 30px;
+            border: 3px solid white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            animation: scale 0.5s ease-in-out;
+          }
+          @keyframes scale {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+          }
+          h1 {
+            font-size: 28px;
+            font-weight: 900;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+          }
+          p {
+            font-size: 16px;
+            margin-bottom: 20px;
+            opacity: 0.95;
+            line-height: 1.5;
+          }
+          .order-id {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+          }
+          .loading-text {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 20px;
+            animation: blink 1.5s infinite;
+          }
+          @keyframes blink {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 0.3; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="checkmark">✓</div>
+          <h1>تم قبول الدفع</h1>
+          <h1>Payment Successful!</h1>
+          <p>يتم إرجاعك إلى التطبيق</p>
+          <p>Returning to app...</p>
+          <div class="order-id">
+            <div>Order ID: ${orderId || 'Processing...'}</div>
+          </div>
+          <div class="loading-text">Closing...</div>
+        </div>
+
+        <script>
+          // ✅ Close the browser after 1 second
+          window.addEventListener('load', function() {
+            setTimeout(function() {
+              try {
+                // Try to close the window
+                window.close();
+              } catch(e) {
+                console.log('Could not close window');
+              }
+            }, 1000);
+          });
+
+          // ✅ For iOS WebView
+          if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.close) {
+            try {
+              window.webkit.messageHandlers.close.postMessage({
+                status: 'success',
+                orderId: '${orderId}',
+                type: '${type}'
+              });
+            } catch(e) {
+              console.log('webkit close failed');
+            }
+          }
+
+          // ✅ For React Native WebBrowser
+          if (window.RNWebView) {
+            try {
+              window.RNWebView.postMessage(JSON.stringify({
+                status: 'success',
+                orderId: '${orderId}'
+              }));
+            } catch(e) {
+              console.log('RNWebView message failed');
+            }
+          }
+        </script>
+      </body>
+    </html>
+  `;
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return res.send(html);
   }
 
   @SkipThrottle()
   @Get('return/failure')
-  @ApiOperation({ summary: 'Public failure return route for Chargily' })
+  @ApiOperation({ summary: 'Payment failure - return from Chargily' })
   paymentFailure(@Req() req: Request, @Res() res: Response) {
     const orderId = String((req.query as any).order_id ?? '');
-    const frontendUrl = this.config.get<string>('FRONTEND_URL');
 
-    if (frontendUrl) {
-      const base = frontendUrl.replace(/\/$/, '');
-return res.redirect(
-  `7anouty://payment-result?status=failure&order_id=${encodeURIComponent(orderId)}`,
-);
+    console.log(`❌ Payment failed - Order: ${orderId}`);
+
+    const html = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Payment Failed</title>
+        <style>
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+          }
+          .container {
+            text-align: center;
+            color: white;
+            max-width: 400px;
+          }
+          .icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 30px;
+            border: 3px solid white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+          }
+          h1 {
+            font-size: 28px;
+            font-weight: 900;
+            margin-bottom: 10px;
+          }
+          p {
+            font-size: 16px;
+            margin-bottom: 10px;
+            opacity: 0.95;
+          }
+          .hint {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 20px;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="icon">✕</div>
+          <h1>فشل الدفع</h1>
+          <h1>Payment Failed</h1>
+          <p>يرجى المحاولة مرة أخرى</p>
+          <p>Please try again</p>
+          <div class="hint">Closing...</div>
+        </div>
+
+        <script>
+          window.addEventListener('load', function() {
+            setTimeout(function() {
+              try {
+                window.close();
+              } catch(e) {}
+            }, 2000);
+          });
+        </script>
+      </body>
+    </html>
+  `;
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(html);
+  }
+
+  @SkipThrottle()
+  @Post('webhook')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Public Chargily webhook endpoint' })
+  async handleWebhook(
+    @Req() req: RawBodyRequest<Request>,
+    @Headers('signature') signature: string,
+  ) {
+    const rawBody = req.rawBody?.toString('utf8');
+
+    if (!rawBody) {
+      console.error('❌ Missing raw body');
+      throw new BadRequestException('Missing raw body');
     }
 
-    return res.status(HttpStatus.OK).json({
-      success: false,
-      message: 'Payment failed or was cancelled',
-      orderId: orderId || null,
-    });
+    if (!signature) {
+      console.error('❌ Missing signature header');
+      throw new BadRequestException('Missing signature header');
+    }
+
+    console.log(
+      '📨 Webhook received with signature:',
+      signature.substring(0, 20) + '...',
+    );
+
+    // ✅ VERIFY SIGNATURE
+    const isValid = this.paymentsService.verifyWebhookSignature(
+      rawBody,
+      signature,
+    );
+    if (!isValid) {
+      console.error('❌ Signature verification failed!');
+      console.error('   Raw body:', rawBody.substring(0, 100));
+      console.error('   Signature:', signature);
+      throw new BadRequestException('Invalid signature');
+    }
+
+    console.log('✅ Signature verified');
+
+    // ✅ PROCESS WEBHOOK
+    const event = JSON.parse(rawBody);
+    console.log('📥 Processing event:', event.type);
+
+    await this.paymentsService.handleWebhook(event);
+
+    return { received: true };
   }
-
-@SkipThrottle()
-@Post('webhook')
-@HttpCode(HttpStatus.OK)
-@ApiOperation({ summary: 'Public Chargily webhook endpoint' })
-async handleWebhook(
-  @Req() req: RawBodyRequest<Request>,
-  @Headers('signature') signature: string,
-) {
-  const rawBody = req.rawBody?.toString('utf8');
-
-  if (!rawBody) {
-    console.error('❌ Missing raw body');
-    throw new BadRequestException('Missing raw body');
-  }
-
-  if (!signature) {
-    console.error('❌ Missing signature header');
-    throw new BadRequestException('Missing signature header');
-  }
-
-  console.log('📨 Webhook received with signature:', signature.substring(0, 20) + '...');
-
-  // ✅ VERIFY SIGNATURE
-  const isValid = this.paymentsService.verifyWebhookSignature(rawBody, signature);
-  if (!isValid) {
-    console.error('❌ Signature verification failed!');
-    console.error('   Raw body:', rawBody.substring(0, 100));
-    console.error('   Signature:', signature);
-    throw new BadRequestException('Invalid signature');
-  }
-
-  console.log('✅ Signature verified');
-
-  // ✅ PROCESS WEBHOOK
-  const event = JSON.parse(rawBody);
-  console.log('📥 Processing event:', event.type);
-  
-  await this.paymentsService.handleWebhook(event);
-
-  return { received: true };
-}
 }

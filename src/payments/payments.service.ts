@@ -477,7 +477,7 @@ export class PaymentsService {
     });
   }
 
-   async finalizePaidOrder(
+  async finalizePaidOrder(
     tx: Prisma.TransactionClient,
     orderId: string,
     payment: {
