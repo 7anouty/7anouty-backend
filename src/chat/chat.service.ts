@@ -807,7 +807,9 @@ Never output speaker labels such as USER: or ASSISTANT:.
         return `There are no active offers on ${productNames} right now, and no other offers are available.`;
       }
 
-      const otherLines = otherOffers.map((po) => this.formatOfferLine(po));
+      const otherLines = otherOffers.map((po) =>
+        this.formatOfferLine(po, language),
+      );
 
       if (language === 'fr') {
         return (
@@ -834,7 +836,9 @@ Never output speaker labels such as USER: or ASSISTANT:.
       return "I couldn't find any active offers right now.";
     }
 
-    const lines = activeProductOffers.map((po) => this.formatOfferLine(po));
+    const lines = activeProductOffers.map((po) =>
+      this.formatOfferLine(po, language),
+    );
 
     if (language === 'fr') return `Offres actives:\n- ${lines.join('\n- ')}`;
     if (language === 'ar') return `العروض النشطة:\n- ${lines.join('\n- ')}`;
@@ -842,18 +846,22 @@ Never output speaker labels such as USER: or ASSISTANT:.
   }
 
   /**
-   * Formats a single produitOffre row into a human-readable line.
+   * Formats a single produitOffre row into a human-readable line in the
+   * user's language (fr / ar / en).
    * Shows: product name, offer name (if any), discount type, original price, and end date.
    */
-  private formatOfferLine(po: {
-    produit: { nomProduit: string; prixP: number };
-    offre: {
-      nomOffre?: string | null;
-      tauxReduction: number | null;
-      prixPromo: number | null;
-      dateFin: Date;
-    };
-  }): string {
+  private formatOfferLine(
+    po: {
+      produit: { nomProduit: string; prixP: number };
+      offre: {
+        nomOffre?: string | null;
+        tauxReduction: number | null;
+        prixPromo: number | null;
+        dateFin: Date;
+      };
+    },
+    language: 'fr' | 'en' | 'ar' = 'fr',
+  ): string {
     const name = po.produit.nomProduit;
     const offerLabel = po.offre.nomOffre ? ` (${po.offre.nomOffre})` : '';
     const until = po.offre.dateFin.toISOString().slice(0, 10);
@@ -863,13 +871,29 @@ Never output speaker labels such as USER: or ASSISTANT:.
         po.produit.prixP *
         (1 - po.offre.tauxReduction / 100)
       ).toFixed(0);
+
+      if (language === 'fr') {
+        return `${name}${offerLabel} : -${po.offre.tauxReduction}% → ${discounted} DA (au lieu de ${po.produit.prixP} DA) jusqu'au ${until}`;
+      }
+      if (language === 'ar') {
+        return `${name}${offerLabel}: تخفيض ${po.offre.tauxReduction}%‏ ← ${discounted} دج (عوضًا عن ${po.produit.prixP} دج) حتى ${until}`;
+      }
       return `${name}${offerLabel}: -${po.offre.tauxReduction}% → ${discounted} DA (was ${po.produit.prixP} DA) until ${until}`;
     }
 
     if (po.offre.prixPromo !== null) {
+      if (language === 'fr') {
+        return `${name}${offerLabel} : ${po.offre.prixPromo} DA (au lieu de ${po.produit.prixP} DA) jusqu'au ${until}`;
+      }
+      if (language === 'ar') {
+        return `${name}${offerLabel}: ${po.offre.prixPromo} دج (عوضًا عن ${po.produit.prixP} دج) حتى ${until}`;
+      }
       return `${name}${offerLabel}: ${po.offre.prixPromo} DA (was ${po.produit.prixP} DA) until ${until}`;
     }
 
+    if (language === 'fr')
+      return `${name}${offerLabel} : offre active jusqu'au ${until}`;
+    if (language === 'ar') return `${name}${offerLabel}: عرض نشط حتى ${until}`;
     return `${name}${offerLabel}: offer active until ${until}`;
   }
 
@@ -1181,7 +1205,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
         parts.push(
           `ACTIVE OFFERS:\n` +
             activeProductOffers
-              .map((po) => this.formatOfferLine(po))
+              .map((po) => this.formatOfferLine(po, 'en'))
               .map((line) => `- ${line}`)
               .join('\n'),
         );
