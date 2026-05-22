@@ -136,22 +136,24 @@ export class ChatService {
         (word) =>
           /^[a-z]{4,}$/.test(word) &&
           !STOPWORDS.has(word) &&
-          // Skip question/navigation words that are not product names
+          // Skip question/navigation/attribute words that are NOT product names.
+          // These are words that appear in attribute questions ("how much does it
+          // cost?", "is it available?") but never in a product name.
           ![
-            'find',
-            'where',
-            'locate',
-            'located',
-            'aisle',
-            'rayon',
-            'tell',
-            'show',
-            'give',
-            'want',
-            'need',
-            'please',
-            'look',
-            'looking',
+            // navigation
+            'find', 'where', 'locate', 'located', 'aisle', 'rayon',
+            'tell', 'show', 'give', 'want', 'need', 'please', 'look', 'looking',
+            // price / quantity question words
+            'cost', 'much', 'does', 'price', 'prix', 'combien', 'coute', 'coûte',
+            'costs', 'worth', 'cheap', 'expensive',
+            // stock/availability question words
+            'available', 'availability', 'stock', 'have', 'sell', 'selling',
+            'stocked', 'left', 'remaining',
+            // general filler
+            'like', 'know', 'more', 'info', 'information', 'details', 'data',
+            'tell', 'explain', 'describe', 'list', 'many', 'much', 'some',
+            'your', 'their', 'which', 'when', 'does', 'also', 'just',
+            'only', 'even', 'same', 'other', 'another', 'else',
           ].includes(word),
       )
       .slice(0, 5);
@@ -183,18 +185,26 @@ export class ChatService {
     const history = await this.prisma.chatMessage.findMany({
       where: { idSession: sessionId },
       orderBy: { createdAt: 'asc' },
-      take: 4,
+      take: 20,
     });
+
+    // The last assistant message is the key memory anchor.
+    // If the bot said "here are similar products: a, b, c" and the user
+    // replies just "b", we resolve "b" against what the bot last said.
+    const lastAssistantReply = [...history]
+      .reverse()
+      .find((m) => m.role === 'assistant')?.content ?? '';
 
     const systemPrompt = this.loadSystemPrompt();
     const recentConversation = history
-      .slice(-4)
       .map((message) => `${message.role}: ${message.content}`)
       .join('\n');
 
     const context = await this.buildContext(
       userId,
       `${recentConversation}\nuser: ${dto.message}`,
+      dto.message,
+      lastAssistantReply,
     );
 
     const runtimeGuard = `
@@ -705,22 +715,45 @@ Never output speaker labels such as USER: or ASSISTANT:.
     message: string,
     history: HistoryEntry[],
   ) {
+    // Step 1: current message has an explicit product keyword — use it directly.
     const currentMatches = await this.findProductsByText(message);
     if (currentMatches.length) {
       return currentMatches;
     }
 
+    // Step 2: bare attribute question (price/stock/rayon/…) with NO product name.
+    // Only resolve from history when the IMMEDIATELY preceding exchange
+    // was actually about a product — not a general question from a past session.
     if (!this.isFollowUpQuestion(message.toLowerCase())) {
       return [];
     }
 
-    const recentText = history
-      .slice(-4)
+    // The last assistant reply is the most reliable anchor: the bot just named
+    // specific products there (e.g. "here are similar products: a, b, c").
+    // We only use it if it actually contains product keywords — otherwise we
+    // refuse to guess and return [] so the caller asks for clarification.
+    const lastAssistant = [...history]
       .reverse()
-      .map((entry) => entry.content)
-      .join('\n');
+      .find((m) => m.role === 'assistant')?.content ?? '';
 
-    return this.findProductsByText(recentText);
+    if (lastAssistant) {
+      const fromLastReply = await this.findProductsByText(lastAssistant);
+      if (fromLastReply.length) return fromLastReply;
+    }
+
+    // Last user message before this one — covers "I want fromage X" → "how much?"
+    const lastUserMsg = [...history]
+      .reverse()
+      .find((m) => m.role === 'user' && m.content !== message)?.content ?? '';
+
+    if (lastUserMsg) {
+      const fromLastUser = await this.findProductsByText(lastUserMsg);
+      if (fromLastUser.length) return fromLastUser;
+    }
+
+    // Nothing in the immediate context names a product → return empty so the
+    // bot asks "which product do you mean?" instead of guessing from old history.
+    return [];
   }
 
   private async findProductsByText(text: string) {
@@ -729,35 +762,76 @@ Never output speaker labels such as USER: or ASSISTANT:.
       return [];
     }
 
-    // First try: exact word/token match — nomProduit must START WITH the keyword
-    // (covers "Lait entier", "Milk UHT", etc.) using a stricter filter
+    // Extract the raw meaningful tokens directly from the user's message
+    // (before synonym expansion). These are the "specific" terms the user typed,
+    // e.g. ["cheesy"] from "fromage cheesy". We use them to boost ranking.
+    const rawTokens = text
+      .toLowerCase()
+      .split(/\s+/)
+      .map((w) => w.replace(/[^a-z0-9\u0600-\u06FF]/g, ''))
+      .filter((w) => w.length >= 3 && !STOPWORDS.has(w));
+
     const products = await this.prisma.produit.findMany({
       where: {
         OR: keywords.map((keyword) => ({
           nomProduit: { contains: keyword, mode: 'insensitive' },
         })),
       },
-      orderBy: [{ quantite: 'desc' }, { nomProduit: 'asc' }],
-      take: 10,
+      // Fetch more candidates so re-ranking has enough to work with
+      take: 20,
     });
 
     if (!products.length) return [];
 
-    // Post-filter: keep only products where the keyword appears as a whole word
-    // in the product name, not just as an accidental substring
+    // Post-filter: keep only products where at least one keyword appears as a
+    // whole word in the product name, not just as an accidental substring
     const filtered = products.filter((p) => {
       const name = p.nomProduit.toLowerCase();
       return keywords.some((kw) => {
-        // Arabic: substring is fine (no spaces in compound words)
         if (/[\u0600-\u06FF]/.test(kw)) return name.includes(kw.toLowerCase());
-        // Latin: must be a whole word inside the product name
         const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         return new RegExp(`\\b${escaped}\\b`, 'i').test(name);
       });
     });
 
-    // If post-filtering removes everything, fall back to the raw list
-    return (filtered.length ? filtered : products).slice(0, 5);
+    const candidates = filtered.length ? filtered : products;
+
+    // Score each candidate:
+    //  +3  for every raw token from the user's message that appears as a whole
+    //      word in the product name (highest specificity signal)
+    //  +1  for every expanded keyword that appears as a whole word in the name
+    // Ties are broken by stock quantity (desc) then name (asc)
+    const scored = candidates.map((p) => {
+      const name = p.nomProduit.toLowerCase();
+      let score = 0;
+
+      for (const token of rawTokens) {
+        const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const pattern = /[\u0600-\u06FF]/.test(token)
+          ? new RegExp(escaped, 'i')
+          : new RegExp(`\\b${escaped}\\b`, 'i');
+        if (pattern.test(name)) score += 3;
+      }
+
+      for (const kw of keywords) {
+        const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const pattern = /[\u0600-\u06FF]/.test(kw)
+          ? new RegExp(escaped, 'i')
+          : new RegExp(`\\b${escaped}\\b`, 'i');
+        if (pattern.test(name)) score += 1;
+      }
+
+      return { product: p, score };
+    });
+
+    scored.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (b.product.quantite !== a.product.quantite)
+        return b.product.quantite - a.product.quantite;
+      return a.product.nomProduit.localeCompare(b.product.nomProduit);
+    });
+
+    return scored.map((s) => s.product).slice(0, 5);
   }
 
   private async buildOfferFallbackReply(
@@ -1111,106 +1185,384 @@ Never output speaker labels such as USER: or ASSISTANT:.
       .trim();
   }
 
-  private async buildContext(userId: string, message: string) {
+  private async buildContext(userId: string, message: string, rawMessage?: string, lastAssistantReply?: string) {
     const parts: string[] = [];
+    const lower = message.toLowerCase();
+    const rawLower = (rawMessage ?? message).toLowerCase();
+    const now = new Date();
 
+    // ── 1. CLIENT PROFILE ────────────────────────────────────────────────────
     const user = await this.prisma.utilisateur.findUnique({
       where: { idUtilisateur: userId },
       include: { client: true },
     });
 
     if (user?.client) {
-      const allergies = user.client.allergies ?? [];
-      const prefs = user.client.preferencesAlimentaires ?? [];
-      parts.push(
-        `CLIENT PROFILE:\n` +
-          `- Allergies: ${allergies.length ? allergies.join(', ') : 'None'}\n` +
-          `- Preferences: ${prefs.length ? prefs.join(', ') : 'None'}`,
-      );
+      const c = user.client;
+      const allergies = c.allergies ?? [];
+      const prefs = c.preferencesAlimentaires ?? [];
+
+      // Always include core profile
+      const profileLines = [
+        `- Name: ${user.prenom} ${user.nom}`,
+        `- Allergies: ${allergies.length ? allergies.join(', ') : 'None'}`,
+        `- Dietary preferences: ${prefs.length ? prefs.join(', ') : 'None'}`,
+      ];
+
+      // Include loyalty data when relevant
+      const asksAboutPoints =
+        rawLower.includes('point') ||
+        rawLower.includes('points') ||
+        rawLower.includes('solde') ||
+        rawLower.includes('balance') ||
+        rawLower.includes('fidélité') ||
+        rawLower.includes('fidelite') ||
+        rawLower.includes('loyalty') ||
+        rawLower.includes('reward') ||
+        rawLower.includes('récompense');
+
+      if (asksAboutPoints) {
+        profileLines.push(`- Loyalty points: ${c.points}`);
+        profileLines.push(`- Account balance: ${c.solde} DA`);
+
+        // Recent points transactions
+        const txns = await this.prisma.pointsTransaction.findMany({
+          where: { idClient: c.idClient },
+          orderBy: { createdAt: 'desc' },
+          take: 5,
+        });
+        if (txns.length) {
+          const txnLines = txns.map(
+            (t) =>
+              `  [${t.type}] ${t.points > 0 ? '+' : ''}${t.points} pts → balance: ${t.balanceAfter} (${t.createdAt.toISOString().slice(0, 10)})`,
+          );
+          profileLines.push(`- Recent point transactions:\n${txnLines.join('\n')}`);
+        }
+
+        // Active loyalty rewards the client can redeem
+        const rewards = await this.prisma.fideliteReward.findMany({
+          where: {
+            isActive: true,
+            OR: [{ validTo: null }, { validTo: { gte: now } }],
+          },
+          orderBy: { pointsCost: 'asc' },
+          take: 5,
+        });
+        if (rewards.length) {
+          const rewardLines = rewards.map(
+            (r) =>
+              `  - ${r.titre}: ${r.pointsCost} pts → ${r.discountPercent}% discount` +
+              (r.validTo ? ` (valid until ${r.validTo.toISOString().slice(0, 10)})` : ''),
+          );
+          profileLines.push(`- Available rewards:\n${rewardLines.join('\n')}`);
+        }
+      }
+
+      parts.push(`CLIENT PROFILE:\n${profileLines.join('\n')}`);
     }
 
-    const lower = message.toLowerCase();
-    const asksForOffers =
-      lower.includes('offer') ||
-      lower.includes('offers') ||
-      lower.includes('promo') ||
-      lower.includes('promotion') ||
-      lower.includes('promotions') ||
-      lower.includes('offre') ||
-      lower.includes('offres');
-
-    const isGeneralQuestion = this.isAbout7anouty(lower);
-
-    if (isGeneralQuestion) {
+    // ── Early exit for 7anouty meta-questions ────────────────────────────────
+    if (this.isAbout7anouty(lower)) {
       return parts.join('\n\n');
     }
 
-    const wantsAll = WANTS_ALL_TRIGGERS.some((trigger) =>
-      lower.includes(trigger.toLowerCase()),
+    // ── 2. "SHOW ALL PRODUCTS" ───────────────────────────────────────────────
+    const wantsAll = WANTS_ALL_TRIGGERS.some((t) =>
+      lower.includes(t.toLowerCase()),
     );
 
     if (wantsAll) {
       const total = await this.prisma.produit.count();
       const sample = await this.prisma.produit.findMany({
-        take: 4,
-        orderBy: { idProduit: 'desc' },
+        take: 6,
+        orderBy: { nomProduit: 'asc' },
       });
       if (sample.length) {
         parts.push(
           `PRODUCTS SUMMARY:\n` +
             `- Total products: ${total}\n` +
             `- Sample products:\n` +
-            sample.map((p) => `  - ${p.nomProduit} | ${p.prixP} DA`).join('\n'),
+            sample
+              .map(
+                (p) =>
+                  `  - ${p.nomProduit} | ${p.prixP} DA | stock=${p.quantite} | rayon=${p.rayon} | status=${p.instock}`,
+              )
+              .join('\n'),
         );
       }
-    } else {
-      const keywords = this.translateKeywords(message);
+      return parts.join('\n\n');
+    }
 
-      if (keywords.length) {
-        const products = await this.findProductsByText(message);
+    // ── 3. PRODUCT SEARCH & FULL DETAIL INJECTION ────────────────────────────
+    // Resolve search text: prefer the raw user message, but if it yields
+    // no keywords (e.g. user said just "b" or "that one"), fall back to
+    // the last assistant reply which likely named the products in question.
+    const searchText = rawMessage ?? message;
+    const keywords = this.translateKeywords(searchText);
+    const fallbackText = lastAssistantReply ?? '';
+    const fallbackKeywords = fallbackText ? this.translateKeywords(fallbackText) : [];
 
-        if (products.length) {
-          parts.push(
-            `MATCHING PRODUCTS:\n` +
-              products
-                .map(
-                  (product) =>
-                    `- ${product.nomProduit} | ${product.prixP} DA | stock=${product.quantite} | rayon=${product.rayon}`,
-                )
-                .join('\n'),
+    // Determine whether this looks like a follow-up with no product anchor
+    const isShortFollowUp =
+      searchText.trim().split(/\s+/).length <= 3 &&
+      this.isFollowUpQuestion(searchText.toLowerCase());
+
+    if (keywords.length || (isShortFollowUp && fallbackKeywords.length)) {
+      // If the user message alone has product keywords, search it directly.
+      // Otherwise mine the last assistant reply for the product being discussed.
+      let products = keywords.length
+        ? await this.findProductsByText(searchText)
+        : [];
+
+      if (!products.length && isShortFollowUp && fallbackKeywords.length) {
+        products = await this.findProductsByText(fallbackText);
+      }
+
+      if (products.length) {
+        // Build a rich per-product block covering every question type
+        const productBlocks = products.map((p) => {
+          const lines: string[] = [`PRODUCT: ${p.nomProduit}`];
+
+          // Price & stock (price, rayon, stock, weight questions)
+          lines.push(`  price: ${p.prixP} DA`);
+          lines.push(`  stock_quantity: ${p.quantite}`);
+          lines.push(`  stock_status: ${p.instock}`);
+          lines.push(`  aisle (rayon): ${p.rayon}`);
+          lines.push(`  weight: ${p.poids > 0 ? `${p.poids} kg` : 'N/A'}`);
+
+          // Category & event (category questions, seasonal)
+          lines.push(`  category: ${p.categorie}`);
+          lines.push(`  event: ${p.evenement}`);
+
+          // Rating (rating questions)
+          lines.push(
+            `  rating: ${p.noteGenerale > 0 ? `${p.noteGenerale}/5 (${p.nombreAvis} reviews)` : 'No rating yet'}`,
           );
+
+          // Nutrition (health questions)
+          const hasNutrition = p.glucides > 0 || p.lipides > 0 || p.proteins > 0;
+          if (hasNutrition) {
+            lines.push(
+              `  nutrition (per 100g): carbs=${p.glucides}g | fat=${p.lipides}g | protein=${p.proteins}g`,
+            );
+          } else {
+            lines.push(`  nutrition: not available`);
+          }
+
+          // Ingredients & allergens (ingredients / allergy / label questions)
+          const ingredients = p.ingredients ?? [];
+          lines.push(
+            `  ingredients: ${ingredients.length ? ingredients.join(', ') : 'not listed'}`,
+          );
+          const labels = p.labelsAlimentaires ?? [];
+          lines.push(
+            `  food_labels: ${labels.length ? labels.join(', ') : 'none'}`,
+          );
+
+          // User allergy cross-check (allergy questions)
+          if (user?.client) {
+            const userAllergies = user.client.allergies ?? [];
+            const matches = userAllergies.filter((a) =>
+              ingredients.includes(a),
+            );
+            if (matches.length) {
+              lines.push(
+                `  ⚠ ALLERGEN ALERT for this user: ${matches.join(', ')}`,
+              );
+            } else {
+              lines.push(`  allergen_check: no match with user's declared allergies`);
+            }
+          }
+
+          return lines.join('\n');
+        });
+
+        parts.push(`MATCHING PRODUCTS:\n${productBlocks.join('\n\n')}`);
+
+        // Also fetch active offers for matched products
+        const productIds = products.map((p) => p.idProduit);
+        const productOffers = await this.prisma.produitOffre.findMany({
+          where: {
+            idProduit: { in: productIds },
+            offre: {
+              dateDebut: { lte: now },
+              dateFin: { gte: now },
+            },
+          },
+          include: { produit: true, offre: true },
+        });
+
+        if (productOffers.length) {
+          const offerLines = productOffers.map(
+            (po) => `  - ${this.formatOfferLine(po, 'en')}`,
+          );
+          parts.push(`ACTIVE OFFERS ON THESE PRODUCTS:\n${offerLines.join('\n')}`);
         } else {
+          parts.push(`ACTIVE OFFERS ON THESE PRODUCTS:\nNone currently.`);
         }
       }
     }
 
-    const now = new Date();
+    // ── 4. GENERAL OFFERS (when user asks about promos broadly) ──────────────
+    const asksForOffers =
+      rawLower.includes('offer') ||
+      rawLower.includes('offers') ||
+      rawLower.includes('promo') ||
+      rawLower.includes('promotion') ||
+      rawLower.includes('promotions') ||
+      rawLower.includes('offre') ||
+      rawLower.includes('offres');
 
     if (asksForOffers) {
-      const activeProductOffers = await this.prisma.produitOffre.findMany({
+      const activeOffers = await this.prisma.produitOffre.findMany({
         where: {
           offre: {
             dateDebut: { lte: now },
             dateFin: { gte: now },
           },
         },
+        include: { produit: true, offre: true },
+        take: 8,
+      });
+
+      if (activeOffers.length) {
+        parts.push(
+          `ALL ACTIVE STORE OFFERS:\n` +
+            activeOffers
+              .map((po) => `  - ${this.formatOfferLine(po, 'en')}`)
+              .join('\n'),
+        );
+      } else {
+        parts.push(`ALL ACTIVE STORE OFFERS:\nNo active offers right now.`);
+      }
+    }
+
+    // ── 5. PURCHASE HISTORY (when user asks about their orders / history) ────
+    const asksHistory =
+      rawLower.includes('history') ||
+      rawLower.includes('historique') ||
+      rawLower.includes('commande') ||
+      rawLower.includes('order') ||
+      rawLower.includes('orders') ||
+      rawLower.includes('achat') ||
+      rawLower.includes('achats') ||
+      rawLower.includes('past') ||
+      rawLower.includes('previous');
+
+    if (asksHistory && user?.client) {
+      const recentPaniers = await this.prisma.panier.findMany({
+        where: { idClient: user.client.idClient, status: 'PAID' },
+        orderBy: { dateCreation: 'desc' },
+        take: 5,
         include: {
-          produit: true,
-          offre: true,
+          produitPaniers: { include: { produit: true } },
+          recuPaniers: { include: { recu: true } },
+        },
+      });
+
+      if (recentPaniers.length) {
+        const historyLines = recentPaniers.map((pan) => {
+          const items = pan.produitPaniers
+            .map((pp) => `${pp.produit.nomProduit} x${pp.qte} @ ${pp.prixUnitaire} DA`)
+            .join(', ');
+          const total =
+            pan.recuPaniers?.recu?.prix_total ?? pan.finalPrice ?? pan.poidsTotale;
+          return `  [${pan.dateCreation.toISOString().slice(0, 10)}] Total: ${total} DA | Items: ${items}`;
+        });
+        parts.push(`RECENT PURCHASE HISTORY:\n${historyLines.join('\n')}`);
+      } else {
+        parts.push(`RECENT PURCHASE HISTORY:\nNo completed orders found.`);
+      }
+    }
+
+    // ── 6. SHOPPING LISTS ────────────────────────────────────────────────────
+    const asksLists =
+      rawLower.includes('list') ||
+      rawLower.includes('liste') ||
+      rawLower.includes('shopping list') ||
+      rawLower.includes('liste d\'achats');
+
+    if (asksLists && user?.client) {
+      const clientLists = await this.prisma.clientListAchats.findMany({
+        where: { idClient: user.client.idClient },
+        include: {
+          listAchats: { include: { produits: true } },
         },
         take: 5,
       });
 
-      if (activeProductOffers.length) {
+      if (clientLists.length) {
+        const listLines = clientLists.map((cl) => {
+          const productNames = cl.listAchats.produits
+            .map((p) => p.nomProduit)
+            .join(', ');
+          return `  - "${cl.listAchats.nameList}": ${productNames || 'empty'}`;
+        });
+        parts.push(`SHOPPING LISTS:\n${listLines.join('\n')}`);
+      } else {
+        parts.push(`SHOPPING LISTS:\nNo shopping lists found.`);
+      }
+    }
+
+    // ── 7. RECOMMENDATIONS ───────────────────────────────────────────────────
+    const asksReco =
+      rawLower.includes('recommend') ||
+      rawLower.includes('recommand') ||
+      rawLower.includes('suggestion') ||
+      rawLower.includes('suggest') ||
+      rawLower.includes('pour moi') ||
+      rawLower.includes('for me');
+
+    if (asksReco && user?.client) {
+      const latestReco = await this.prisma.recommandation.findFirst({
+        where: { idClient: user.client.idClient },
+        orderBy: { dateGeneration: 'desc' },
+        include: {
+          recommandationProduits: { include: { produit: true } },
+        },
+      });
+
+      if (latestReco?.recommandationProduits.length) {
+        const recoLines = latestReco.recommandationProduits.map(
+          (rp) =>
+            `  - ${rp.produit.nomProduit} | ${rp.produit.prixP} DA | stock=${rp.produit.quantite}`,
+        );
         parts.push(
-          `ACTIVE OFFERS:\n` +
-            activeProductOffers
-              .map((po) => this.formatOfferLine(po, 'en'))
-              .map((line) => `- ${line}`)
-              .join('\n'),
+          `PERSONALISED RECOMMENDATIONS (generated ${latestReco.dateGeneration.toISOString().slice(0, 10)}):\n` +
+            recoLines.join('\n'),
+        );
+      }
+    }
+
+    // ── 8. ACTIVE CART / PANIER ──────────────────────────────────────────────
+    const asksCart =
+      rawLower.includes('panier') ||
+      rawLower.includes('cart') ||
+      rawLower.includes('basket') ||
+      rawLower.includes('caddie');
+
+    if (asksCart && user?.client) {
+      const activePanier = await this.prisma.panier.findFirst({
+        where: { idClient: user.client.idClient, status: 'ACTIVE' },
+        include: {
+          produitPaniers: { include: { produit: true } },
+        },
+        orderBy: { dateCreation: 'desc' },
+      });
+
+      if (activePanier) {
+        const cartItems = activePanier.produitPaniers.map(
+          (pp) =>
+            `  - ${pp.produit.nomProduit} x${pp.qte} @ ${pp.prixUnitaire} DA`,
+        );
+        const cartTotal = activePanier.finalPrice ?? activePanier.poidsTotale;
+        parts.push(
+          `ACTIVE CART:\n` +
+            `  Total: ${cartTotal} DA\n` +
+            (cartItems.length ? cartItems.join('\n') : '  (empty)'),
         );
       } else {
-        parts.push('ACTIVE OFFERS:\nNo active offers right now.');
+        parts.push(`ACTIVE CART:\nNo active cart found.`);
       }
     }
 
