@@ -715,11 +715,26 @@ export class PaniersService {
       console.error('Failed to refresh profile recommendations:', error);
     }
 
+    const receipt = await this.prisma.recu.findUnique({
+      where: { idRecu: finalized.recuId },
+    });
+    console.log('[CHECKOUT] Final response data:', {
+      idRecu: finalized.recuId,
+      numRecu: receipt?.numRecu,
+      prix_total: receipt?.prix_total,
+      dateR: receipt?.dateR,
+      methodeDePaiement: 'WALLET',
+    });
+
     return {
       success: true,
       status: 'CHECKED_OUT',
       panierId: idPanier,
       idRecu: finalized.recuId,
+      numRecu: receipt?.numRecu,
+      prix_total: receipt?.prix_total ?? finalPrice,
+      dateR: receipt?.dateR,
+      methodeDePaiement: 'WALLET',
       subtotal,
       discountApplied: Math.floor(discountApplied),
       finalPrice: Math.floor(finalPrice),
