@@ -1077,7 +1077,6 @@ Never output speaker labels such as USER: or ASSISTANT:.
       تالت: 3,
       التالت: 3,
       رابع: 4,
-      الرابع: 4,
     };
 
     for (const [phrase, idx] of Object.entries(ORDINALS)) {
