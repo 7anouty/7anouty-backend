@@ -360,7 +360,7 @@ export class ProductsService {
     await this.interactionService.logInteraction(
       idClient,
       idProduit,
-      InteractionType.note,
+      InteractionType.RATING,
       Math.min(note, 5),
     );
 
