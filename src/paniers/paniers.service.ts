@@ -718,13 +718,6 @@ export class PaniersService {
     const receipt = await this.prisma.recu.findUnique({
       where: { idRecu: finalized.recuId },
     });
-    console.log('[CHECKOUT] Final response data:', {
-      idRecu: finalized.recuId,
-      numRecu: receipt?.numRecu,
-      prix_total: receipt?.prix_total,
-      dateR: receipt?.dateR,
-      methodeDePaiement: 'WALLET',
-    });
 
     return {
       success: true,
@@ -732,7 +725,7 @@ export class PaniersService {
       panierId: idPanier,
       idRecu: finalized.recuId,
       numRecu: receipt?.numRecu,
-      prix_total: receipt?.prix_total ?? finalPrice,
+      prix_total: receipt?.prix_total,
       dateR: receipt?.dateR,
       methodeDePaiement: 'WALLET',
       subtotal,
