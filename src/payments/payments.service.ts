@@ -108,8 +108,8 @@ export class PaymentsService {
       const checkout = await this.getChargilyClient().createCheckout({
         amount: amount,
         currency: 'dzd',
-        success_url: `${apiUrl}/payments/return/success?order_id=${order.idOrder}`,
-        failure_url: `${apiUrl}/payments/return/failure?order_id=${order.idOrder}`,
+        success_url: `${apiUrl}/payments/return/success?type=wallet`,
+        failure_url: `${apiUrl}/payments/return/failure?type=wallet`,
         webhook_endpoint: `${webhookUrl}`,
         description: dto.description ?? `Commande 7anouty #${order.idOrder}`,
         locale: 'ar',
@@ -638,8 +638,8 @@ export class PaymentsService {
     const checkout = await this.getChargilyClient().createCheckout({
       amount,
       currency: 'dzd',
-      success_url: `7anouty://payment-result?status=success&type=wallet`,
-      failure_url: `7anouty://payment-result?status=failed&type=wallet`,
+      success_url: `${apiUrl}/payments/return/success?type=wallet`,
+      failure_url: `${apiUrl}/payments/return/failure?type=wallet`,
       webhook_endpoint: `${webhookUrl}`,
       description: `Wallet top-up`,
       locale: 'ar',
