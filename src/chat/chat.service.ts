@@ -57,38 +57,105 @@ const WANTS_ALL_TRIGGERS = [
 // Maps every natural-language way of naming a category → CategorieProduit enum
 const CATEGORY_MAP: Record<string, string[]> = {
   LAITIER: [
-    'laitier', 'laitiers', 'laitière', 'laitières', 'produit laitier',
-    'produits laitiers', 'dairy', 'dairy products', 'milk products',
-    'منتجات الألبان', 'ألبان', 'حليبيات',
+    'laitier',
+    'laitiers',
+    'laitière',
+    'laitières',
+    'produit laitier',
+    'produits laitiers',
+    'dairy',
+    'dairy products',
+    'milk products',
+    'منتجات الألبان',
+    'ألبان',
+    'حليبيات',
   ],
   BOISSON: [
-    'boisson', 'boissons', 'drink', 'drinks', 'beverage', 'beverages',
-    'مشروب', 'مشروبات',
+    'boisson',
+    'boissons',
+    'drink',
+    'drinks',
+    'beverage',
+    'beverages',
+    'مشروب',
+    'مشروبات',
   ],
   BOULANGERIE: [
-    'boulangerie', 'boulangeries', 'pain', 'bakery', 'bread', 'viennoiserie',
-    'مخبزة', 'خبز', 'مخبوزات',
+    'boulangerie',
+    'boulangeries',
+    'pain',
+    'bakery',
+    'bread',
+    'viennoiserie',
+    'مخبزة',
+    'خبز',
+    'مخبوزات',
   ],
   EPICERIE: [
-    'epicerie', 'épicerie', 'épiceries', 'grocery', 'groceries', 'sec',
-    'produits secs', 'dry goods', 'staples', 'بقالة', 'مواد غذائية',
+    'epicerie',
+    'épicerie',
+    'épiceries',
+    'grocery',
+    'groceries',
+    'sec',
+    'produits secs',
+    'dry goods',
+    'staples',
+    'بقالة',
+    'مواد غذائية',
   ],
   FRUITS_LEGUMES: [
-    'fruit', 'fruits', 'légume', 'légumes', 'legume', 'legumes',
-    'fruits et légumes', 'produce', 'fresh produce', 'فاكهة', 'خضروات',
-    'خضر', 'فواكه',
+    'fruit',
+    'fruits',
+    'légume',
+    'légumes',
+    'legume',
+    'legumes',
+    'fruits et légumes',
+    'produce',
+    'fresh produce',
+    'فاكهة',
+    'خضروات',
+    'خضر',
+    'فواكه',
   ],
   VIANDE: [
-    'viande', 'viandes', 'meat', 'meats', 'poulet', 'chicken', 'boeuf',
-    'beef', 'agneau', 'lamb', 'lحم', 'لحم', 'دجاج',
+    'viande',
+    'viandes',
+    'meat',
+    'meats',
+    'poulet',
+    'chicken',
+    'boeuf',
+    'beef',
+    'agneau',
+    'lamb',
+    'lحم',
+    'لحم',
+    'دجاج',
   ],
   SURGELE: [
-    'surgelé', 'surgelés', 'surgelée', 'frozen', 'frozen food',
-    'مجمد', 'مجمدات',
+    'surgelé',
+    'surgelés',
+    'surgelée',
+    'frozen',
+    'frozen food',
+    'مجمد',
+    'مجمدات',
   ],
   SNACK: [
-    'snack', 'snacks', 'chips', 'gâteau', 'gâteaux', 'biscuit', 'biscuits',
-    'gouter', 'goûter', 'وجبة خفيفة', 'سناك', 'حلويات',
+    'snack',
+    'snacks',
+    'chips',
+    'gâteau',
+    'gâteaux',
+    'biscuit',
+    'biscuits',
+    'gouter',
+    'goûter',
+    'وجبة خفيفة',
+    'سناك',
+    'حلويات',
   ],
 };
 
@@ -97,10 +164,13 @@ const CATEGORY_MAP: Record<string, string[]> = {
 const LABEL_MAP: Record<string, string[]> = {
   BIO: ['bio', 'biologique', 'organic', 'بيو', 'عضوي'],
   VEGAN: ['vegan', 'végétalien', 'végétalienne', 'plant-based', 'نباتي كامل'],
-  VEGETARIEN: [
-    'végétarien', 'végétarienne', 'vegetarian', 'végé', 'نباتي',
+  VEGETARIEN: ['végétarien', 'végétarienne', 'vegetarian', 'végé', 'نباتي'],
+  SANS_AROME: [
+    'sans arôme',
+    'sans arome',
+    'no artificial flavour',
+    'بدون نكهات',
   ],
-  SANS_AROME: ['sans arôme', 'sans arome', 'no artificial flavour', 'بدون نكهات'],
   SANS_COLORANT: ['sans colorant', 'no artificial colour', 'بدون ملونات'],
 };
 
@@ -110,21 +180,48 @@ const ALLERGEN_MAP: Record<string, string[]> = {
   GLUTEN: ['gluten', 'blé', 'wheat', 'غلوتين', 'قمح'],
   LAIT: ['lait', 'lactose', 'milk', 'dairy', 'lacto', 'حليب', 'لاكتوز'],
   OEUFS: ['oeuf', 'oeufs', 'egg', 'eggs', 'بيض'],
-  NOIX: ['noix', 'nuts', 'amandes', 'cacahuète', 'peanut', 'almond', 'مكسرات', 'فول سوداني'],
+  NOIX: [
+    'noix',
+    'nuts',
+    'amandes',
+    'cacahuète',
+    'peanut',
+    'almond',
+    'مكسرات',
+    'فول سوداني',
+  ],
   POISSON: ['poisson', 'fish', 'سمك'],
   GELATINE: ['gélatine', 'gelatine', 'gelatin', 'جيلاتين'],
   FARINE: ['farine', 'flour', 'دقيق'],
   SUCRE: ['sucre', 'sugar', 'سكر'],
   SEL: ['sel', 'salt', 'ملح'],
-  HUILE_VEGETALE: ['huile végétale', 'huile vegetale', 'vegetable oil', 'زيت نباتي'],
+  HUILE_VEGETALE: [
+    'huile végétale',
+    'huile vegetale',
+    'vegetable oil',
+    'زيت نباتي',
+  ],
   BEURRE: ['beurre', 'butter', 'زبدة'],
 };
 
 // ── Negation words (used to detect exclusion intent) ─────────────────────────
 const NEGATION_WORDS = [
-  'sans', 'without', 'no ', 'not ', 'except', 'excluding', 'avoid',
-  'allergic', 'allergie', 'allergi', 'intolérant', 'intolerant',
-  'بدون', 'بلا', 'ما يحتويش', 'حساسية',
+  'sans',
+  'without',
+  'no ',
+  'not ',
+  'except',
+  'excluding',
+  'avoid',
+  'allergic',
+  'allergie',
+  'allergi',
+  'intolérant',
+  'intolerant',
+  'بدون',
+  'بلا',
+  'ما يحتويش',
+  'حساسية',
 ];
 
 const STOPWORDS = new Set([
@@ -216,19 +313,71 @@ export class ChatService {
           // cost?", "is it available?") but never in a product name.
           ![
             // navigation
-            'find', 'where', 'locate', 'located', 'aisle', 'rayon',
-            'tell', 'show', 'give', 'want', 'need', 'please', 'look', 'looking',
+            'find',
+            'where',
+            'locate',
+            'located',
+            'aisle',
+            'rayon',
+            'tell',
+            'show',
+            'give',
+            'want',
+            'need',
+            'please',
+            'look',
+            'looking',
             // price / quantity question words
-            'cost', 'much', 'does', 'price', 'prix', 'combien', 'coute', 'coûte',
-            'costs', 'worth', 'cheap', 'expensive',
+            'cost',
+            'much',
+            'does',
+            'price',
+            'prix',
+            'combien',
+            'coute',
+            'coûte',
+            'costs',
+            'worth',
+            'cheap',
+            'expensive',
             // stock/availability question words
-            'available', 'availability', 'stock', 'have', 'sell', 'selling',
-            'stocked', 'left', 'remaining',
+            'available',
+            'availability',
+            'stock',
+            'have',
+            'sell',
+            'selling',
+            'stocked',
+            'left',
+            'remaining',
             // general filler
-            'like', 'know', 'more', 'info', 'information', 'details', 'data',
-            'tell', 'explain', 'describe', 'list', 'many', 'much', 'some',
-            'your', 'their', 'which', 'when', 'does', 'also', 'just',
-            'only', 'even', 'same', 'other', 'another', 'else',
+            'like',
+            'know',
+            'more',
+            'info',
+            'information',
+            'details',
+            'data',
+            'tell',
+            'explain',
+            'describe',
+            'list',
+            'many',
+            'much',
+            'some',
+            'your',
+            'their',
+            'which',
+            'when',
+            'does',
+            'also',
+            'just',
+            'only',
+            'even',
+            'same',
+            'other',
+            'another',
+            'else',
           ].includes(word),
       )
       .slice(0, 5);
@@ -266,9 +415,8 @@ export class ChatService {
     // The last assistant message is the key memory anchor.
     // If the bot said "here are similar products: a, b, c" and the user
     // replies just "b", we resolve "b" against what the bot last said.
-    const lastAssistantReply = [...history]
-      .reverse()
-      .find((m) => m.role === 'assistant')?.content ?? '';
+    const lastAssistantReply =
+      [...history].reverse().find((m) => m.role === 'assistant')?.content ?? '';
 
     const systemPrompt = this.loadSystemPrompt();
     const recentConversation = history
@@ -466,7 +614,8 @@ Never output speaker labels such as USER: or ASSISTANT:.
         where: { idUtilisateur: userId },
         include: { client: true },
       });
-      const userPreferences = (user?.client?.preferencesAlimentaires ?? []) as string[];
+      const userPreferences = (user?.client?.preferencesAlimentaires ??
+        []) as string[];
       return this.buildPreferenceMatchList(userPreferences, language);
     }
 
@@ -823,10 +972,148 @@ Never output speaker labels such as USER: or ASSISTANT:.
     return `${product.nomProduit} costs ${product.prixP} DA, is in aisle ${product.rayon}, and the current stock is ${product.quantite}.`;
   }
 
+  /**
+   * Detects ordinal selection intent ("the second one", "gimme the first",
+   * "le deuxième", "الثاني", "#2", "option 2", etc.) and returns the
+   * 1-based index the user picked, or null if no ordinal found.
+   */
+  private extractOrdinalSelection(message: string): number | null {
+    const lower = message.toLowerCase().trim();
+
+    // Digit patterns: "2", "#2", "number 2", "option 2", "item 2", "no 2", "no. 2"
+    const digitMatch = lower.match(
+      /(?:^|\b)(?:#|number\s*|option\s*|item\s*|no\.?\s*)?(\d+)(?:\b|$)/,
+    );
+
+    // Ordinal words → index map
+    const ORDINALS: Record<string, number> = {
+      // English
+      first: 1,
+      '1st': 1,
+      second: 2,
+      '2nd': 2,
+      third: 3,
+      '3rd': 3,
+      fourth: 4,
+      '4th': 4,
+      fifth: 5,
+      '5th': 5,
+      // Slang / informal
+      'the first': 1,
+      'the second': 2,
+      'the third': 3,
+      'the fourth': 4,
+      'the fifth': 5,
+      'first one': 1,
+      'second one': 2,
+      'third one': 3,
+      'fourth one': 4,
+      'fifth one': 5,
+      'the first one': 1,
+      'the second one': 2,
+      'the third one': 3,
+      'the fourth one': 4,
+      'the fifth one': 5,
+      'number one': 1,
+      'number two': 2,
+      'number three': 3,
+      'number four': 4,
+      'number five': 5,
+      'option one': 1,
+      'option two': 2,
+      'option three': 3,
+      'option four': 4,
+      'option five': 5,
+      'the one': 1,
+      // French
+      premier: 1,
+      première: 1,
+      'le premier': 1,
+      'la première': 1,
+      deuxième: 2,
+      'le deuxième': 2,
+      'la deuxième': 2,
+      troisième: 3,
+      'le troisième': 3,
+      quatrième: 4,
+      cinquième: 5,
+      'premier choix': 1,
+      'deuxième choix': 2,
+      'troisième choix': 3,
+      'numéro un': 1,
+      'numéro deux': 2,
+      'numéro trois': 3,
+      'numero un': 1,
+      'numero deux': 2,
+      'numero trois': 3,
+      // Arabic MSA + Darija
+      الأول: 1,
+      الاول: 1,
+      الأولى: 1,
+      الاولى: 1,
+      الثاني: 2,
+      الثانية: 2,
+      الثالث: 3,
+      الثالثة: 3,
+      الرابع: 4,
+      الرابعة: 4,
+      الخامس: 5,
+      الخامسة: 5,
+      'رقم واحد': 1,
+      'رقم اثنين': 2,
+      'رقم ثلاثة': 3,
+      'الأول منهم': 1,
+      'الثاني منهم': 2,
+      'الثالث منهم': 3,
+      'الأول منها': 1,
+      'الثاني منها': 2,
+      'الثالث منها': 3,
+      // Darija
+      لول: 1,
+      اللول: 1,
+      الوول: 1,
+      تاني: 2,
+      التاني: 2,
+      تالت: 3,
+      التالت: 3,
+      رابع: 4,
+      الرابع: 4,
+    };
+
+    for (const [phrase, idx] of Object.entries(ORDINALS)) {
+      if (lower.includes(phrase.toLowerCase())) return idx;
+    }
+
+    if (digitMatch) {
+      const n = parseInt(digitMatch[1], 10);
+      if (n >= 1 && n <= 10) return n;
+    }
+
+    return null;
+  }
+
   private async resolveRelevantProducts(
     message: string,
     history: HistoryEntry[],
   ) {
+    // Step 0: ordinal selection — user says "the second one", "#2", etc.
+    // Look up that position in the product list the bot last mentioned.
+    const ordinal = this.extractOrdinalSelection(message);
+    if (ordinal !== null) {
+      const lastAssistantForOrdinal =
+        [...history].reverse().find((m) => m.role === 'assistant')?.content ??
+        '';
+      if (lastAssistantForOrdinal) {
+        const listedProducts = await this.findProductsByText(
+          lastAssistantForOrdinal,
+        );
+        if (listedProducts.length >= ordinal) {
+          return [listedProducts[ordinal - 1]];
+        }
+        // ordinal out of range — fall through to normal resolution
+      }
+    }
+
     // Step 1: current message has an explicit product keyword — use it directly.
     const currentMatches = await this.findProductsByText(message);
     if (currentMatches.length) {
@@ -836,7 +1123,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
     // Step 2: bare attribute question (price/stock/rayon/…) with NO product name.
     // Only resolve from history when the IMMEDIATELY preceding exchange
     // was actually about a product — not a general question from a past session.
-    if (!this.isFollowUpQuestion(message.toLowerCase())) {
+    if (!this.isFollowUpQuestion(message.toLowerCase()) && ordinal === null) {
       return [];
     }
 
@@ -844,9 +1131,8 @@ Never output speaker labels such as USER: or ASSISTANT:.
     // specific products there (e.g. "here are similar products: a, b, c").
     // We only use it if it actually contains product keywords — otherwise we
     // refuse to guess and return [] so the caller asks for clarification.
-    const lastAssistant = [...history]
-      .reverse()
-      .find((m) => m.role === 'assistant')?.content ?? '';
+    const lastAssistant =
+      [...history].reverse().find((m) => m.role === 'assistant')?.content ?? '';
 
     if (lastAssistant) {
       const fromLastReply = await this.findProductsByText(lastAssistant);
@@ -854,9 +1140,10 @@ Never output speaker labels such as USER: or ASSISTANT:.
     }
 
     // Last user message before this one — covers "I want fromage X" → "how much?"
-    const lastUserMsg = [...history]
-      .reverse()
-      .find((m) => m.role === 'user' && m.content !== message)?.content ?? '';
+    const lastUserMsg =
+      [...history]
+        .reverse()
+        .find((m) => m.role === 'user' && m.content !== message)?.content ?? '';
 
     if (lastUserMsg) {
       const fromLastUser = await this.findProductsByText(lastUserMsg);
@@ -1092,27 +1379,87 @@ Never output speaker labels such as USER: or ASSISTANT:.
     // French signals — expanded list covering common words in product queries
     const frenchHints = [
       // price / offers
-      'prix', 'coûte', 'coute', 'combien', 'offre', 'offres',
-      'promotion', 'promotions', 'promo', 'réduction', 'reduction',
-      'remise', 'solde', 'soldes', 'rabais',
+      'prix',
+      'coûte',
+      'coute',
+      'combien',
+      'offre',
+      'offres',
+      'promotion',
+      'promotions',
+      'promo',
+      'réduction',
+      'reduction',
+      'remise',
+      'solde',
+      'soldes',
+      'rabais',
       // location
-      'rayon', 'allée', 'allee', 'où', 'ou se trouve', 'où est',
+      'rayon',
+      'allée',
+      'allee',
+      'où',
+      'ou se trouve',
+      'où est',
       // availability
-      'disponible', 'disponibles', 'disponibilité', 'en stock',
-      'rupture', 'quantité', 'quantite',
+      'disponible',
+      'disponibles',
+      'disponibilité',
+      'en stock',
+      'rupture',
+      'quantité',
+      'quantite',
       // attributes
-      'catégorie', 'categorie', 'fraîche', 'fraiche', 'frais',
-      'poids', 'ingrédient', 'ingredient', 'composition',
-      'note', 'avis', 'notation',
+      'catégorie',
+      'categorie',
+      'fraîche',
+      'fraiche',
+      'frais',
+      'poids',
+      'ingrédient',
+      'ingredient',
+      'composition',
+      'note',
+      'avis',
+      'notation',
       // preference / allergy
-      'allergie', 'allergène', 'allergene', 'préférence', 'preference',
-      'régime', 'regime', 'alimentaire', 'sain', 'santé', 'sante',
+      'allergie',
+      'allergène',
+      'allergene',
+      'préférence',
+      'preference',
+      'régime',
+      'regime',
+      'alimentaire',
+      'sain',
+      'santé',
+      'sante',
       // common filler
-      'produit', 'produits', 'je veux', 'je voudrais', 'montre',
-      'donne', 'affiche', 'liste', 'quel', 'quelle', 'quels',
-      'quelles', 'est-ce', 'puis-je', 'puis je', 'vous avez',
-      'merci', 'bonjour', 'bonsoir', 'svp', 's\'il vous plaît',
-      'votre', 'voici', 'également', 'egalement',
+      'produit',
+      'produits',
+      'je veux',
+      'je voudrais',
+      'montre',
+      'donne',
+      'affiche',
+      'liste',
+      'quel',
+      'quelle',
+      'quels',
+      'quelles',
+      'est-ce',
+      'puis-je',
+      'puis je',
+      'vous avez',
+      'merci',
+      'bonjour',
+      'bonsoir',
+      'svp',
+      "s'il vous plaît",
+      'votre',
+      'voici',
+      'également',
+      'egalement',
     ];
 
     return frenchHints.some((hint) => lowerMessage.includes(hint))
@@ -1140,8 +1487,9 @@ Never output speaker labels such as USER: or ASSISTANT:.
 
     // Detect list intent
     const wantsList =
-      /\b(liste|list|show|montre|donne|give|affiche|propose|suggère|suggere|quels sont|what are|أعطني|اعطني|اذكر|اعرض)\b/i.test(lower) ||
-      /\b(produits?|articles?|items?)\b/i.test(lower);
+      /\b(liste|list|show|montre|donne|give|affiche|propose|suggère|suggere|quels sont|what are|أعطني|اعطني|اذكر|اعرض)\b/i.test(
+        lower,
+      ) || /\b(produits?|articles?|items?)\b/i.test(lower);
 
     // Split into "want" and "exclude" halves using negation words
     let wantPart = lower;
@@ -1156,7 +1504,10 @@ Never output speaker labels such as USER: or ASSISTANT:.
     }
 
     // Helper: find matching enum keys in a map for a given text fragment
-    const matchMap = (text: string, map: Record<string, string[]>): string[] => {
+    const matchMap = (
+      text: string,
+      map: Record<string, string[]>,
+    ): string[] => {
       const found: string[] = [];
       for (const [enumKey, synonyms] of Object.entries(map)) {
         if (synonyms.some((s) => text.includes(s.toLowerCase()))) {
@@ -1181,7 +1532,13 @@ Never output speaker labels such as USER: or ASSISTANT:.
       }
     }
 
-    return { categories, labels, excludeAllergens, excludeCategories, wantsList };
+    return {
+      categories,
+      labels,
+      excludeAllergens,
+      excludeCategories,
+      wantsList,
+    };
   }
 
   /**
@@ -1208,7 +1565,9 @@ Never output speaker labels such as USER: or ASSISTANT:.
 
     if (labels.length) {
       // labelsAlimentaires is an array field — product must contain ALL requested labels
-      where['labelsAlimentaires'] = { hasSome: labels as PreferenceAlimentaire[] };
+      where['labelsAlimentaires'] = {
+        hasSome: labels as PreferenceAlimentaire[],
+      };
     }
 
     if (excludeCategories.length) {
@@ -1242,7 +1601,9 @@ Never output speaker labels such as USER: or ASSISTANT:.
       grouped[cat].push(p);
     }
 
-    const lines: string[] = [`SEMANTIC_SEARCH_RESULT: ${safe.length} product(s) found.`];
+    const lines: string[] = [
+      `SEMANTIC_SEARCH_RESULT: ${safe.length} product(s) found.`,
+    ];
 
     if (allExcludeAllergens.length) {
       lines.push(`Allergens excluded: ${allExcludeAllergens.join(', ')}`);
@@ -1268,7 +1629,9 @@ Never output speaker labels such as USER: or ASSISTANT:.
     }
 
     if (safe.length === 20) {
-      lines.push('\n(showing first 20 results — ask to narrow down by label, allergen, or price)');
+      lines.push(
+        '\n(showing first 20 results — ask to narrow down by label, allergen, or price)',
+      );
     }
 
     return lines.join('\n');
@@ -1282,7 +1645,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
     const allergyTriggers = [
       // ── English ─────────────────────────────────────────────────────────────
       // "match" variants
-      'match my allerg',        // match my allergy/allergies/allergens
+      'match my allerg', // match my allergy/allergies/allergens
       'matching my allerg',
       'that match my allerg',
       'which match my allerg',
@@ -1294,7 +1657,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       'fitting my allerg',
       // "safe" variants
       'safe for my allerg',
-      'safe for me',            // "products safe for me"
+      'safe for me', // "products safe for me"
       'safe given my allerg',
       'safe with my allerg',
       'allergen-free for me',
@@ -1307,7 +1670,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       'products i can consume',
       'products i can use',
       'products i can buy',
-      'can i eat',              // "what can i eat"
+      'can i eat', // "what can i eat"
       'what can i eat',
       'what can i have',
       'what can i consume',
@@ -1457,7 +1820,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       'يمكنني تناولها',
       'أستطيع أكلها',
       'أستطيع تناولها',
-      'نقدر ناكلوها',           // Darija plural
+      'نقدر ناكلوها', // Darija plural
       'ما عندهاش حساسيتي',
       'ما فيهاش حساسيتي',
       // "حسب ملفي / وفق ملفي"
@@ -1470,7 +1833,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       'ناكلها بدون مشكل',
       'ما تضرنيش',
       'ما تضرنيش من الحساسية',
-      'حساسيتي',                // catch-all: any message with this word is likely profile-related
+      'حساسيتي', // catch-all: any message with this word is likely profile-related
     ];
     return allergyTriggers.some((t) => lower.includes(t));
   }
@@ -1677,8 +2040,10 @@ Never output speaker labels such as USER: or ASSISTANT:.
     language: 'fr' | 'en' | 'ar',
   ): Promise<string> {
     if (!userAllergies.length) {
-      if (language === 'fr') return 'Votre profil ne contient aucune allergie enregistrée. Tous les produits vous sont accessibles !';
-      if (language === 'ar') return 'لا توجد حساسيات مسجلة في ملفك الشخصي. جميع المنتجات متاحة لك!';
+      if (language === 'fr')
+        return 'Votre profil ne contient aucune allergie enregistrée. Tous les produits vous sont accessibles !';
+      if (language === 'ar')
+        return 'لا توجد حساسيات مسجلة في ملفك الشخصي. جميع المنتجات متاحة لك!';
       return 'No allergies are recorded in your profile. All products are available for you!';
     }
 
@@ -1693,8 +2058,10 @@ Never output speaker labels such as USER: or ASSISTANT:.
     });
 
     if (!safe.length) {
-      if (language === 'fr') return `Aucun produit totalement exempt de vos allergènes (${userAllergies.join(', ')}) n'a été trouvé.`;
-      if (language === 'ar') return `لم يُعثر على منتجات خالية تماماً من مسببات حساسيتك (${userAllergies.join('، ')}).`;
+      if (language === 'fr')
+        return `Aucun produit totalement exempt de vos allergènes (${userAllergies.join(', ')}) n'a été trouvé.`;
+      if (language === 'ar')
+        return `لم يُعثر على منتجات خالية تماماً من مسببات حساسيتك (${userAllergies.join('، ')}).`;
       return `No products completely free of your allergens (${userAllergies.join(', ')}) were found.`;
     }
 
@@ -1710,9 +2077,12 @@ Never output speaker labels such as USER: or ASSISTANT:.
     for (const [cat, prods] of Object.entries(grouped)) {
       lines.push(`[${cat}]`);
       for (const p of prods.slice(0, 5)) {
-        lines.push(`  - ${p.nomProduit} | ${p.prixP} DA | stock=${p.quantite} | rayon=${p.rayon}`);
+        lines.push(
+          `  - ${p.nomProduit} | ${p.prixP} DA | stock=${p.quantite} | rayon=${p.rayon}`,
+        );
       }
-      if (prods.length > 5) lines.push(`  ... and ${prods.length - 5} more in this category`);
+      if (prods.length > 5)
+        lines.push(`  ... and ${prods.length - 5} more in this category`);
     }
 
     return (
@@ -1730,22 +2100,28 @@ Never output speaker labels such as USER: or ASSISTANT:.
     language: 'fr' | 'en' | 'ar',
   ): Promise<string> {
     if (!userPreferences.length) {
-      if (language === 'fr') return 'Votre profil ne contient aucune préférence alimentaire enregistrée.';
-      if (language === 'ar') return 'لا توجد تفضيلات غذائية مسجلة في ملفك الشخصي.';
+      if (language === 'fr')
+        return 'Votre profil ne contient aucune préférence alimentaire enregistrée.';
+      if (language === 'ar')
+        return 'لا توجد تفضيلات غذائية مسجلة في ملفك الشخصي.';
       return 'No dietary preferences are recorded in your profile.';
     }
 
     const matched = await this.prisma.produit.findMany({
       where: {
-        labelsAlimentaires: { hasSome: userPreferences as PreferenceAlimentaire[] },
+        labelsAlimentaires: {
+          hasSome: userPreferences as PreferenceAlimentaire[],
+        },
       },
       orderBy: [{ categorie: 'asc' }, { nomProduit: 'asc' }],
       take: 100,
     });
 
     if (!matched.length) {
-      if (language === 'fr') return `Aucun produit correspondant à vos préférences (${userPreferences.join(', ')}) n'a été trouvé.`;
-      if (language === 'ar') return `لم يُعثر على منتجات تطابق تفضيلاتك (${userPreferences.join('، ')}).`;
+      if (language === 'fr')
+        return `Aucun produit correspondant à vos préférences (${userPreferences.join(', ')}) n'a été trouvé.`;
+      if (language === 'ar')
+        return `لم يُعثر على منتجات تطابق تفضيلاتك (${userPreferences.join('، ')}).`;
       return `No products matching your preferences (${userPreferences.join(', ')}) were found.`;
     }
 
@@ -1764,9 +2140,12 @@ Never output speaker labels such as USER: or ASSISTANT:.
         const labelNote = p.labelsAlimentaires?.length
           ? ` | labels: ${p.labelsAlimentaires.join(', ')}`
           : '';
-        lines.push(`  - ${p.nomProduit} | ${p.prixP} DA | stock=${p.quantite} | rayon=${p.rayon}${labelNote}`);
+        lines.push(
+          `  - ${p.nomProduit} | ${p.prixP} DA | stock=${p.quantite} | rayon=${p.rayon}${labelNote}`,
+        );
       }
-      if (prods.length > 5) lines.push(`  ... and ${prods.length - 5} more in this category`);
+      if (prods.length > 5)
+        lines.push(`  ... and ${prods.length - 5} more in this category`);
     }
 
     return (
@@ -1806,13 +2185,13 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lower.includes('parle-moi de') ||
       lower.includes('présente-toi') ||
       lower.includes('presente-toi') ||
-      lower.includes('c\'est quoi') ||
+      lower.includes("c'est quoi") ||
       lower.includes("c'est quoi") ||
       lower.includes('عرّف نفسك') ||
       lower.includes('عرف نفسك') ||
       lower.includes('ما هو هذا') ||
-      lower.includes('واش هو') ||              // Darija "what is this"
-      lower.includes('شنو هو')                  // Darija
+      lower.includes('واش هو') || // Darija "what is this"
+      lower.includes('شنو هو') // Darija
     );
   }
 
@@ -1873,6 +2252,22 @@ Never output speaker labels such as USER: or ASSISTANT:.
       /(what('s| is) your name|comment tu t'appelles|tu t'appelles comment|ما اسمك)/i,
       // boredom / mood
       /(bored|ennui|je m'ennuie|باش راك|واش راك|kifkif)/i,
+      // English slang & informal
+      /^(gimme|gimmie|wassgud|wasgud|wassup|wazzup|wsg|wyd|hmu|lmk|ngl|imo|idk|omg|bruh|bro|sis|fam|yo+|yoo+|ayy|aye)/i,
+      /(what'?s (good|up|new|popping|poppin|crackin|going on)|what up|wha?sup|how'?s it going|how'?s everything|how'?s life)/i,
+      /(you'?re (great|awesome|the best|amazing|cool)|you (rock|slap)|this is (fire|lit|bussin))/i,
+      /(lmaooo*|lmfao|rofl|hahaha+|hehehe+|lol+|kek|xd)/i,
+      /\b(nah|nope|yep|yup|yeah|yah|ya|bet|facts|no cap|fr fr|frfr|gotcha|got ya|valid|ong)\b/i,
+      /(i'?m (bored|good|fine|great|tired|hungry|happy|sad|stressed)|feeling (good|bad|meh|down|up))/i,
+      /(help me out|just (checking|asking|curious)|random question|quick question)/i,
+      // French slang
+      /(jsp|jpp|ptdr|wsh|wesh|wallah|inshallah|c'est chaud|c'est cool|trop bien|trop bon|grave|chelou|zarbi|ouf|relou)/i,
+      /(ça (roule|déchire|claque|gère)|c'est (ouf|dingue|stylé|nickel|top|nul)|t'es (ouf|stylé|cool|sympa))/i,
+      /(ouais|nan|p'tain|putain|mince|zut)/i,
+      // Algerian Darija slang
+      /(wesh|wesh rak|ki rak|labas|la bas|lbes|win rak|wakha|yallah|yala|mashi|maeshi|bzaf|chwiya|bezzaf|behi|mliha|mlih|khir)/i,
+      /(rani|daba|aha|ahh|oho|hhh+|ntiya|nta|nti)/i,
+      /(بصح|واخا|راك|راني|كيفاش|وقتاش|فين راك|شحال|باهي|مليح|مزيان|يلاه|يالله|ولله|واللاه|الله يسلمك|بسلامة|يسلمو)/i,
     ];
 
     // A very short message (≤ 3 words) with no product signal is almost
@@ -1906,7 +2301,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('clearance') ||
       lowerMessage.includes('savings') ||
       lowerMessage.includes('flash sale') ||
-      lowerMessage.includes('what\'s on sale') ||
+      lowerMessage.includes("what's on sale") ||
       lowerMessage.includes('any deals') ||
       lowerMessage.includes('any offers') ||
       lowerMessage.includes('current deals') ||
@@ -1955,7 +2350,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('برومو') ||
       lowerMessage.includes('صفقة') ||
       lowerMessage.includes('صفقات') ||
-      lowerMessage.includes('تسولد') ||     // Darija "solde"
+      lowerMessage.includes('تسولد') || // Darija "solde"
       lowerMessage.includes('فرصة') ||
       lowerMessage.includes('فرص')
     );
@@ -1974,7 +2369,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('how much are') ||
       lowerMessage.includes('what does it cost') ||
       lowerMessage.includes('what is the price') ||
-      lowerMessage.includes('what\'s the price') ||
+      lowerMessage.includes("what's the price") ||
       lowerMessage.includes('whats the price') ||
       lowerMessage.includes('worth') ||
       lowerMessage.includes('expensive') ||
@@ -1994,7 +2389,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('combien ca coute') ||
       lowerMessage.includes('combien ça coûte') ||
       lowerMessage.includes('quel est le prix') ||
-      lowerMessage.includes('c\'est combien') ||
+      lowerMessage.includes("c'est combien") ||
       lowerMessage.includes("c'est combien") ||
       lowerMessage.includes('tarif') ||
       lowerMessage.includes('tarifs') ||
@@ -2012,10 +2407,10 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('ثمن') ||
       lowerMessage.includes('كم يكلف') ||
       lowerMessage.includes('بكم') ||
-      lowerMessage.includes('بقداش') ||     // Darija
-      lowerMessage.includes('قداش') ||       // Darija
-      lowerMessage.includes('بكاش') ||       // Darija variant
-      lowerMessage.includes('شحال') ||       // Darija "how much"
+      lowerMessage.includes('بقداش') || // Darija
+      lowerMessage.includes('قداش') || // Darija
+      lowerMessage.includes('بكاش') || // Darija variant
+      lowerMessage.includes('شحال') || // Darija "how much"
       lowerMessage.includes('شحال كيكوستي') || // Darija
       lowerMessage.includes('كم سعر') ||
       lowerMessage.includes('ما هو السعر') ||
@@ -2084,7 +2479,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('اين يوجد') ||
       lowerMessage.includes('أين هو') ||
       lowerMessage.includes('اين هو') ||
-      lowerMessage.includes('وين') ||          // Darija "where"
+      lowerMessage.includes('وين') || // Darija "where"
       lowerMessage.includes('وين نلقاه') ||
       lowerMessage.includes('وين نجده') ||
       lowerMessage.includes('في أي قسم') ||
@@ -2202,16 +2597,16 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('كميات') ||
       lowerMessage.includes('هل يوجد') ||
       lowerMessage.includes('هل عندكم') ||
-      lowerMessage.includes('عندكم') ||       // Darija "do you have"
+      lowerMessage.includes('عندكم') || // Darija "do you have"
       lowerMessage.includes('عندهم') ||
-      lowerMessage.includes('كاين') ||         // Darija "there is"
+      lowerMessage.includes('كاين') || // Darija "there is"
       lowerMessage.includes('كاينة') ||
-      lowerMessage.includes('ما كاينش') ||     // Darija "not available"
+      lowerMessage.includes('ما كاينش') || // Darija "not available"
       lowerMessage.includes('نفذ') ||
       lowerMessage.includes('نفذت') ||
       lowerMessage.includes('انتهى') ||
       lowerMessage.includes('نقص') ||
-      lowerMessage.includes('باقي') ||         // Darija "remaining"
+      lowerMessage.includes('باقي') || // Darija "remaining"
       lowerMessage.includes('باقية') ||
       lowerMessage.includes('كم تبقى') ||
       lowerMessage.includes('هل لا يزال')
@@ -2262,8 +2657,8 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('كيلوغرام') ||
       lowerMessage.includes('حجم الحصة') ||
       lowerMessage.includes('وزن صافي') ||
-      lowerMessage.includes('شحال وزنه') ||    // Darija
-      lowerMessage.includes('وازن')             // Darija variant
+      lowerMessage.includes('شحال وزنه') || // Darija
+      lowerMessage.includes('وازن') // Darija variant
     );
   }
 
@@ -2323,9 +2718,9 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('كيف يقيّمونه') ||
       lowerMessage.includes('درجة') ||
       lowerMessage.includes('كم نقطة') ||
-      lowerMessage.includes('شحال التقييم') ||   // Darija
-      lowerMessage.includes('واش مزيان') ||        // Darija "is it good"
-      lowerMessage.includes('واش كويس')            // Darija
+      lowerMessage.includes('شحال التقييم') || // Darija
+      lowerMessage.includes('واش مزيان') || // Darija "is it good"
+      lowerMessage.includes('واش كويس') // Darija
     );
   }
 
@@ -2420,7 +2815,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('made from') ||
       lowerMessage.includes('made with') ||
       lowerMessage.includes('what is in') ||
-      lowerMessage.includes('what\'s in') ||
+      lowerMessage.includes("what's in") ||
       lowerMessage.includes('whats in') ||
       lowerMessage.includes('what does it contain') ||
       lowerMessage.includes('components') ||
@@ -2470,10 +2865,10 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('وصفة') ||
       lowerMessage.includes('قيمة غذائية') ||
       lowerMessage.includes('معلومات غذائية') ||
-      lowerMessage.includes('فيه شنو') ||       // Darija "what is in it"
-      lowerMessage.includes('فيه واش') ||        // Darija
-      lowerMessage.includes('مدير فيه') ||       // Darija "what is put in it"
-      lowerMessage.includes('علاش مصنوع')        // Darija "what is it made of"
+      lowerMessage.includes('فيه شنو') || // Darija "what is in it"
+      lowerMessage.includes('فيه واش') || // Darija
+      lowerMessage.includes('مدير فيه') || // Darija "what is put in it"
+      lowerMessage.includes('علاش مصنوع') // Darija "what is it made of"
     );
   }
 
@@ -2533,15 +2928,15 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('رد فعل تحسسي') ||
       lowerMessage.includes('هل يسبب حساسية') ||
       lowerMessage.includes('آمن بالنسبة لي') ||
-      lowerMessage.includes('يضر') ||            // "does it harm"
+      lowerMessage.includes('يضر') || // "does it harm"
       lowerMessage.includes('يضرني') ||
       lowerMessage.includes('تضرني') ||
       lowerMessage.includes('تأثر') ||
-      lowerMessage.includes('عندي حساسية') ||    // Darija "I have allergy"
+      lowerMessage.includes('عندي حساسية') || // Darija "I have allergy"
       lowerMessage.includes('عندي حساسية من') || // Darija
-      lowerMessage.includes('قادر ناكله') ||      // Darija "can I eat it"
-      lowerMessage.includes('نقدر ناكله') ||      // Darija
-      lowerMessage.includes('نقدر نشربه')         // Darija "can I drink it"
+      lowerMessage.includes('قادر ناكله') || // Darija "can I eat it"
+      lowerMessage.includes('نقدر ناكله') || // Darija
+      lowerMessage.includes('نقدر نشربه') // Darija "can I drink it"
     );
   }
 
@@ -2643,11 +3038,11 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('قليل الدسم') ||
       lowerMessage.includes('بدون سكر') ||
       lowerMessage.includes('مفيد') ||
-      lowerMessage.includes('ضار') ||          // "is it harmful"
+      lowerMessage.includes('ضار') || // "is it harmful"
       lowerMessage.includes('مضر') ||
-      lowerMessage.includes('مزيان للصحة') ||  // Darija "good for health"
-      lowerMessage.includes('مزيان لجسمك') ||  // Darija
-      lowerMessage.includes('كالوري')           // Darija "calorie"
+      lowerMessage.includes('مزيان للصحة') || // Darija "good for health"
+      lowerMessage.includes('مزيان لجسمك') || // Darija
+      lowerMessage.includes('كالوري') // Darija "calorie"
     );
   }
 
@@ -2682,12 +3077,12 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('fraicheur') ||
       lowerMessage.includes('fraîchement') ||
       lowerMessage.includes('fraichement') ||
-      lowerMessage.includes('date d\'expiration') ||
+      lowerMessage.includes("date d'expiration") ||
       lowerMessage.includes("date d'expiration") ||
       lowerMessage.includes("date d'expiry") ||
       lowerMessage.includes('date limite') ||
-      lowerMessage.includes('dlc') ||           // date limite de consommation
-      lowerMessage.includes('dluo') ||           // date limite d'utilisation optimale
+      lowerMessage.includes('dlc') || // date limite de consommation
+      lowerMessage.includes('dluo') || // date limite d'utilisation optimale
       lowerMessage.includes('périmé') ||
       lowerMessage.includes('perime') ||
       lowerMessage.includes('périmée') ||
@@ -2717,9 +3112,9 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('فاسد') ||
       lowerMessage.includes('فاسدة') ||
       lowerMessage.includes('كم يدوم') ||
-      lowerMessage.includes('طاري') ||          // Darija "fresh"
-      lowerMessage.includes('طارية') ||          // Darija
-      lowerMessage.includes('ما سلاش') ||        // Darija "is it expired"
+      lowerMessage.includes('طاري') || // Darija "fresh"
+      lowerMessage.includes('طارية') || // Darija
+      lowerMessage.includes('ما سلاش') || // Darija "is it expired"
       lowerMessage.includes('الصلاحية') ||
       lowerMessage.includes('تخزين')
     );
@@ -2731,6 +3126,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       lowerMessage.includes('this') ||
       lowerMessage.includes('that') ||
       lowerMessage.includes('its') ||
+      this.extractOrdinalSelection(lowerMessage) !== null ||
       this.isPriceQuestion(lowerMessage) ||
       this.isRayonQuestion(lowerMessage) ||
       this.isCategoryQuestion(lowerMessage) ||
@@ -2779,7 +3175,12 @@ Never output speaker labels such as USER: or ASSISTANT:.
       .trim();
   }
 
-  private async buildContext(userId: string, message: string, rawMessage?: string, lastAssistantReply?: string) {
+  private async buildContext(
+    userId: string,
+    message: string,
+    rawMessage?: string,
+    lastAssistantReply?: string,
+  ) {
     const parts: string[] = [];
     const lower = message.toLowerCase();
     const rawLower = (rawMessage ?? message).toLowerCase();
@@ -2830,7 +3231,9 @@ Never output speaker labels such as USER: or ASSISTANT:.
             (t) =>
               `  [${t.type}] ${t.points > 0 ? '+' : ''}${t.points} pts → balance: ${t.balanceAfter} (${t.createdAt.toISOString().slice(0, 10)})`,
           );
-          profileLines.push(`- Recent point transactions:\n${txnLines.join('\n')}`);
+          profileLines.push(
+            `- Recent point transactions:\n${txnLines.join('\n')}`,
+          );
         }
 
         // Active loyalty rewards the client can redeem
@@ -2846,7 +3249,9 @@ Never output speaker labels such as USER: or ASSISTANT:.
           const rewardLines = rewards.map(
             (r) =>
               `  - ${r.titre}: ${r.pointsCost} pts → ${r.discountPercent}% discount` +
-              (r.validTo ? ` (valid until ${r.validTo.toISOString().slice(0, 10)})` : ''),
+              (r.validTo
+                ? ` (valid until ${r.validTo.toISOString().slice(0, 10)})`
+                : ''),
           );
           profileLines.push(`- Available rewards:\n${rewardLines.join('\n')}`);
         }
@@ -2867,7 +3272,10 @@ Never output speaker labels such as USER: or ASSISTANT:.
 
     if (this.isAllergyProfileMatchRequest(rawLower)) {
       const language = this.detectLanguage(rawLower);
-      const result = await this.buildAllergyProfileMatchList(userAllergies, language);
+      const result = await this.buildAllergyProfileMatchList(
+        userAllergies,
+        language,
+      );
       parts.push(result);
       return parts.join('\n\n');
     }
@@ -2876,8 +3284,12 @@ Never output speaker labels such as USER: or ASSISTANT:.
     // Triggered when user asks "give me products that match my preferences"
     if (this.isPreferenceMatchRequest(rawLower)) {
       const language = this.detectLanguage(rawLower);
-      const userPreferences = (user?.client?.preferencesAlimentaires ?? []) as string[];
-      const result = await this.buildPreferenceMatchList(userPreferences, language);
+      const userPreferences = (user?.client?.preferencesAlimentaires ??
+        []) as string[];
+      const result = await this.buildPreferenceMatchList(
+        userPreferences,
+        language,
+      );
       parts.push(result);
       return parts.join('\n\n');
     }
@@ -2939,110 +3351,117 @@ Never output speaker labels such as USER: or ASSISTANT:.
     // the last assistant reply which likely named the products in question.
     // Skip if semantic intent already produced results.
     if (!hasSemanticIntent) {
-    const keywords = this.translateKeywords(searchText);
-    const fallbackText = lastAssistantReply ?? '';
-    const fallbackKeywords = fallbackText ? this.translateKeywords(fallbackText) : [];
-
-    // Determine whether this looks like a follow-up with no product anchor
-    const isShortFollowUp =
-      searchText.trim().split(/\s+/).length <= 3 &&
-      this.isFollowUpQuestion(searchText.toLowerCase());
-
-    if (keywords.length || (isShortFollowUp && fallbackKeywords.length)) {
-      // If the user message alone has product keywords, search it directly.
-      // Otherwise mine the last assistant reply for the product being discussed.
-      let products = keywords.length
-        ? await this.findProductsByText(searchText)
+      const keywords = this.translateKeywords(searchText);
+      const fallbackText = lastAssistantReply ?? '';
+      const fallbackKeywords = fallbackText
+        ? this.translateKeywords(fallbackText)
         : [];
 
-      if (!products.length && isShortFollowUp && fallbackKeywords.length) {
-        products = await this.findProductsByText(fallbackText);
-      }
+      // Determine whether this looks like a follow-up with no product anchor
+      const isShortFollowUp =
+        searchText.trim().split(/\s+/).length <= 3 &&
+        this.isFollowUpQuestion(searchText.toLowerCase());
 
-      if (products.length) {
-        // Build a rich per-product block covering every question type
-        const productBlocks = products.map((p) => {
-          const lines: string[] = [`PRODUCT: ${p.nomProduit}`];
+      if (keywords.length || (isShortFollowUp && fallbackKeywords.length)) {
+        // If the user message alone has product keywords, search it directly.
+        // Otherwise mine the last assistant reply for the product being discussed.
+        let products = keywords.length
+          ? await this.findProductsByText(searchText)
+          : [];
 
-          // Price & stock (price, rayon, stock, weight questions)
-          lines.push(`  price: ${p.prixP} DA`);
-          lines.push(`  stock_quantity: ${p.quantite}`);
-          lines.push(`  stock_status: ${p.instock}`);
-          lines.push(`  aisle (rayon): ${p.rayon}`);
-          lines.push(`  weight: ${p.poids > 0 ? `${p.poids} kg` : 'N/A'}`);
+        if (!products.length && isShortFollowUp && fallbackKeywords.length) {
+          products = await this.findProductsByText(fallbackText);
+        }
 
-          // Category & event (category questions, seasonal)
-          lines.push(`  category: ${p.categorie}`);
-          lines.push(`  event: ${p.evenement}`);
+        if (products.length) {
+          // Build a rich per-product block covering every question type
+          const productBlocks = products.map((p) => {
+            const lines: string[] = [`PRODUCT: ${p.nomProduit}`];
 
-          // Rating (rating questions)
-          lines.push(
-            `  rating: ${p.noteGenerale > 0 ? `${p.noteGenerale}/5 (${p.nombreAvis} reviews)` : 'No rating yet'}`,
-          );
+            // Price & stock (price, rayon, stock, weight questions)
+            lines.push(`  price: ${p.prixP} DA`);
+            lines.push(`  stock_quantity: ${p.quantite}`);
+            lines.push(`  stock_status: ${p.instock}`);
+            lines.push(`  aisle (rayon): ${p.rayon}`);
+            lines.push(`  weight: ${p.poids > 0 ? `${p.poids} kg` : 'N/A'}`);
 
-          // Nutrition (health questions)
-          const hasNutrition = p.glucides > 0 || p.lipides > 0 || p.proteins > 0;
-          if (hasNutrition) {
+            // Category & event (category questions, seasonal)
+            lines.push(`  category: ${p.categorie}`);
+            lines.push(`  event: ${p.evenement}`);
+
+            // Rating (rating questions)
             lines.push(
-              `  nutrition (per 100g): carbs=${p.glucides}g | fat=${p.lipides}g | protein=${p.proteins}g`,
+              `  rating: ${p.noteGenerale > 0 ? `${p.noteGenerale}/5 (${p.nombreAvis} reviews)` : 'No rating yet'}`,
             );
-          } else {
-            lines.push(`  nutrition: not available`);
-          }
 
-          // Ingredients & allergens (ingredients / allergy / label questions)
-          const ingredients = p.ingredients ?? [];
-          lines.push(
-            `  ingredients: ${ingredients.length ? ingredients.join(', ') : 'not listed'}`,
-          );
-          const labels = p.labelsAlimentaires ?? [];
-          lines.push(
-            `  food_labels: ${labels.length ? labels.join(', ') : 'none'}`,
-          );
-
-          // User allergy cross-check (allergy questions)
-          if (user?.client) {
-            const userAllergies = user.client.allergies ?? [];
-            const matches = userAllergies.filter((a) =>
-              ingredients.includes(a),
-            );
-            if (matches.length) {
+            // Nutrition (health questions)
+            const hasNutrition =
+              p.glucides > 0 || p.lipides > 0 || p.proteins > 0;
+            if (hasNutrition) {
               lines.push(
-                `  ⚠ ALLERGEN ALERT for this user: ${matches.join(', ')}`,
+                `  nutrition (per 100g): carbs=${p.glucides}g | fat=${p.lipides}g | protein=${p.proteins}g`,
               );
             } else {
-              lines.push(`  allergen_check: no match with user's declared allergies`);
+              lines.push(`  nutrition: not available`);
             }
-          }
 
-          return lines.join('\n');
-        });
+            // Ingredients & allergens (ingredients / allergy / label questions)
+            const ingredients = p.ingredients ?? [];
+            lines.push(
+              `  ingredients: ${ingredients.length ? ingredients.join(', ') : 'not listed'}`,
+            );
+            const labels = p.labelsAlimentaires ?? [];
+            lines.push(
+              `  food_labels: ${labels.length ? labels.join(', ') : 'none'}`,
+            );
 
-        parts.push(`MATCHING PRODUCTS:\n${productBlocks.join('\n\n')}`);
+            // User allergy cross-check (allergy questions)
+            if (user?.client) {
+              const userAllergies = user.client.allergies ?? [];
+              const matches = userAllergies.filter((a) =>
+                ingredients.includes(a),
+              );
+              if (matches.length) {
+                lines.push(
+                  `  ⚠ ALLERGEN ALERT for this user: ${matches.join(', ')}`,
+                );
+              } else {
+                lines.push(
+                  `  allergen_check: no match with user's declared allergies`,
+                );
+              }
+            }
 
-        // Also fetch active offers for matched products
-        const productIds = products.map((p) => p.idProduit);
-        const productOffers = await this.prisma.produitOffre.findMany({
-          where: {
-            idProduit: { in: productIds },
-            offre: {
-              dateDebut: { lte: now },
-              dateFin: { gte: now },
+            return lines.join('\n');
+          });
+
+          parts.push(`MATCHING PRODUCTS:\n${productBlocks.join('\n\n')}`);
+
+          // Also fetch active offers for matched products
+          const productIds = products.map((p) => p.idProduit);
+          const productOffers = await this.prisma.produitOffre.findMany({
+            where: {
+              idProduit: { in: productIds },
+              offre: {
+                dateDebut: { lte: now },
+                dateFin: { gte: now },
+              },
             },
-          },
-          include: { produit: true, offre: true },
-        });
+            include: { produit: true, offre: true },
+          });
 
-        if (productOffers.length) {
-          const offerLines = productOffers.map(
-            (po) => `  - ${this.formatOfferLine(po, 'en')}`,
-          );
-          parts.push(`ACTIVE OFFERS ON THESE PRODUCTS:\n${offerLines.join('\n')}`);
-        } else {
-          parts.push(`ACTIVE OFFERS ON THESE PRODUCTS:\nNone currently.`);
+          if (productOffers.length) {
+            const offerLines = productOffers.map(
+              (po) => `  - ${this.formatOfferLine(po, 'en')}`,
+            );
+            parts.push(
+              `ACTIVE OFFERS ON THESE PRODUCTS:\n${offerLines.join('\n')}`,
+            );
+          } else {
+            parts.push(`ACTIVE OFFERS ON THESE PRODUCTS:\nNone currently.`);
+          }
         }
-      }
-    } // end if (keywords.length || ...)
+      } // end if (keywords.length || ...)
     } // end if (!hasSemanticIntent)
 
     // ── 4. GENERAL OFFERS (when user asks about promos broadly) ──────────────
@@ -3105,10 +3524,15 @@ Never output speaker labels such as USER: or ASSISTANT:.
       if (recentPaniers.length) {
         const historyLines = recentPaniers.map((pan) => {
           const items = pan.produitPaniers
-            .map((pp) => `${pp.produit.nomProduit} x${pp.qte} @ ${pp.prixUnitaire} DA`)
+            .map(
+              (pp) =>
+                `${pp.produit.nomProduit} x${pp.qte} @ ${pp.prixUnitaire} DA`,
+            )
             .join(', ');
           const total =
-            pan.recuPaniers?.recu?.prix_total ?? pan.finalPrice ?? pan.poidsTotale;
+            pan.recuPaniers?.recu?.prix_total ??
+            pan.finalPrice ??
+            pan.poidsTotale;
           return `  [${pan.dateCreation.toISOString().slice(0, 10)}] Total: ${total} DA | Items: ${items}`;
         });
         parts.push(`RECENT PURCHASE HISTORY:\n${historyLines.join('\n')}`);
@@ -3122,7 +3546,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       rawLower.includes('list') ||
       rawLower.includes('liste') ||
       rawLower.includes('shopping list') ||
-      rawLower.includes('liste d\'achats');
+      rawLower.includes("liste d'achats");
 
     if (asksLists && user?.client) {
       const clientLists = await this.prisma.clientListAchats.findMany({
