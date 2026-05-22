@@ -110,10 +110,11 @@ def convert_flat(pkl_path: pathlib.Path, out_path: pathlib.Path, label: str) -> 
 FILE_MAP = {
     # pkl filename stem  →  (converter, label)
     "collaborative_embeddings": ("collaborative", None),
-    "product_content_vecs":     ("flat",          "product_content_vecs"),
-    "user_content_vecs":        ("flat",          "user_content_vecs"),
-    "event_embeddings":         ("flat",          "event_embeddings"),
-    "season_embeddings":        ("flat",          "season_embeddings"),
+    "product_content_vecss":     ("flat",          "product_content_vecs"),
+    "user_content_vecss":        ("flat",          "user_content_vecs"),
+    "event_embeddingss":         ("flat",          "event_embeddings"),
+    "season_embeddingss":        ("flat",          "season_embeddings"),
+    "preference_embeddingss":        ("flat",          "preference_embeddings")
 }
 
 
