@@ -10,11 +10,11 @@
 import 'dotenv/config';
 import * as fs from 'fs';
 import * as path from 'path';
-import { PrismaClient, InteractionType } from '@prisma/client';
+import { InteractionType, Prisma } from '@prisma/client';
 import * as XLSX from 'xlsx';
 import * as spawn from 'child_process';
+import { prisma } from '../src/prisma.client';
 
-const prisma = new PrismaClient();
 
 interface Args {
   filePath: string;
@@ -66,7 +66,7 @@ except Exception as e:
     sys.exit(1)
 `;
 
-    const proc = spawn.spawn('python', ['-c', pythonScript]);
+    const proc = spawn.spawn('python3', ['-c', pythonScript]);
     let stdout = '';
     let stderr = '';
 
@@ -114,7 +114,7 @@ function validateInteractionRow(row: InteractionRow): { valid: boolean; error?: 
     return { valid: false, error: 'Missing or invalid productId/idProduit' };
   }
 
-  const validTypes = ['ajout_panier', 'achat', 'note'];
+  const validTypes = ['CART_ADD', 'CART_REMOVE', 'PURCHASE', 'RATING'];
   if (!type || !validTypes.includes(type)) {
     return { 
       valid: false, 
@@ -122,7 +122,7 @@ function validateInteractionRow(row: InteractionRow): { valid: boolean; error?: 
     };
   }
 
-  if (type === 'note') {
+  if (type === 'RATING') {
     const score = row.score ?? 0;
     if (score < 1 || score > 5) {
       return { valid: false, error: `RATING score must be 1-5, got ${score}` };
@@ -142,8 +142,6 @@ async function processEmbeddings(pklDir: string, dryRun: boolean) {
     'user_content_vecss.pkl',
     'event_embeddingss.pkl',
     'season_embeddingss.pkl',
-    'preference_embeddingss.pkl'
-
   ];
 
   console.log('\n📦 Processing Embeddings...\n');
@@ -217,7 +215,7 @@ async function processInteractions(filePath: string, dryRun: boolean) {
 
     const clientId = (row.clientId || row.idClient) as string;
     const productId = (row.productId || row.idProduit) as string;
-    const type = ('ajout_panier') as InteractionType;
+    const type = (row.type?.toUpperCase() || 'CART_ADD') as InteractionType;
     const score = row.score ?? 0;
 
     try {
@@ -256,7 +254,8 @@ async function processInteractions(filePath: string, dryRun: boolean) {
           data: {
             idClient: clientId,
             idProduit: productId,
-            note:score,
+            type,
+            score,
             createdAt: row.createdAt ? new Date(row.createdAt) : new Date(),
           },
         });

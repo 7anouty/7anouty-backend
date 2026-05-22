@@ -399,8 +399,8 @@ model Interaction {
   idClient  String
   idProduit String
 
-  type InteractionType @default(ajout_panier)
-  note Float?
+  type  InteractionType @default(CART_ADD)
+  score Float @default(0)
 
   createdAt DateTime @default(now())
 
@@ -436,9 +436,6 @@ enum InteractionType {
   CART_REMOVE
   PURCHASE
   RATING
-  ajout_panier
-  achat
-  note
 }
 
 enum Statut {

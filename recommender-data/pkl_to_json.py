@@ -114,7 +114,6 @@ FILE_MAP = {
     "user_content_vecss":        ("flat",          "user_content_vecs"),
     "event_embeddingss":         ("flat",          "event_embeddings"),
     "season_embeddingss":        ("flat",          "season_embeddings"),
-    "preference_embeddingss":        ("flat",          "preference_embeddings")
 }
 
 
