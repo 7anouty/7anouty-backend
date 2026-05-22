@@ -299,7 +299,7 @@ export class PaniersService {
     await this.interactionService.logInteraction(
       idClient,
       produit.idProduit,
-      InteractionType.CART_ADD,
+      InteractionType.ajout_panier,
       2,
     );
     const recommendations =
@@ -407,12 +407,6 @@ export class PaniersService {
         query,
       );
 
-    await this.interactionService.logInteraction(
-      idClient,
-      idProduit,
-      InteractionType.CART_REMOVE,
-      -1,
-    );
 
     return {
       panier: panierUpdated,
@@ -680,7 +674,7 @@ export class PaniersService {
       await this.interactionService.logInteraction(
         idClient,
         item.idProduit,
-        InteractionType.PURCHASE,
+        InteractionType.achat,
         5,
       );
     }

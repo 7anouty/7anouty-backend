@@ -121,6 +121,7 @@
                       },
                       "redirectTo": "mobile",
                       "recommendationPanierId": "cmpan123",
+                      "panierId": "cmpan123",
                       "recommendations": {
                         "clientId": "cmclient123",
                         "productIds": [

@@ -36,10 +36,9 @@ export class InteractionService {
 
   private getDefaultScore(type: InteractionType): number {
     const scores: Record<InteractionType, number> = {
-      CART_ADD: 2,
-      CART_REMOVE: -1,
-      PURCHASE: 5,
-      RATING: 3,
+      ajout_panier: 2,
+      achat: 5,
+      note: 3,
     };
     return scores[type] ?? 0;
   }
