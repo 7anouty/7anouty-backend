@@ -27,7 +27,7 @@ const KEYWORD_SYNONYMS: Record<string, string[]> = {
   eau: ['eau', 'water', 'ماء'],
   cola: ['cola', 'coca'],
   cafe: ['cafe', 'coffee', 'قهوة'],
-  the: ['the', 'tea', 'شاي'],
+  the: ['tea', 'شاي'],
   tomate: ['tomate', 'tomato', 'طماطم'],
   pomme: ['pomme', 'apple', 'تفاح'],
   banane: ['banane', 'banana', 'موز'],
@@ -51,6 +51,28 @@ const WANTS_ALL_TRIGGERS = [
   'show products',
   'liste des produits',
 ];
+
+const STOPWORDS = new Set([
+  'the',
+  'and',
+  'for',
+  'are',
+  'you',
+  'can',
+  'how',
+  'what',
+  'give',
+  'info',
+  'about',
+  'tell',
+  'have',
+  'this',
+  'that',
+  'its',
+  'with',
+  'from',
+  'was',
+]);
 
 type HistoryEntry = {
   role: string;
@@ -90,17 +112,49 @@ export class ChatService {
     const translated = new Set<string>();
     const lowerMessage = message.toLowerCase();
 
+    // Only add synonym groups when a synonym appears as a whole word (not a substring)
     for (const [baseKeyword, synonyms] of Object.entries(KEYWORD_SYNONYMS)) {
-      if (synonyms.some((term) => lowerMessage.includes(term.toLowerCase()))) {
+      if (
+        synonyms.some((term) => {
+          // Use word-boundary matching for Latin terms, substring for Arabic
+          if (/[\u0600-\u06FF]/.test(term)) {
+            return lowerMessage.includes(term.toLowerCase());
+          }
+          const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return new RegExp(`\\b${escaped}\\b`, 'i').test(lowerMessage);
+        })
+      ) {
         synonyms.forEach((term) => translated.add(term));
         translated.add(baseKeyword);
       }
     }
 
+    // Only add extra Latin words that are NOT stopwords and are meaningful (≥4 chars)
     const latinWords = lowerMessage
       .split(/\s+/)
-      .filter((word) => /^[a-z0-9]{3,}$/.test(word))
-      .slice(0, 8);
+      .filter(
+        (word) =>
+          /^[a-z]{4,}$/.test(word) &&
+          !STOPWORDS.has(word) &&
+          // Skip question/navigation words that are not product names
+          ![
+            'find',
+            'where',
+            'locate',
+            'located',
+            'aisle',
+            'rayon',
+            'tell',
+            'show',
+            'give',
+            'want',
+            'need',
+            'please',
+            'look',
+            'looking',
+          ].includes(word),
+      )
+      .slice(0, 5);
 
     latinWords.forEach((word) => translated.add(word));
 
@@ -155,9 +209,8 @@ Never output speaker labels such as USER: or ASSISTANT:.
 `;
 
     const contextBlock = context
-      ? `IMPORTANT CONTEXT — USE THIS DATA TO ANSWER:\n\n${context}\n\nRULES: Use ONLY this data. If a product is not listed here, say it is not available. NEVER invent prices, stock, rayon, or offers.`
-      : 'IMPORTANT: No product context available for this query.';
-
+      ? `CRITICAL: You have been given real-time product data below. Use ONLY this data.\n\n${context}\n\nDo NOT invent prices, stock, or product names.`
+      : `IMPORTANT: No product data is available for this query. If the user asks about a specific product's price or stock, say only "I don't have that information right now."`;
     const systemContent = [systemPrompt, runtimeGuard, contextBlock].join(
       '\n\n---\n\n',
     );
@@ -174,7 +227,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       model: process.env.CHATBOT_MODEL ?? 'gemini-2.0-flash',
       messages,
       temperature: 0.3,
-      max_tokens: 120,
+      max_tokens: 600,
       top_p: 0.9,
     };
 
@@ -338,6 +391,29 @@ Never output speaker labels such as USER: or ASSISTANT:.
     }
 
     const product = products[0];
+
+    // If multiple products matched and the user asked a location/stock question,
+    // it is safer to disambiguate than to silently pick the first result.
+    if (
+      products.length > 1 &&
+      (this.isRayonQuestion(lower) ||
+        this.isPriceQuestion(lower) ||
+        this.isStockQuestion(lower))
+    ) {
+      const names = products
+        .slice(0, 4)
+        .map((p) => p.nomProduit)
+        .join(', ');
+
+      if (language === 'fr') {
+        return `J'ai trouvé plusieurs produits correspondants : ${names}. Lequel voulez-vous ?`;
+      }
+      if (language === 'ar') {
+        return `وجدت عدة منتجات مطابقة: ${names}. أيّها تقصد؟`;
+      }
+      return `I found several matching products: ${names}. Which one do you mean?`;
+    }
+
     const category = String(product.categorie).replace(/_/g, ' ');
 
     if (this.isPriceQuestion(lower)) {
@@ -653,15 +729,35 @@ Never output speaker labels such as USER: or ASSISTANT:.
       return [];
     }
 
-    return this.prisma.produit.findMany({
+    // First try: exact word/token match — nomProduit must START WITH the keyword
+    // (covers "Lait entier", "Milk UHT", etc.) using a stricter filter
+    const products = await this.prisma.produit.findMany({
       where: {
         OR: keywords.map((keyword) => ({
           nomProduit: { contains: keyword, mode: 'insensitive' },
         })),
       },
       orderBy: [{ quantite: 'desc' }, { nomProduit: 'asc' }],
-      take: 5,
+      take: 10,
     });
+
+    if (!products.length) return [];
+
+    // Post-filter: keep only products where the keyword appears as a whole word
+    // in the product name, not just as an accidental substring
+    const filtered = products.filter((p) => {
+      const name = p.nomProduit.toLowerCase();
+      return keywords.some((kw) => {
+        // Arabic: substring is fine (no spaces in compound words)
+        if (/[\u0600-\u06FF]/.test(kw)) return name.includes(kw.toLowerCase());
+        // Latin: must be a whole word inside the product name
+        const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`\\b${escaped}\\b`, 'i').test(name);
+      });
+    });
+
+    // If post-filtering removes everything, fall back to the raw list
+    return (filtered.length ? filtered : products).slice(0, 5);
   }
 
   private async buildOfferFallbackReply(
@@ -671,7 +767,10 @@ Never output speaker labels such as USER: or ASSISTANT:.
     const now = new Date();
     const productIds = products.map((product) => product.idProduit);
 
-    const activeProductOffers = await this.prisma.produitOffre.findMany({
+    // If specific products were matched, look for offers on those products first.
+    // If none found on those products, fall back to all active offers so we
+    // never falsely say "no offers" when the store has active deals.
+    let activeProductOffers = await this.prisma.produitOffre.findMany({
       where: {
         ...(productIds.length ? { idProduit: { in: productIds } } : {}),
         offre: {
@@ -679,43 +778,99 @@ Never output speaker labels such as USER: or ASSISTANT:.
           dateFin: { gte: now },
         },
       },
-      include: {
-        produit: true,
-        offre: true,
-      },
+      include: { produit: true, offre: true },
       take: 5,
     });
 
-    if (!activeProductOffers.length) {
+    const queriedSpecificProduct = productIds.length > 0;
+
+    if (!activeProductOffers.length && queriedSpecificProduct) {
+      // The specific product has no active offer — say so clearly,
+      // then also show what other active deals exist so the user isn't left empty-handed.
+      const otherOffers = await this.prisma.produitOffre.findMany({
+        where: {
+          offre: { dateDebut: { lte: now }, dateFin: { gte: now } },
+        },
+        include: { produit: true, offre: true },
+        take: 5,
+      });
+
+      const productNames = products.map((p) => p.nomProduit).join(', ');
+
+      if (!otherOffers.length) {
+        if (language === 'fr') {
+          return `Il n'y a pas d'offre active sur ${productNames} en ce moment, et aucune autre offre n'est disponible.`;
+        }
+        if (language === 'ar') {
+          return `لا توجد عروض نشطة على ${productNames} حالياً، ولا توجد عروض أخرى متاحة.`;
+        }
+        return `There are no active offers on ${productNames} right now, and no other offers are available.`;
+      }
+
+      const otherLines = otherOffers.map((po) => this.formatOfferLine(po));
+
       if (language === 'fr') {
-        return "Je n'ai trouvé aucune offre active pour le moment.";
+        return (
+          `Pas d'offre active sur ${productNames} en ce moment.\n` +
+          `Voici les offres actives du magasin:\n- ${otherLines.join('\n- ')}`
+        );
       }
-
       if (language === 'ar') {
-        return 'لا توجد عروض نشطة حالياً.';
+        return (
+          `لا توجد عروض نشطة على ${productNames} حالياً.\n` +
+          `إليك العروض النشطة في المتجر:\n- ${otherLines.join('\n- ')}`
+        );
       }
+      return (
+        `No active offers on ${productNames} right now.\n` +
+        `Here are the current store offers:\n- ${otherLines.join('\n- ')}`
+      );
+    }
 
+    if (!activeProductOffers.length) {
+      if (language === 'fr')
+        return "Je n'ai trouvé aucune offre active pour le moment.";
+      if (language === 'ar') return 'لا توجد عروض نشطة حالياً.';
       return "I couldn't find any active offers right now.";
     }
 
-    const lines = activeProductOffers.map((productOffer) => {
-      const offerValue =
-        productOffer.offre.tauxReduction !== null
-          ? `${productOffer.offre.tauxReduction}%`
-          : `${productOffer.offre.prixPromo ?? 0} DA`;
+    const lines = activeProductOffers.map((po) => this.formatOfferLine(po));
 
-      return `${productOffer.produit.nomProduit}: (${offerValue})`;
-    });
-
-    if (language === 'fr') {
-      return `Offres actives:\n- ${lines.join('\n- ')}`;
-    }
-
-    if (language === 'ar') {
-      return `العروض النشطة:\n- ${lines.join('\n- ')}`;
-    }
-
+    if (language === 'fr') return `Offres actives:\n- ${lines.join('\n- ')}`;
+    if (language === 'ar') return `العروض النشطة:\n- ${lines.join('\n- ')}`;
     return `Active offers:\n- ${lines.join('\n- ')}`;
+  }
+
+  /**
+   * Formats a single produitOffre row into a human-readable line.
+   * Shows: product name, offer name (if any), discount type, original price, and end date.
+   */
+  private formatOfferLine(po: {
+    produit: { nomProduit: string; prixP: number };
+    offre: {
+      nomOffre?: string | null;
+      tauxReduction: number | null;
+      prixPromo: number | null;
+      dateFin: Date;
+    };
+  }): string {
+    const name = po.produit.nomProduit;
+    const offerLabel = po.offre.nomOffre ? ` (${po.offre.nomOffre})` : '';
+    const until = po.offre.dateFin.toISOString().slice(0, 10);
+
+    if (po.offre.tauxReduction !== null) {
+      const discounted = (
+        po.produit.prixP *
+        (1 - po.offre.tauxReduction / 100)
+      ).toFixed(0);
+      return `${name}${offerLabel}: -${po.offre.tauxReduction}% → ${discounted} DA (was ${po.produit.prixP} DA) until ${until}`;
+    }
+
+    if (po.offre.prixPromo !== null) {
+      return `${name}${offerLabel}: ${po.offre.prixPromo} DA (was ${po.produit.prixP} DA) until ${until}`;
+    }
+
+    return `${name}${offerLabel}: offer active until ${until}`;
   }
 
   private detectLanguage(lowerMessage: string): 'fr' | 'en' | 'ar' {
@@ -744,13 +899,12 @@ Never output speaker labels such as USER: or ASSISTANT:.
       : 'en';
   }
 
-  private isAbout7anouty(lowerMessage: string) {
+  private isAbout7anouty(lower: string) {
     return (
-      lowerMessage.includes('7anouty') ||
-      lowerMessage.includes('what is') ||
-      lowerMessage.includes("what's 7anouty") ||
-      lowerMessage.includes('who are you') ||
-      lowerMessage.includes('how does it work')
+      lower.includes('7anouty') ||
+      lower.includes("what's 7anouty") ||
+      lower.includes('who are you') ||
+      lower.includes('how does 7anouty work')
     );
   }
 
@@ -906,7 +1060,9 @@ Never output speaker labels such as USER: or ASSISTANT:.
 
   private shouldUseDeterministicFallback(message: string) {
     const lowerMessage = message.toLowerCase();
-
+    // Only bypass LLM if the message ALSO contains a product-like keyword
+    const hasProductHint = this.translateKeywords(lowerMessage).length > 0;
+    if (!hasProductHint) return false;
     return (
       this.isOfferQuestion(lowerMessage) ||
       this.isPriceQuestion(lowerMessage) ||
@@ -987,14 +1143,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       const keywords = this.translateKeywords(message);
 
       if (keywords.length) {
-        const products = await this.prisma.produit.findMany({
-          where: {
-            OR: keywords.map((keyword) => ({
-              nomProduit: { contains: keyword, mode: 'insensitive' },
-            })),
-          },
-          take: 5,
-        });
+        const products = await this.findProductsByText(message);
 
         if (products.length) {
           parts.push(
@@ -1007,7 +1156,6 @@ Never output speaker labels such as USER: or ASSISTANT:.
                 .join('\n'),
           );
         } else {
-          parts.push('MATCHING PRODUCTS:\nNo products found for this query.');
         }
       }
     }
@@ -1033,12 +1181,8 @@ Never output speaker labels such as USER: or ASSISTANT:.
         parts.push(
           `ACTIVE OFFERS:\n` +
             activeProductOffers
-              .map(
-                (productOffer) =>
-                  `- ${productOffer.produit.nomProduit} | ` +
-                  `${productOffer.offre.tauxReduction ?? productOffer.offre.prixPromo ?? ''}` +
-                  `${productOffer.offre.tauxReduction ? '%' : ' DA'}`,
-              )
+              .map((po) => this.formatOfferLine(po))
+              .map((line) => `- ${line}`)
               .join('\n'),
         );
       } else {
