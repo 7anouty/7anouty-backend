@@ -89,6 +89,8 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
+    const CADDIE_ID = 'cmoa8urxy000434wjtitwr3mj';
+
     const user = await this.prisma.utilisateur.findFirst({
       where: {
         OR: [{ email: dto.username }, { username: dto.username }],
@@ -129,29 +131,45 @@ export class AuthService {
       user.role,
       dto.rememberMe ?? false,
     );
+
     let triggeredRecommendation: Awaited<
       ReturnType<
         RecommandationsService['buildTriggeredRecommendationForPanier']
       >
     > | null = null;
     let recommendationPanierId: string | null = null;
+    let panierId: string | null = null;
 
     if (user.role === RoleUtilisateur.CLIENT && user.client) {
       try {
-        const panier = await this.prisma.panier.findFirst({
+        let panier = await this.prisma.panier.findFirst({
           where: {
             idClient: user.client.idClient,
+            idCaddie: CADDIE_ID,
+            status: 'ACTIVE',
           },
           include: {
             produitPaniers: true,
           },
-          orderBy: {
-            dateCreation: 'desc',
-          },
         });
+
+        if (!panier) {
+          panier = await this.prisma.panier.create({
+            data: {
+              idClient: user.client.idClient,
+              idCaddie: CADDIE_ID,
+              poidsTotale: 0,
+              status: 'ACTIVE',
+            },
+            include: {
+              produitPaniers: true,
+            },
+          });
+        }
 
         if (panier) {
           recommendationPanierId = panier.idPanier;
+          panierId = panier.idPanier;
           triggeredRecommendation =
             await this.recommandationsService.buildTriggeredRecommendationForPanier(
               user.idUtilisateur,
@@ -168,6 +186,7 @@ export class AuthService {
       redirectTo: this.getRedirectTarget(user.role),
       recommendations: triggeredRecommendation,
       recommendationPanierId,
+      panierId, 
       ...tokens,
     };
   }

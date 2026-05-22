@@ -119,6 +119,7 @@ export class AuthController {
           },
           redirectTo: 'mobile',
           recommendationPanierId: 'cmpan123',
+          panierId: 'cmpan123',
           recommendations: {
             clientId: 'cmclient123',
             productIds: ['cmprod1', 'cmprod2'],
