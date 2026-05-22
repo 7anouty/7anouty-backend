@@ -151,7 +151,7 @@ export class PaymentsService {
         where: {
           idCaddie,
           recuPaniers: null,
-          status: 'ACTIVE', 
+          status: 'ACTIVE',
         },
         orderBy: {
           dateCreation: 'desc',
@@ -638,8 +638,8 @@ export class PaymentsService {
     const checkout = await this.getChargilyClient().createCheckout({
       amount,
       currency: 'dzd',
-      success_url: `${apiUrl}/payments/return/success?type=wallet`,
-      failure_url: `${apiUrl}/payments/return/failure?type=wallet`,
+      success_url: `7anouty://payment-result?status=success&type=wallet`,
+      failure_url: `7anouty://payment-result?status=failed&type=wallet`,
       webhook_endpoint: `${webhookUrl}`,
       description: `Wallet top-up`,
       locale: 'ar',
