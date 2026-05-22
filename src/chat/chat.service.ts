@@ -27,7 +27,7 @@ const KEYWORD_SYNONYMS: Record<string, string[]> = {
   eau: ['eau', 'water', 'ماء'],
   cola: ['cola', 'coca'],
   cafe: ['cafe', 'coffee', 'قهوة'],
-  the: ['tea', 'شاي'],
+  the: ['the', 'tea', 'شاي'],
   tomate: ['tomate', 'tomato', 'طماطم'],
   pomme: ['pomme', 'apple', 'تفاح'],
   banane: ['banane', 'banana', 'موز'],
@@ -51,28 +51,6 @@ const WANTS_ALL_TRIGGERS = [
   'show products',
   'liste des produits',
 ];
-
-const STOPWORDS = new Set([
-  'the',
-  'and',
-  'for',
-  'are',
-  'you',
-  'can',
-  'how',
-  'what',
-  'give',
-  'info',
-  'about',
-  'tell',
-  'have',
-  'this',
-  'that',
-  'its',
-  'with',
-  'from',
-  'was',
-]);
 
 type HistoryEntry = {
   role: string;
@@ -177,8 +155,9 @@ Never output speaker labels such as USER: or ASSISTANT:.
 `;
 
     const contextBlock = context
-      ? `CRITICAL: You have been given real-time product data below. Use ONLY this data.\n\n${context}\n\nDo NOT invent prices, stock, or product names.`
-      : `IMPORTANT: No product data is available for this query. If the user asks about a specific product's price or stock, say only "I don't have that information right now."`;
+      ? `IMPORTANT CONTEXT — USE THIS DATA TO ANSWER:\n\n${context}\n\nRULES: Use ONLY this data. If a product is not listed here, say it is not available. NEVER invent prices, stock, rayon, or offers.`
+      : 'IMPORTANT: No product context available for this query.';
+
     const systemContent = [systemPrompt, runtimeGuard, contextBlock].join(
       '\n\n---\n\n',
     );
@@ -195,7 +174,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
       model: process.env.CHATBOT_MODEL ?? 'gemini-2.0-flash',
       messages,
       temperature: 0.3,
-      max_tokens: 600,
+      max_tokens: 120,
       top_p: 0.9,
     };
 
@@ -765,12 +744,13 @@ Never output speaker labels such as USER: or ASSISTANT:.
       : 'en';
   }
 
-  private isAbout7anouty(lower: string) {
+  private isAbout7anouty(lowerMessage: string) {
     return (
-      lower.includes('7anouty') ||
-      lower.includes("what's 7anouty") ||
-      lower.includes('who are you') ||
-      lower.includes('how does 7anouty work')
+      lowerMessage.includes('7anouty') ||
+      lowerMessage.includes('what is') ||
+      lowerMessage.includes("what's 7anouty") ||
+      lowerMessage.includes('who are you') ||
+      lowerMessage.includes('how does it work')
     );
   }
 
@@ -926,9 +906,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
 
   private shouldUseDeterministicFallback(message: string) {
     const lowerMessage = message.toLowerCase();
-    // Only bypass LLM if the message ALSO contains a product-like keyword
-    const hasProductHint = this.translateKeywords(lowerMessage).length > 0;
-    if (!hasProductHint) return false;
+
     return (
       this.isOfferQuestion(lowerMessage) ||
       this.isPriceQuestion(lowerMessage) ||
@@ -1029,6 +1007,7 @@ Never output speaker labels such as USER: or ASSISTANT:.
                 .join('\n'),
           );
         } else {
+          parts.push('MATCHING PRODUCTS:\nNo products found for this query.');
         }
       }
     }
