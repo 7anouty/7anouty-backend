@@ -640,6 +640,31 @@ export class PaniersService {
       finalPrice,
     );
 
+    const client = await this.prisma.client.findUnique({
+      where: { idClient },
+      select: { solde: true },
+    });
+
+    if (!client) {
+      throw new NotFoundException('Client not found');
+    }
+
+    if (client.solde < finalPrice) {
+      throw new BadRequestException('Insufficient wallet balance');
+    }
+
+    const updatedClient = await this.prisma.client.update({
+      where: { idClient },
+      data: {
+        solde: {
+          decrement: finalPrice,
+        },
+      },
+      select: {
+        solde: true,
+      },
+    });
+
     const finalized = await this.paymentsService.finalizePaidOrder(
       this.prisma,
       order.idOrder,
