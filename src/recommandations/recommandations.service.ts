@@ -47,6 +47,7 @@ export class RecommandationsService implements OnModuleInit {
   private event_embeddings: EmbeddingMap = {};
   private season_embeddings: EmbeddingMap = {};
   private product_content_vecs: EmbeddingMap = {};
+  private preference_embeddingss: EmbeddingMap = {};
 
   private readonly sessionCache = new Map<string, RecommendationResult>();
 
@@ -133,10 +134,11 @@ export class RecommandationsService implements OnModuleInit {
       baseDir,
       'collaborative_embeddings.json',
     );
-    const productContentPath = path.join(baseDir, 'product_content_vecs.json');
-    const userContentPath = path.join(baseDir, 'user_content_vecs.json');
-    const eventPath = path.join(baseDir, 'event_embeddings.json');
-    const seasonPath = path.join(baseDir, 'season_embeddings.json');
+    const productContentPath = path.join(baseDir, 'product_content_vecss.json');
+    const userContentPath = path.join(baseDir, 'user_content_vecss.json');
+    const eventPath = path.join(baseDir, 'event_embeddingss.json');
+    const seasonPath = path.join(baseDir, 'season_embeddingss.json');
+    const preferencePath = path.join(baseDir, 'preference_embeddingss.json');
 
     // ── load all five files in parallel ──────────────────────────────────────
 
@@ -146,12 +148,14 @@ export class RecommandationsService implements OnModuleInit {
       userContentRaw,
       eventRaw,
       seasonRaw,
+      prefRaw,
     ] = await Promise.all([
       readJson(collaborativePath),
       readJson(productContentPath),
       readJson(userContentPath),
       readJson(eventPath),
       readJson(seasonPath),
+      readJson(preferencePath),
     ]);
 
     // ── validate collaborative embeddings ─────────────────────────────────────
@@ -215,6 +219,12 @@ export class RecommandationsService implements OnModuleInit {
     this.season_embeddings = validateEmbeddingMap(
       seasonRaw,
       'season_embeddings',
+      EMBEDDING_DIM,
+    );
+
+    this.preference_embeddingss = validateEmbeddingMap(
+      prefRaw,
+      'preference_embeddingss',
       EMBEDDING_DIM,
     );
 
@@ -1121,65 +1131,69 @@ export class RecommandationsService implements OnModuleInit {
     return { carousel, detail, filteredCount };
   }
 
-async buildTriggeredRecommendationForPanier(
-  userId: string,
-  idPanier: string,
-  query: Pick<
-    RecommendationQueryDto,
-    'active_event' | 'active_season' | 'client_allergies' | 'recent_purchase_ids' | 'k'
-   >= {},
-): Promise<{
-  productIds: string[];
-  detailProductIds: string[];
-  filteredCount: number;
-  cached: boolean;
-  generatedAt: string;
-}> {
-  const clientId = await this.ensureClient(userId);
+  async buildTriggeredRecommendationForPanier(
+    userId: string,
+    idPanier: string,
+    query: Pick<
+      RecommendationQueryDto,
+      | 'active_event'
+      | 'active_season'
+      | 'client_allergies'
+      | 'recent_purchase_ids'
+      | 'k'
+    > = {},
+  ): Promise<{
+    productIds: string[];
+    detailProductIds: string[];
+    filteredCount: number;
+    cached: boolean;
+    generatedAt: string;
+  }> {
+    const clientId = await this.ensureClient(userId);
 
-  const panier = await this.prisma.panier.findFirst({
-    where: { idPanier, idClient: clientId },
-    include: { produitPaniers: true },
-  });
+    const panier = await this.prisma.panier.findFirst({
+      where: { idPanier, idClient: clientId },
+      include: { produitPaniers: true },
+    });
 
-  if (!panier) {
-    throw new NotFoundException('Panier not found');
+    if (!panier) {
+      throw new NotFoundException('Panier not found');
+    }
+
+    this.clearClientCache(clientId);
+
+    const normalized = await this.hydrateRecommendationContext(clientId, {
+      basketIds: panier.produitPaniers.map((item) => item.idProduit),
+      activeEvent: query.active_event,
+      activeSeason: query.active_season,
+      clientAllergies: query.client_allergies,
+      recentPurchaseIds: query.recent_purchase_ids,
+      k: query.k ?? 30,
+    });
+
+    const allProducts = await this.getAllProducts();
+
+    const fresh = await this.recommend(
+      normalized.clientId,
+      normalized.basketIds,
+      normalized.activeEvent,
+      normalized.activeSeason,
+      normalized.clientAllergies,
+      allProducts,
+      normalized.recentPurchaseIds,
+      normalized.k,
+    );
+
+    const productIds = fresh.productIds.slice(0, 30);
+
+    return {
+      productIds,
+      detailProductIds: productIds,
+      filteredCount: 0,
+      cached: false,
+      generatedAt: fresh.generatedAt,
+    };
   }
-
-  this.clearClientCache(clientId);
-
-  const normalized = await this.hydrateRecommendationContext(clientId, {
-    basketIds: panier.produitPaniers.map((item) => item.idProduit),
-    activeEvent: query.active_event,
-    activeSeason: query.active_season,
-    clientAllergies: query.client_allergies,
-    recentPurchaseIds: query.recent_purchase_ids,
-    k: query.k ?? 30,
-  });
-
-  const allProducts = await this.getAllProducts();
-
-  const fresh = await this.recommend(
-    normalized.clientId,
-    normalized.basketIds,
-    normalized.activeEvent,
-    normalized.activeSeason,
-    normalized.clientAllergies,
-    allProducts,
-    normalized.recentPurchaseIds,
-    normalized.k,
-  );
-
-  const productIds = fresh.productIds.slice(0, 30);
-
-  return {
-    productIds,
-    detailProductIds: productIds,
-    filteredCount: 0,
-    cached: false,
-    generatedAt: fresh.generatedAt,
-  };
-}
 
   private getCurrentSeasonAndEvent(): {
     activeEvent?: string;
