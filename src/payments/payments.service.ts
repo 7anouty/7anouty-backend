@@ -151,6 +151,7 @@ export class PaymentsService {
         where: {
           idCaddie,
           recuPaniers: null,
+          status: 'ACTIVE', 
         },
         orderBy: {
           dateCreation: 'desc',
@@ -245,6 +246,7 @@ export class PaymentsService {
         orderId: txResult.finalized.order.idOrder,
         idPanier: txResult.panierId,
         idRecu: txResult.finalized.recuId,
+        numRecu: txResult.finalized.numRecu,
         total: txResult.finalized.order.montant,
         remainingSolde: txResult.updatedClient.solde,
         recuUrl: `/recus/panier/${txResult.panierId}`,
@@ -530,9 +532,13 @@ export class PaymentsService {
     });
 
     let recuId: string;
-
+    let numRecu: string;
     if (existingLink) {
       recuId = existingLink.idRecu;
+      const existingRecu = await tx.recu.findUnique({
+        where: { idRecu: existingLink.idRecu },
+      });
+      numRecu = existingRecu?.numRecu ?? '';
     } else {
       const now = new Date();
       const recu = await tx.recu.create({
@@ -553,6 +559,7 @@ export class PaymentsService {
       });
 
       recuId = recu.idRecu;
+      numRecu = recu.numRecu;
     }
 
     await Promise.all(
@@ -581,7 +588,11 @@ export class PaymentsService {
       });
     }
 
-    return { order: paidOrder, recuId };
+    return {
+      order: paidOrder,
+      recuId,
+      numRecu,
+    };
   }
 
   private buildReceiptNumber() {
