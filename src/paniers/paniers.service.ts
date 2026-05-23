@@ -394,6 +394,18 @@ export class PaniersService {
     if (panier.status === 'CHECKED_OUT') {
       throw new BadRequestException('Panier already checked out');
     }
+    // First check if product exists in panier
+    const item = await this.prisma.produitPanier.findUnique({
+      where: { idProduit_idPanier: { idProduit, idPanier } },
+    });
+
+    if (!item) {
+      throw new NotFoundException(
+        `Product ${idProduit} not found in panier ${idPanier}`,
+      );
+    }
+
+    // Now safe to delete
     await this.prisma.produitPanier.delete({
       where: { idProduit_idPanier: { idProduit, idPanier } },
     });
@@ -406,7 +418,6 @@ export class PaniersService {
         idPanier,
         query,
       );
-
 
     return {
       panier: panierUpdated,
