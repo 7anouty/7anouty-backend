@@ -102,7 +102,7 @@ model Produit {
   recommandationProduits RecommandationProduit[]
   clientsPreferences     Client[]                @relation("ClientPreferences")
   listesAchats           ListAchats[]            @relation("ListAchatsProduits")
-  client                 Client?                 @relation(fields: [clientIdClient], references: [idClient])
+  client                 Client?                 @relation(fields: [clientIdClient], references: [idClient], onDelete: Cascade)
   clientIdClient         String?
   interactions           Interaction[]
 
@@ -404,8 +404,8 @@ model Interaction {
 
   createdAt DateTime @default(now())
 
-  client  Client  @relation(fields: [idClient], references: [idClient])
-  produit Produit @relation(fields: [idProduit], references: [idProduit])
+  client  Client  @relation(fields: [idClient], references: [idClient], onDelete: Cascade)
+  produit Produit @relation(fields: [idProduit], references: [idProduit], onDelete: Cascade)
 }
 
 enum RoleUtilisateur {

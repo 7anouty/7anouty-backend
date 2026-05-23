@@ -253,35 +253,51 @@ export class CvService implements OnModuleInit {
   }
 
   async handleRemoveEvent(
-    idPanier: string,
-    productName: string,
-  ): Promise<{ success: boolean; message: string }> {
-    try {
-      const produit = await this.iotService.findProductByName(productName);
-      if (!produit) {
-        return { success: false, message: `Product not found` };
-      }
-
-      const result = await this.iotService.removeProductCvInternal({
-        idPanier,
-        idProduit: produit.idProduit,
-      });
-
-      if (result.success) {
-        this.walkoutGateway.emitProductDetected(idPanier, {
-          success: true,
-          event: 'remove',
-          data: result,
-        });
-        // Notify tracker of removal (so it doesn't re-fire)
-        this.trackingClient
-          .syncBasket(idPanier, productName, -1)
-          .catch(() => {});
-      }
-
-      return result;
-    } catch (error: any) {
-      return { success: false, message: error.message };
+  idPanier: string,
+  productName: string,
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const produit = await this.iotService.findProductByName(productName);
+    if (!produit) {
+      return { success: false, message: `Product not found` };
     }
+
+    const result = await this.iotService.removeProductCvInternal({
+      idPanier,
+      idProduit: produit.idProduit,
+    });
+
+    // ✅ ADD THIS CHECK - handle undefined result
+    if (!result) {
+      this.logger.error(
+        `removeProductCvInternal returned undefined for panier ${idPanier}, product ${productName}`,
+      );
+      return { success: false, message: 'Failed to remove product' };
+    }
+
+    if (result.success) {
+      this.walkoutGateway.emitProductDetected(idPanier, {
+        success: true,
+        event: 'remove',
+        data: result,
+      });
+      // Notify tracker of removal (so it doesn't re-fire)
+      this.trackingClient
+        .syncBasket(idPanier, productName, -1)
+        .catch((err) => {
+          // ✅ Log the error instead of silently failing
+          this.logger.warn(
+            `syncBasket failed for ${idPanier} | ${productName}: ${err}`,
+          );
+        });
+    }
+
+    return result;
+  } catch (error: any) {
+    this.logger.error(
+      `handleRemoveEvent error for panier ${idPanier}, product ${productName}: ${error.message}`,
+    );
+    return { success: false, message: error.message };
   }
+}
 }
