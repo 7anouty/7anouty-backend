@@ -102,7 +102,7 @@ export class PaymentsService {
         });
 
     const apiUrl = this.getRequiredUrl('API_URL');
-    const webhookUrl = this.getRequiredUrl('CHARGILY_WEBHOOK_SECRET');
+    const webhookUrl = this.getRequiredUrl('CHARGILY_WEBHOOK_URL');
 
     try {
       const checkout = await this.getChargilyClient().createCheckout({
@@ -623,7 +623,7 @@ export class PaymentsService {
     const idClient = await this.ensureClient(userId);
 
     const apiUrl = this.getRequiredUrl('API_URL');
-    const webhookUrl = this.getRequiredUrl('CHARGILY_WEBHOOK_SECRET');
+    const webhookUrl = this.getRequiredUrl('CHARGILY_WEBHOOK_URL');
     const checkout = await this.getChargilyClient().createCheckout({
       amount,
       currency: 'dzd',
