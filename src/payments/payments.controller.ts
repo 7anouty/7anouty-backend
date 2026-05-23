@@ -29,6 +29,7 @@ import { sendResponse } from '../utils/response';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import { PaymentsService } from './payments.service';
 import { SkipThrottle } from '@nestjs/throttler';
+import { prisma } from '../prisma.client';
 
 type AuthenticatedRequest = Request & { user: { sub: string } };
 export const GetUserId = createParamDecorator(
@@ -37,6 +38,7 @@ export const GetUserId = createParamDecorator(
     return request.user?.sub;
   },
 );
+
 @ApiTags('Payments')
 @ApiBearerAuth()
 @Controller('payments')
@@ -141,6 +143,10 @@ export class PaymentsController {
   }
 }
 
+/**
+ * PUBLIC CONTROLLER - No auth guard
+ * Handles Chargily redirects and webhooks
+ */
 @ApiTags('Payments')
 @Controller('payments')
 export class PaymentsPublicController {
@@ -149,19 +155,52 @@ export class PaymentsPublicController {
     private readonly config: ConfigService,
   ) {}
 
+  /**
+   * SUCCESS REDIRECT - Called by Chargily after successful payment
+   * Redirects back to mobile app with deep link
+   */
   @SkipThrottle()
   @Get('return/success')
   @ApiOperation({ summary: 'Public success return route for Chargily' })
-  paymentSuccess(@Req() req: Request, @Res() res: Response) {
+  async paymentSuccess(@Req() req: Request, @Res() res: Response) {
+    const checkoutId = String((req.query as any).checkout_id ?? '');
     const orderId = String((req.query as any).order_id ?? '');
 
-    console.log(`✅ Payment completed - Order: ${orderId}`);
+    console.log(
+      `✅ Payment Success - Checkout: ${checkoutId}, Order: ${orderId}`,
+    );
 
-    // ✅ FIXED: Redirect to deep link instead of showing page
-    // This will close the WebBrowser and return control to the app
-    const deepLink = `myapp://payment-success?order_id=${encodeURIComponent(orderId)}`;
+    try {
+      // If there's a wallet topup, process it
+      if (checkoutId) {
+        const order = await prisma.order.findFirst({
+          where: { chargilyCheckoutId: checkoutId },
+        });
 
-    // ✅ Return HTML that redirects to deep link
+
+          const client = await prisma.client.findUnique({
+            where: { idClient: order?.idClient },
+          });
+
+          if (client) {
+            await prisma.client.update({
+              where: { idClient: client.idClient },
+              data: {
+                solde: { increment: order?.montant },
+              },
+            });
+            console.log(
+              `✅ Wallet topup processed: +${order?.montant} DA`,
+            );
+          }
+      }
+    } catch (error) {
+      console.error('Error processing wallet topup:', error);
+    }
+
+    // Return HTML that redirects to deep link
+    const deepLinkUrl = `7anouty://payment-success?checkout_id=${encodeURIComponent(checkoutId)}&order_id=${encodeURIComponent(orderId)}`;
+
     const html = `
     <!DOCTYPE html>
     <html>
@@ -212,39 +251,44 @@ export class PaymentsPublicController {
         </div>
  
         <script>
-          // ✅ Redirect to deep link immediately (this closes WebBrowser)
+          // Redirect to deep link immediately
           setTimeout(() => {
-            // Try direct deep link redirect first
-            window.location.href = '${deepLink}';
-          }, 500);
+            window.location.href = '${deepLinkUrl}';
+          }, 800);
  
-          // ✅ Fallback: If deep link doesn't work, try window.close()
+          // Fallback: close window after 2 seconds
           setTimeout(() => {
             try {
               window.close();
             } catch (e) {
               console.log('Close failed');
             }
-          }, 2000);
+          }, 2500);
         </script>
       </body>
     </html>
-  `;
+    `;
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     return res.send(html);
   }
 
+  /**
+   * FAILURE REDIRECT - Called by Chargily after failed payment
+   */
   @SkipThrottle()
   @Get('return/failure')
   @ApiOperation({ summary: 'Public failure return route for Chargily' })
   paymentFailure(@Req() req: Request, @Res() res: Response) {
+    const checkoutId = String((req.query as any).checkout_id ?? '');
     const orderId = String((req.query as any).order_id ?? '');
 
-    console.log(`❌ Payment failed - Order: ${orderId}`);
+    console.log(
+      `❌ Payment Failed - Checkout: ${checkoutId}, Order: ${orderId}`,
+    );
 
-    const deepLink = `myapp://payment-failure?order_id=${encodeURIComponent(orderId)}`;
+    const deepLinkUrl = `7anouty://payment-failure?checkout_id=${encodeURIComponent(checkoutId)}&order_id=${encodeURIComponent(orderId)}`;
 
     const html = `
     <!DOCTYPE html>
@@ -280,21 +324,25 @@ export class PaymentsPublicController {
  
         <script>
           setTimeout(() => {
-            window.location.href = '${deepLink}';
-          }, 500);
+            window.location.href = '${deepLinkUrl}';
+          }, 800);
  
           setTimeout(() => {
             try { window.close(); } catch (e) {}
-          }, 2000);
+          }, 2500);
         </script>
       </body>
     </html>
-  `;
+    `;
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     return res.send(html);
   }
+
+  /**
+   * WEBHOOK - Receives payment confirmation from Chargily
+   */
   @SkipThrottle()
   @Post('webhook')
   @HttpCode(HttpStatus.OK)
@@ -305,7 +353,6 @@ export class PaymentsPublicController {
   ) {
     const rawBody = req.rawBody?.toString('utf8');
 
-    // ============ VALIDATION ============
     if (!rawBody) {
       console.error('Webhook: Missing raw body');
       throw new BadRequestException('Missing raw body');
@@ -316,12 +363,10 @@ export class PaymentsPublicController {
       throw new BadRequestException('Missing signature header');
     }
 
-    // ============ LOG RECEIVED ============
     console.log('Webhook received');
     console.log('   Signature:', signature.substring(0, 20) + '...');
     console.log('   Body size:', rawBody.length, 'bytes');
 
-    // ============ VERIFY SIGNATURE ============
     const isValid = this.paymentsService.verifyWebhookSignature(
       rawBody,
       signature,
@@ -329,15 +374,11 @@ export class PaymentsPublicController {
 
     if (!isValid) {
       console.error('SECURITY: Signature verification FAILED');
-      console.error('   Expected signature from:', 'CHARGILY_SECRET_KEY');
-      console.error('   Received signature:', signature);
-      console.error('   Body:', rawBody.substring(0, 200));
       throw new BadRequestException('Invalid signature');
     }
 
     console.log('✅ Webhook: Signature verified successfully');
 
-    // ============ PROCESS EVENT ============
     try {
       const event = JSON.parse(rawBody);
       console.log('📥 Processing event type:', event.type);
@@ -347,20 +388,8 @@ export class PaymentsPublicController {
       console.log('Webhook: Event processed successfully');
     } catch (error) {
       console.error('Webhook: Error processing event:', error);
-      // Still return 200 to acknowledge receipt
-      // Chargily will retry if we return error status
     }
 
     return { received: true };
-  }
-
-  @Get('return/success')
-  redirectSuccess(@Res() res: Response) {
-    return res.redirect('7anouty://payment-result?status=success&type=wallet');
-  }
-
-  @Get('return/failure')
-  redirectFailure(@Res() res: Response) {
-    return res.redirect('7anouty://payment-result?status=failed&type=wallet');
   }
 }

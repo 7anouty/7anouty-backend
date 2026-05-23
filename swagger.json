@@ -3800,13 +3800,14 @@
     },
     "/payments/return/success": {
       "get": {
-        "operationId": "PaymentsPublicController_redirectSuccess",
+        "operationId": "PaymentsPublicController_paymentSuccess",
         "parameters": [],
         "responses": {
           "200": {
             "description": ""
           }
         },
+        "summary": "Public success return route for Chargily",
         "tags": [
           "Payments"
         ]
@@ -3814,13 +3815,14 @@
     },
     "/payments/return/failure": {
       "get": {
-        "operationId": "PaymentsPublicController_redirectFailure",
+        "operationId": "PaymentsPublicController_paymentFailure",
         "parameters": [],
         "responses": {
           "200": {
             "description": ""
           }
         },
+        "summary": "Public failure return route for Chargily",
         "tags": [
           "Payments"
         ]

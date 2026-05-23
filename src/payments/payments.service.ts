@@ -102,15 +102,15 @@ export class PaymentsService {
         });
 
     const apiUrl = this.getRequiredUrl('API_URL');
-    const webhookUrl = this.getRequiredUrl('CHARGILY_WEBHOOK_SECRET');
+    const webhookUrl = this.getRequiredUrl('CHARGILY_WEBHOOK_URL');
 
     try {
       const checkout = await this.getChargilyClient().createCheckout({
         amount: amount,
         currency: 'dzd',
-        success_url: `${apiUrl}/payments/return/success?type=wallet`,
-        failure_url: `${apiUrl}/payments/return/failure?type=wallet`,
-        webhook_endpoint: `${webhookUrl}`,
+        success_url: `${apiUrl}/payments/return/success?checkout_id={CHECKOUT_ID}&order_id=${encodeURIComponent(order.idOrder)}`,
+        failure_url: `${apiUrl}/payments/return/failure?checkout_id={CHECKOUT_ID}&order_id=${encodeURIComponent(order.idOrder)}`,
+        webhook_endpoint: webhookUrl,
         description: dto.description ?? `Commande 7anouty #${order.idOrder}`,
         locale: 'ar',
         metadata: {
@@ -296,48 +296,86 @@ export class PaymentsService {
   }
 
   private async handlePaid(data: any) {
-    const metadata = data?.metadata ?? data?.data?.metadata;
+    const orderId = data?.metadata?.order_id;
+    const walletType = data?.metadata?.type;
 
-    if (!metadata) {
-      this.logger.error('No metadata in webhook');
+    if (!orderId) {
+      this.logger.error('Webhook paid: no order_id in metadata');
       return;
     }
 
-    this.logger.log('METADATA: ' + JSON.stringify(metadata));
+    const order = await this.prisma.order.findUnique({
+      where: { idOrder: orderId },
+    });
 
-    if (metadata.type === 'wallet_topup') {
-      const clientId = metadata.client_id;
-      const amount = Number(metadata.amount);
+    if (!order) {
+      this.logger.error(`Webhook paid: order ${orderId} not found`);
+      return;
+    }
 
-      this.logger.log(`Topup detected: ${clientId} + ${amount}`);
+    // Handle wallet topup
+    if (walletType === 'wallet_topup') {
+      const clientId = data?.metadata?.client_id;
+      const amount = data?.metadata?.amount;
 
-      if (!clientId || !amount) {
-        this.logger.error('Invalid wallet metadata');
-        return;
+      if (clientId && amount) {
+        try {
+          await this.prisma.client.update({
+            where: { idClient: clientId },
+            data: {
+              solde: { increment: amount },
+            },
+          });
+          this.logger.log(
+            `✅ Wallet topup processed: +${amount} DA for client ${clientId}`,
+          );
+        } catch (error) {
+          this.logger.error(`Failed to update wallet for topup: ${error}`);
+        }
+      }
+    }
+
+    // Mark order as paid
+    await this.markOrderStatusFromWebhook(
+      data,
+      StatutOrder.PAYE,
+      'checkout.paid',
+    );
+
+    // Finalize the paid order (create receipt, etc)
+    try {
+      const txResult = await this.prisma.$transaction(async (tx) => {
+        return this.finalizePaidOrder(tx, orderId, {
+          idTransaction: this.buildTransactionRef('CHARGILY', orderId),
+          chargilyPaymentId: data?.id,
+          clearCheckoutFields: true,
+        });
+      });
+
+      // Award points for regular checkout (not wallet topup)
+      if (!walletType || walletType !== 'wallet_topup') {
+        const order = await this.prisma.order.findUnique({
+          where: { idOrder: orderId },
+        });
+
+        if (order) {
+          const pointsEarned = Math.max(0, Math.floor(order.montant));
+          if (pointsEarned > 0) {
+            await this.fideliteService.awardPointsForCheckout(
+              order.idClient,
+              order.montant,
+              order.idPanier,
+            );
+          }
+        }
       }
 
-      await this.prisma.client.update({
-        where: { idClient: clientId },
-        data: {
-          solde: { increment: amount },
-        },
-      });
-
-      this.logger.log(`Wallet updated successfully`);
-      return;
+      this.logger.log(
+        `✅ Order ${orderId} finalized. Receipt: ${txResult.numRecu}`,
+      );
+    } catch (error) {
+      this.logger.error(`Failed to finalize order ${orderId}: ${error}`);
     }
-
-    const orderId = metadata.order_id;
-    if (!orderId) {
-      this.logger.error('No order_id in metadata');
-      return;
-    }
-
-    await this.prisma.$transaction(async (tx) => {
-      await this.finalizePaidOrder(tx, orderId, {
-        idTransaction: this.buildTransactionRef('CHARGILY', orderId),
-      });
-    });
   }
 
   private async handleFailed(data: any) {
@@ -512,7 +550,7 @@ export class PaymentsService {
     });
 
     if (order.statut === StatutOrder.PAYE && existingLink) {
-      return { order, recuId: existingLink.idRecu };
+      return { order, recuId: existingLink.idRecu, numRecu: '' };
     }
 
     const paidOrder = await tx.order.update({
@@ -634,14 +672,15 @@ export class PaymentsService {
     const idClient = await this.ensureClient(userId);
 
     const apiUrl = this.getRequiredUrl('API_URL');
-    const webhookUrl = this.getRequiredUrl('CHARGILY_WEBHOOK_SECRET');
+    const webhookUrl = this.getRequiredUrl('CHARGILY_WEBHOOK_URL');
+
     const checkout = await this.getChargilyClient().createCheckout({
       amount,
       currency: 'dzd',
-      success_url: `${apiUrl}/payments/return/success?type=wallet`,
-      failure_url: `${apiUrl}/payments/return/failure?type=wallet`,
-      webhook_endpoint: `${webhookUrl}`,
-      description: `Wallet top-up`,
+      success_url: `${apiUrl}/payments/return/success?checkout_id={CHECKOUT_ID}`,
+      failure_url: `${apiUrl}/payments/return/failure?checkout_id={CHECKOUT_ID}`,
+      webhook_endpoint: webhookUrl,
+      description: `Wallet top-up - ${amount} DA`,
       locale: 'ar',
       metadata: {
         type: 'wallet_topup',
