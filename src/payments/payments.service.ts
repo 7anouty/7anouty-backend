@@ -665,34 +665,67 @@ export class PaymentsService {
   }
 
   async createWalletTopUpCheckout(userId: string, amount: number) {
-    if (amount <= 0) {
-      throw new BadRequestException('Invalid amount');
+    console.log('💳 Wallet topup started');
+    console.log('  userId:', userId);
+    console.log('  amount:', amount, 'type:', typeof amount);
+
+    try {
+      console.log('1️⃣ Checking authentication...');
+      const idClient = await this.ensureClient(userId);
+      console.log('✅ Client found:', idClient);
+
+      console.log('2️⃣ Validating amount...');
+      if (amount <= 0) {
+        throw new BadRequestException('Invalid amount');
+      }
+      console.log('✅ Amount valid:', amount);
+
+      console.log('3️⃣ Getting environment URLs...');
+      const apiUrl = this.getRequiredUrl('API_URL');
+      console.log('✅ API_URL:', apiUrl);
+
+      const webhookUrl = this.getRequiredUrl('CHARGILY_WEBHOOK_URL');
+      console.log('✅ CHARGILY_WEBHOOK_URL:', webhookUrl);
+
+      console.log('4️⃣ Getting Chargily client...');
+      const chargilyClient = this.getChargilyClient();
+      console.log('✅ Chargily client ready');
+
+      console.log('5️⃣ Building payload...');
+      const payload = {
+        amount,
+        currency: 'dzd',
+        success_url: `${apiUrl}/payments/return/success?checkout_id={CHECKOUT_ID}`,
+        failure_url: `${apiUrl}/payments/return/failure?checkout_id={CHECKOUT_ID}`,
+        webhook_endpoint: webhookUrl,
+        description: `Wallet top-up - ${amount} DA`,
+        locale: 'ar' as const,
+        metadata: {
+          type: 'wallet_topup',
+          client_id: idClient,
+          amount,
+        },
+      };
+      console.log('✅ Payload built:', JSON.stringify(payload, null, 2));
+
+      console.log('6️⃣ Calling Chargily API...');
+      const checkout = await chargilyClient.createCheckout(payload);
+      console.log('✅ Chargily checkout created:', checkout.id);
+
+      return {
+        checkoutUrl: checkout.checkout_url,
+        checkoutId: checkout.id,
+        montant: amount,
+      };
+    } catch (error: any) {
+      console.error('❌ WALLET TOPUP ERROR:');
+      console.error('  Message:', error.message);
+      console.error('  Status:', error.status);
+      console.error('  Code:', error.code);
+      console.error('  Stack:', error.stack);
+      console.error('  Full error:', JSON.stringify(error, null, 2));
+
+      throw new BadRequestException(`Wallet topup failed: ${error.message}`);
     }
-
-    const idClient = await this.ensureClient(userId);
-
-    const apiUrl = this.getRequiredUrl('API_URL');
-    const webhookUrl = this.getRequiredUrl('CHARGILY_WEBHOOK_URL');
-
-
-    const checkout = await this.getChargilyClient().createCheckout({
-      amount,
-      currency: 'dzd', 
-      success_url: `${apiUrl}/payments/return/success?checkout_id={CHECKOUT_ID}`,
-      failure_url: `${apiUrl}/payments/return/failure?checkout_id={CHECKOUT_ID}`,
-      webhook_endpoint: webhookUrl, 
-      description: `Wallet top-up - ${amount} DA`,
-      locale: 'ar', 
-      metadata: {
-        type: 'wallet_topup',
-        client_id: idClient,
-        amount: amount,
-      },
-    });
-    return {
-      checkoutUrl: checkout.checkout_url,
-      checkoutId: checkout.id,
-      montant: amount,
-    };
   }
 }
