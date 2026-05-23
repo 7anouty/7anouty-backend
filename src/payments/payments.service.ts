@@ -674,21 +674,21 @@ export class PaymentsService {
     const apiUrl = this.getRequiredUrl('API_URL');
     const webhookUrl = this.getRequiredUrl('CHARGILY_WEBHOOK_URL');
 
+
     const checkout = await this.getChargilyClient().createCheckout({
       amount,
-      currency: 'dzd',
+      currency: 'dzd', 
       success_url: `${apiUrl}/payments/return/success?checkout_id={CHECKOUT_ID}`,
       failure_url: `${apiUrl}/payments/return/failure?checkout_id={CHECKOUT_ID}`,
-      webhook_endpoint: webhookUrl,
+      webhook_endpoint: webhookUrl, 
       description: `Wallet top-up - ${amount} DA`,
-      locale: 'ar',
+      locale: 'ar', 
       metadata: {
         type: 'wallet_topup',
         client_id: idClient,
-        amount,
+        amount: amount,
       },
     });
-
     return {
       checkoutUrl: checkout.checkout_url,
       checkoutId: checkout.id,
