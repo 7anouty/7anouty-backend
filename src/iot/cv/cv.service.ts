@@ -245,11 +245,13 @@ export class CvService implements OnModuleInit {
     state.lastScannedTime = now;
 
     // Fire and forget — same as before
-    this.addDetectedProduct(idPanier, productName, confidence).catch((err) =>
-      this.logger.error(`addDetectedProduct error: ${err}`),
-    );
-
-    return { status: 'processing' };
+    try {
+  await this.addDetectedProduct(idPanier, productName, confidence);
+} catch (err) {
+  this.logger.error(`addDetectedProduct error: ${err}`);
+  return { status: 'error' };
+}
+  return { status: 'processing' };
   }
 
   async handleRemoveEvent(
@@ -276,6 +278,12 @@ export class CvService implements OnModuleInit {
     }
 
     if (result.success) {
+
+      const state = this.getOrCreateSession(idPanier);
+      state.lastSentTime = Date.now();
+      state.lastScannedProduct = productName;
+      state.lastScannedTime = Date.now();
+
       this.walkoutGateway.emitProductDetected(idPanier, {
         success: true,
         event: 'remove',
